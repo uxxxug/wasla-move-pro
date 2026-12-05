@@ -51,7 +51,7 @@ jobs:
             bash /home/user/workspace/ceezr/deploy/capacity-run/b24-runner/seat-load01m-batch-ab.sh
 
       - name: رفع الدليل (لا يُرفعُ إلا بنجاحِ تدقيقِ الأسرار)
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: load01mbatch-batch-ab
           path: /home/user/load01mbatch-out/
@@ -60,7 +60,7 @@ jobs:
 
       - name: رفع تقرير الفشل المنقح (تدقيقُ الأسرارِ وحدَه)
         if: failure()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: load01mbatch-batch-ab-failure-report
           path: /home/user/load01mbatch-out/secret-audit.txt

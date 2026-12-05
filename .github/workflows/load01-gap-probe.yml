@@ -94,7 +94,7 @@ jobs:
       # وعندَ إخفاقِ التدقيقِ لا يُرفعُ إلا التقريرُ المنقَّحُ (الأثرُ الخامُ سقطَ في المقعدِ).
       - name: رفع الدليل (نجاحٌ أو توقفٌ موثَّقٌ بعد تدقيقٍ نظيف)
         if: always() && steps.gatecheck.outputs.mode == 'evidence'
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: load01gap-probe
           path: /home/user/load01gap-probe-out/
@@ -103,7 +103,7 @@ jobs:
 
       - name: رفع تقرير الفشل المنقح (تقريرُ التدقيقِ النهائيِّ أولًا)
         if: always() && steps.gatecheck.outputs.mode == 'report'
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: load01gap-probe-failure-report
           path: |
