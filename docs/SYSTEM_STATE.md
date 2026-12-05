@@ -7687,3 +7687,30 @@ Slow 4G: FCP 4,108 · LCP 4,692 · السطحُ المرسومُ 4,692 ms — غ
 ### ما لا يُدَّعى
 
 لم يُنشَرْ شيءٌ بعدُ (النشرُ على CasaOS ينتظرُ اعتمادَ المالكِ للـPR)، ولم يُختبرْ شيءٌ على تيليجرامَ حقيقيٍّ بعدُ — الاستردادُ والقطعُ والنجومُ بابُ «اجتاز اختبار تيليجرام الفعلي» إن أقرّهُ المالكُ لاحقاً.
+
+## زيادةٌ 2026-12-04 — `WR-NONE`: مُنتِجُ `move.identity.linked` في MOVE Pro (البند `P-1`) — الحزمة `wr-none-p1-identity-link-20261204`
+
+**ما تغيّر فعلاً (في `wasla-move-pro` وحدَه؛ `waslah-move` لم يُمَسّ):** CORE يملكُ مستهلكَ
+`move.identity.linked` كاملاً منذُ `ADR 0339 I1`، ولم يكنْ له مُنتِجٌ في MOVE — فالحدثُ الذي
+يُنشئُ الإنسانَ عندَ CORE ويُثبّتُ رمزَ وصلةَ لم يكنْ يُرسَلُ قطُّ. بُنيَ الآن:
+
+- **عقدٌ منقولٌ حرفاً** `docs/contracts/core/move.identity.linked.v1.schema.json` من
+  `wasla-core@73f1467` ببصمةِ `11c1478…` وتثبيتٍ في `PROVENANCE.md`.
+- **إعلانٌ وبانٍ** `packages/domain/identity/core-link.ts` (٥ قنواتٍ بمفرداتِ CORE،
+  `legacy_id = users.id`، مفتاحُ منعِ التكرارِ لكلِّ إنسانٍ لا لكلِّ قناة) وحمولةٌ سادسةٌ في
+  `packages/domain/wasla/event-envelope.ts`.
+- **هجرةٌ مؤجَّلةٌ** `deferred/core-integration/migrations/20261213120000_i1_move_identity_linked.sql`:
+  نوعٌ رابعٌ في قيدِ الطابور، و`enqueue_move_identity_linked` بحرسٍ قبلَ الإيداعِ (قناةٌ خارجَ
+  المفردات، رمزٌ حرفُ تحقّقِه خاطئ، معرّفٌ فارغ ⇒ لا صفَّ في الطابور)، و`link_wasla_identity_to_core`.
+- **حاجزُ تطابُقٍ** `compareIdentityLink` في `scripts/check-core-contract-parity.ts` يقابلُ
+  الهجرةَ بالشيفرةِ في اتّجاهَين.
+
+**الدليل:** `bun test` **9462 / 2345 / 0** (921 ملفّاً) · التأجيلُ على قاعدةٍ حقيقيّةٍ
+**56 / 0** (٧ هجرات) · `live:core-identity-link` **9/9 · 0 فشل** (CORE أنشأ الإنسانَ، وخزَّنَ
+الرمزَ حرفاً، و`legacy_id` = مفتاحُ MOVE، وإعادةُ الإرسالِ `first_delivery=false`) ·
+`live:core-interop` **12 خطوة · 0 فشل** · lint/typecheck نظيفان · حرّاسُ الوثائقِ والعقودِ
+والتراجُعِ خضراء.
+
+**ما لا يُدَّعى:** لا مُناديَ للدالّةِ من مسارِ التطبيقِ بعد (`R-13`)، ولا حدثَ عودةٍ يُملأُ به
+`core_identity_id`، والهجرةُ باقيةٌ في منطقةِ التأجيل، ولا نشرَ ولا قياسَ على نطاقٍ حقيقيّ —
+المقيسُ `localhost`. والتفصيلُ وحدودُه في [١٩](wasla-pro/19-identity-link.md).

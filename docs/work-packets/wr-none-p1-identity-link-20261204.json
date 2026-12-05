@@ -1,0 +1,82 @@
+{
+  "id": "wr-none-p1-identity-link-20261204",
+  "goal": "بناءُ مُنتِجِ الحدثِ الغائبِ move.identity.linked في MOVE Pro (البند P-1 في docs/wasla-pro/13-roadmap.md): عقدٌ منقولٌ، وهجرةٌ مؤجَّلةٌ، وبابٌ مختبَرٌ، ودليلٌ حيٌّ ٩/٩ مع CORE — بلا مساسٍ بـwaslah-move.",
+  "canonical_source": [
+    "docs/wasla-pro/19-identity-link.md",
+    "docs/wasla-pro/11-adr.md",
+    "docs/contracts/core/PROVENANCE.md"
+  ],
+  "implementation": [
+    "deferred/core-integration/migrations/20261213120000_i1_move_identity_linked.sql",
+    "deferred/core-integration/tests/move-identity-linked.test.ts",
+    "package.json",
+    "packages/domain/identity/core-link.ts",
+    "packages/domain/wasla/event-envelope.ts",
+    "scripts/check-core-contract-parity.ts",
+    "scripts/lib/rollback-registry.ts",
+    "scripts/lib/skip-registry.ts",
+    "scripts/live/core-identity-link-live.ts",
+    "scripts/live/core-interop-live.ts",
+    "tests/unit/check-deferred-area.test.ts",
+    "tests/unit/move-identity-linked.test.ts",
+    "tests/unit/skip-audit.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/contracts/core/PROVENANCE.md",
+    "docs/contracts/core/move.identity.linked.v1.schema.json",
+    "docs/contracts/core/transport/core-v1.yaml",
+    "docs/evidence/capacity/CAP-RUN-20261016-CONTINUATION/stage-6/raw/batch31/SHA256SUMS",
+    "docs/wasla-pro/01-system-map.md",
+    "docs/wasla-pro/05-market-study.md",
+    "docs/wasla-pro/06-vision.md",
+    "docs/wasla-pro/07-architecture.md",
+    "docs/wasla-pro/08-identity-trust.md",
+    "docs/wasla-pro/09-integrations.md",
+    "docs/wasla-pro/10-data.md",
+    "docs/wasla-pro/11-adr.md",
+    "docs/wasla-pro/12-risks.md",
+    "docs/wasla-pro/13-roadmap.md",
+    "docs/wasla-pro/14-test-log.md",
+    "docs/wasla-pro/15-runbook.md",
+    "docs/wasla-pro/16-move-pro.md",
+    "docs/wasla-pro/17-live-interop.md",
+    "docs/wasla-pro/18-security.md",
+    "docs/wasla-pro/19-identity-link.md",
+    "docs/wasla-pro/README.md",
+    "docs/wasla-pro/state/core.md",
+    "docs/wasla-pro/state/market.md",
+    "docs/wasla-pro/state/move.md"
+  ],
+  "decision": "يُبنى المُنتِجُ كاملاً، ولا يُوصَلُ إلى مسارِ التطبيقِ في هذه الدفعة: موضعُ النداءِ (مُشغِّلٌ على wasla_identities أم نداءٌ من جلسةِ تيليجرام) قرارُ مالكٍ. مسجَّلٌ R-13 وADR-W09.",
+  "tests": [
+    "tests/unit/move-identity-linked.test.ts",
+    "deferred/core-integration/tests/move-identity-linked.test.ts",
+    "scripts/live/core-identity-link-live.ts"
+  ],
+  "evidence": [
+    {
+      "command": "bun test",
+      "result": "9462 ناجحاً · 2345 متخطّى · 0 فاشل (921 ملفّاً)"
+    },
+    {
+      "command": "TEST_DATABASE_URL=… bun test deferred/core-integration/tests",
+      "result": "56 ناجحاً · 0 فاشل · 813 expect()"
+    },
+    {
+      "command": "bun run live:core-identity-link",
+      "result": "9/9 خطوة · 0 فشل · exit 0"
+    },
+    {
+      "command": "bun run lint / typecheck",
+      "result": "نظيف 2620 ملفّاً / نظيف"
+    }
+  ],
+  "not_done": [
+    "لا مُناديَ لـlink_wasla_identity_to_core من مسارِ التطبيقِ (R-13)",
+    "لا حدثَ عودةٍ core.identity.linked فلا يُملأ core_identity_id",
+    "الهجرةُ باقيةٌ في deferred/ ولم تُنقَلْ إلى supabase/migrations",
+    "لا نشرَ ولا نطاقَ إنتاج: المقيسُ بيئةٌ محليّةٌ بقاعدةٍ محليّةٍ"
+  ]
+}

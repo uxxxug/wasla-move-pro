@@ -131,6 +131,26 @@ export const PAYLOAD_SPECS: Readonly<Record<string, ObjectSpec>> = {
       rejected_at: { type: "string", format: "date-time" },
     },
   },
+  /**
+   * `move.identity.linked.v1` — `ADR-W09`. حمولةٌ **لا تقابلُ انتقالَ مهمّة**،
+   * ولهذا لا نوعَ لها في `MOVE_EVENT_TYPES`؛ لكنّها تُعلَنُ هنا لأنّ المُدقِّقَ
+   * واحدٌ لكلِّ ما يُودَعُ في `move_event_outbox`، ولو لم تُعلَنْ لَرُدَّ الناقلُ
+   * الحدثَ عندَ التسليمِ بمخالفةِ عقدٍ لا وجودَ لها.
+   */
+  "move.identity.linked.v1": {
+    required: ["legacy_id", "channel_type", "external_id", "linked_at"],
+    properties: {
+      legacy_id: { type: "string", minLength: 1 },
+      channel_type: {
+        type: "string",
+        enum: ["telegram", "phone", "email", "web", "partner_api"],
+      },
+      external_id: { type: "string", minLength: 1 },
+      display_name: { type: ["string", "null"] },
+      wasla_code: { type: ["string", "null"] },
+      linked_at: { type: "string", format: "date-time" },
+    },
+  },
   "move.job.completed.v1": {
     required: ["fulfillment_id", "job_id", "outcome", "completed_at"],
     properties: {

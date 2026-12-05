@@ -122,6 +122,7 @@ cd9d8369f35457abe8d86a5618b55801574ad0f4aa693208b2b73e9167265e51  core.fulfillme
 | `transport/outbound-delivery.md` | `eec712a9bf3f86bc894a4f04db903d84867dec1a6d27a2d9246f12b926e718b4` | `CORE@1231817` | فقرةُ الإجارةِ والتراجُعِ (`B-24`) |
 | `transport/core-v1.yaml` | `5401ab4ce6713c11f5582ac40e957312cc2686899ccd87ca701420f9b100c960` | `CORE@0edb7af` | تقدُّمُ CORE حتّى `ed1c47d` (2026-09-15)، كشفَه مُقابِلُ الطزاجةِ في 2026-12-03 |
 | `transport/outbound-delivery.md` | `21e55afcae3266a1f6d1de58bc42201b9627549bd10f63767206337ab069f59f` | `CORE@0edb7af` | فقراتُ `B-26` (السياج) و`B-27` (الإحياء) و`B-28` (الإيقاف) حتّى `9e6a636` |
+| `transport/core-v1.yaml` | `baa73ec4f30315ecf7fce7350b3fe20a49cd7747412193eeedf8c8f8a635e51e` | `CORE@f58a7e9` | دمجُ شبكةِ الثقةِ في CORE (`771946c`) وتحديدُ الحدودِ داخلَ معاملةِ الكتابةِ (`8d8b5a8`) |
 
 ## البصمةُ محروسةٌ آليّاً الآنَ — ولِمَ صارَ ذلكَ لازماً
 
@@ -134,6 +135,57 @@ cd9d8369f35457abe8d86a5618b55801574ad0f4aa693208b2b73e9167265e51  core.fulfillme
 (`scripts/check-vendored-contract-integrity.ts`) يُعيدُ حسابَ كلِّ بصمةٍ في كلِّ
 جريَةٍ ويُخفِقُ على أوّلِ بايتٍ يختلفُ أو ملفٍّ منقولٍ لا بصمةَ له. فالدعوى صارت
 محروسةً لا موثوقةً.
+
+## عقدُ ربطِ الهويّةِ — `CORE@73f1467`، 2026-12-04
+
+هذا العقدُ **جديدٌ لم يكنْ منقولاً**: CORE أعلنَه في الإصدارِ `I1` ومستهلكُه
+مبنيٌّ عندَه، ولم يكنْ لـMOVE مُنتِجٌ له. نُقِلَ ليُبنى المُنتِجُ على عقدِ CORE لا
+على فهمِنا له، وليُقابَلَ به حاجزُ التطابُقِ (`scripts/check-core-contract-parity.ts`).
+
+| الحقل | القيمة |
+|---|---|
+| المستودعُ المصدرُ | `uxxxug/wasla-core` (WASLA CORE) |
+| الالتزامُ | `73f1467280d599286d431a2a43cb02ae3b595e81` |
+| تاريخُ الالتزامِ | 2026-12-04 15:35:07 +0300 |
+| مسارُ المصدرِ | `contracts/events/move.identity.linked.v1.schema.json` |
+| تاريخُ النقلِ | 2026-12-04 |
+| البندُ | `W-9` (ربطُ الهويّةِ — `P-1`) |
+
+```
+11c1478490654c2c8413e30343f374bbe0505501317fe5686198fd1f59ea7f1b  move.identity.linked.v1.schema.json
+pin uxxxug/wasla-core 73f1467280d599286d431a2a43cb02ae3b595e81 contracts/events/move.identity.linked.v1.schema.json -> move.identity.linked.v1.schema.json
+```
+
+وقُوبِلَ الملفُّ بايتاً بايتاً برأسِ CORE يومَ النقلِ فطابَقَ (`git diff` بين
+`73f1467` و`HEAD` على هذا المسارِ: فراغ). وإذا تغيَّرَ عندَ CORE لاحقاً يلزمُ
+إعادةُ نقلٍ وبصمةٍ جديدة، وإلّا فالحاجزُ يحرسُ «لم يُمَسَّ بعدَ النقلِ» لا «ما زال
+مُطابِقاً» — وهيَ الثغرةُ نفسُها المسجَّلةُ في `DEP-CORE-005`.
+
+## إعادةُ نقلِ عقدِ النقلِ — شبكةُ الثقةِ دخلَت CORE (2026-12-04)
+
+مُقابِلُ الطزاجةِ على نسخةٍ حقيقيّةٍ من CORE حكمَ على **1 من 9** بـ«بائت»:
+`transport/core-v1.yaml` وحدَه. والسببُ ليسَ تنسيقاً: CORE دمجَ **شبكةَ الثقةِ**
+عندَه (`771946c`، ثمَّ `8d8b5a8` يُقرِّرُ الحدودَ وقواعدَ الحجبِ **داخلَ معاملةِ
+الكتابةِ**) بعدَ سَندِنا السابقِ `f58a7e9`. والمخطَّطُ المعروضُ زادَ **٢٩٣ سطراً**
+في `293` سطر اختلافاً، منها `POST /v1/trust/commands`، و`GET /v1/trust/people/{wasla_code}`،
+و`/v1/trust/overview`، ودوائرُ الثقةِ — أي السطحُ الذي تقولُ وثيقةُ CORE إنّ
+المرحلةَ الثالثةَ منه (MOVE↔CORE) **لم تبدأ**.
+
+| الحقل | القيمة |
+|---|---|
+| المستودعُ المصدرُ | `uxxxug/wasla-core` |
+| الالتزامُ المقروءُ منه | `73f1467280d599286d431a2a43cb02ae3b595e81` (رأسُ `main`، 2026-12-04) |
+| آخرُ التزامٍ مسَّ العقدَ | `8d8b5a8` — 2026-12-04 11:29:32 +0000 |
+| ما تغيّرَ | إضافةٌ محضةٌ: أسطحُ الثقةِ (`trust/commands` · `trust/people` · `trust/overview` · `trust/circles`) بلا حذفِ مسارٍ قائمٍ ولا تغييرِ رمزِ رفضٍ قائم |
+| أثرُه على MOVE | لا شيءَ في الشيفرة: الثوابتُ التي يستهلكُها الناقلُ لم تتغيّر، و`check-core-contract-parity` أخضرُ بعدَ النقل |
+| الثمنُ | **لا قارئَ عندَنا لهذهِ الأسطح** — فالعقدُ يُثبِّتُ ما لا نستعملُه بعدُ، وهذا مقصود: عقدٌ ناقصٌ يُنتِجُ انحرافاً صامتاً حينَ يُستعمَلُ أوّلَ مرّة |
+
+```
+2022d4e4341bef8ef6e0e9bf856bfa09fc1e1d918e9c0ba7c26413d4402b4f94  transport/core-v1.yaml
+```
+
+وبصمةُ `f58a7e9` (`baa73ec…`) لم تُمحَ: نُقِلَت إلى جدولِ البصماتِ المنسوخةِ
+أعلاهُ، لأنَّ سطرَي بصمةٍ نافذَينِ لملفٍّ واحدٍ يجعلانِ الترتيبَ هوَ العقد.
 
 ## لماذا نُسخةٌ في المستودعِ، لا قراءةٌ من CORE وقتَ البناءِ
 
@@ -182,7 +234,7 @@ pin uxxxug/wasla-core 511624b3439c51558dcf9e126d27fc1d2377f280 contracts/events/
 pin uxxxug/wasla-core 511624b3439c51558dcf9e126d27fc1d2377f280 contracts/events/move.job.accepted.v1.schema.json -> move.job.accepted.v1.schema.json
 pin uxxxug/wasla-core 511624b3439c51558dcf9e126d27fc1d2377f280 contracts/events/move.job.completed.v1.schema.json -> move.job.completed.v1.schema.json
 pin uxxxug/wasla-core 511624b3439c51558dcf9e126d27fc1d2377f280 contracts/events/move.job.rejected.v1.schema.json -> move.job.rejected.v1.schema.json
-pin uxxxug/wasla-core f58a7e9416901ee4cb671a7ae88b96c8093963be contracts/openapi/core-v1.yaml -> transport/core-v1.yaml
+pin uxxxug/wasla-core 73f1467280d599286d431a2a43cb02ae3b595e81 contracts/openapi/core-v1.yaml -> transport/core-v1.yaml
 pin uxxxug/wasla-core f58a7e9416901ee4cb671a7ae88b96c8093963be docs/outbound-delivery.md -> transport/outbound-delivery.md
 ```
 
@@ -224,8 +276,8 @@ pin uxxxug/wasla-core f58a7e9416901ee4cb671a7ae88b96c8093963be docs/outbound-del
 | أثرُه على MOVE | لا شيء في الشيفرة: `scripts/check-core-contract-parity.ts` ✓ بعدَ النقل (ثوابتُ الناقلِ مطابقةٌ). ولا مرورَ حيَّ أصلًا (CORE غيرُ منشور) |
 
 ```
-baa73ec4f30315ecf7fce7350b3fe20a49cd7747412193eeedf8c8f8a635e51e  transport/core-v1.yaml
 53205e913ba2f8ac1fdacfc03ed4ab207ee7dec37e44f569b32b58a637418237  transport/outbound-delivery.md
+2022d4e4341bef8ef6e0e9bf856bfa09fc1e1d918e9c0ba7c26413d4402b4f94  transport/core-v1.yaml
 ```
 
 ومستودعُ CORE **عامٌّ** (تحقّقٌ 2026-12-03)، فقراءتُه في CI لا تحتاجُ رمزًا ولا سرًّا: أقلُّ صلاحيّةٍ ممكنةٍ هيَ لا

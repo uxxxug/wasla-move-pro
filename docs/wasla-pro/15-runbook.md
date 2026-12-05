@@ -59,8 +59,8 @@ npm run bootstrap:credential -- --service-name operator-live --organization <id>
 ```bash
 bun install
 bun run typecheck      # مقيس: نظيف (٩.٥ ثانية)
-bun test               # مقيس: ٩٤٤٧ ناجحاً · ٢٣٣٤ متخطّى · ٠ فاشل بعدَ إصلاحِ batch31
-bun run lint           # مقيس: ٢٦١٦ ملفّاً، نظيف
+bun test               # مقيس: ٩٤٦٢ ناجحاً · ٢٣٤٥ متخطّى · ٠ فاشل بعدَ إصلاحِ batch31
+bun run lint           # مقيس: ٢٦٢٠ ملفّاً، نظيف
 ```
 
 حزمةُ الحرّاسِ كاملةً:
@@ -80,7 +80,7 @@ for f in deferred/core-integration/migrations/*.sql; do
 done
 
 TEST_DATABASE_URL="postgres://postgres:postgres@localhost:5432/wasla_move_it" \
-  bun test deferred/core-integration/tests   # مقيس: ٤٥ ناجحاً، ٠ فاشل
+  bun test deferred/core-integration/tests   # مقيس: ٥٦ ناجحاً، ٠ فاشل (٦٠ متخطّى بلا قاعدة)
 ```
 
 الدليلُ الحيّ مع CORE:
