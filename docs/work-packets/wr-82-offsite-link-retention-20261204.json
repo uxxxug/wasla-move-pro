@@ -1,0 +1,22 @@
+{
+  "id": "wr-82-offsite-link-retention-20261204",
+  "goal": "ربطُ النسخِ خارجَ الموقعِ بـGoogle Drive وتوثيقُ دليلِه، وتوحيدُ مُددِ الاحتفاظِ في الوثائقِ مع عتباتِ --min-age في offsite-backup.sh (15/57/366) بلا تغييرٍ تشغيليّ.",
+  "canonical_source": ["docs/evidence/production/WR-82-offsite-link-first-upload-20261204.md"],
+  "implementation": [
+    "deploy/casaos/offsite-backup.sh",
+    "tests/unit/wr-82-wasla-backup-pages.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "deploy/casaos/OFFSITE-BACKUP.md",
+    "docs/roadmap/execution/STATUS.md",
+    "docs/evidence/production/WR-82-offsite-link-first-upload-20261204.md"
+  ],
+  "decision": "الكودُ (--min-age 15d/57d/366d) والسياسةُ المنشورةُ هما المصدر؛ تُصحَّحُ الوثائقُ إليهما ولا تُغيَّرُ القيمُ التشغيليّة.",
+  "tests": ["tests/unit/wr-82-wasla-backup-pages.test.ts"],
+  "not_done": [
+    "حذفُ السرِّ القديمِ المعطَّل لعميلِ OAuth — بقرارِ المالك",
+    "تحقّقُ Google من التطبيق (غيرُ لازمٍ لنطاقِ drive.file)"
+  ]
+}

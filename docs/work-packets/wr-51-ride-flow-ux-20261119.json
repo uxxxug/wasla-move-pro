@@ -1,0 +1,73 @@
+{
+  "id": "wr-51-ride-flow-ux-20261119",
+  "goal": "تنفيذُ توجيهِ المالكِ 2026-11-19 (WR-51): مراجعةُ تدفُّقِ طلبِ المشوارِ والتوصيلِ للراكبِ وتحسينُه دونَ إعادةِ بناء — لا قراءةَ للموقعِ إلّا بطلبٍ صريح، وترتيبُ الخياراتِ بحسبِ الغرض، وملخّصٌ قبلَ الإرسال، وحمايةٌ من الضغطةِ المزدوجة، وحالةٌ صادقةٌ للطلب، وإرشادٌ للمستخدمِ الجديدِ وحدَه، ومصطلحاتٌ موحَّدة، و«بدون سعر» لا تبدأُ قبلَ اتفاقِ الطرفين.",
+  "canonical_source": [
+    "apps/miniapp/src/surfaces/rider/destination/destination-view.ts",
+    "apps/miniapp/src/surfaces/rider/quote/quote-view.ts",
+    "apps/miniapp/src/surfaces/rider/search/search-view.ts",
+    "apps/miniapp/src/surfaces/rider/rider-guide-policy.ts",
+    "apps/miniapp/src/surfaces/driver/job/job-view.ts"
+  ],
+  "implementation": [
+    "apps/miniapp/src/styles/global.css",
+    "apps/miniapp/src/surfaces/driver/documents/DocumentsScreen.tsx",
+    "apps/miniapp/src/surfaces/driver/job/JobScreen.tsx",
+    "apps/miniapp/src/surfaces/driver/job/job-view.ts",
+    "apps/miniapp/src/surfaces/rider/RiderRoot.tsx",
+    "apps/miniapp/src/surfaces/rider/active/ActiveRideScreen.tsx",
+    "apps/miniapp/src/surfaces/rider/destination/DestinationScreen.tsx",
+    "apps/miniapp/src/surfaces/rider/destination/browser-fix.ts",
+    "apps/miniapp/src/surfaces/rider/destination/destination-view.ts",
+    "apps/miniapp/src/surfaces/rider/destination/device-fix.ts",
+    "apps/miniapp/src/surfaces/rider/destination/wr-16d-typed-place.test.tsx",
+    "apps/miniapp/src/surfaces/rider/destination/wr-44-map-guide.test.tsx",
+    "apps/miniapp/src/surfaces/rider/quote/PrepayWarningGate.tsx",
+    "apps/miniapp/src/surfaces/rider/quote/QuoteScreen.tsx",
+    "apps/miniapp/src/surfaces/rider/quote/quote-view.ts",
+    "apps/miniapp/src/surfaces/rider/quote/request-form.ts",
+    "apps/miniapp/src/surfaces/rider/rider-guide-policy.ts",
+    "apps/miniapp/src/surfaces/rider/rider-root-screen-stack.test.tsx",
+    "apps/miniapp/src/surfaces/rider/search/SearchScreen.tsx",
+    "apps/miniapp/src/surfaces/rider/search/search-view.ts",
+    "apps/miniapp/src/surfaces/rider/wr-17-fewer-steps.test.tsx",
+    "apps/miniapp/src/surfaces/rider/wr-17-single-request-form.test.tsx",
+    "apps/miniapp/src/surfaces/rider/wr-33-prepay-warning.test.tsx",
+    "apps/miniapp/src/surfaces/rider/wr-51-ride-flow-ux.test.tsx",
+    "apps/miniapp/src/system/ui/GuideArrow.tsx",
+    "apps/miniapp/src/system/ui/icons.tsx",
+    "packages/shared/i18n/miniapp/ar.json",
+    "packages/shared/i18n/miniapp/en.json",
+    "packages/shared/i18n/miniapp/ur.json",
+    "tests/unit/miniapp-render-loop-guard.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/adr/0313-ride-flow-ux.md",
+    "docs/evidence/ui/WR-51-ride-flow-ux-20261119.md",
+    "docs/roadmap/execution/STATUS.md",
+    "docs/evidence/ui/WR-51-pickup-options-20261119.png",
+    "docs/evidence/ui/WR-51-destination-options-20261119.png",
+    "docs/evidence/ui/WR-51-request-form-20261119.png",
+    "docs/evidence/ui/WR-51-e2e-tracking-20261119.png",
+    "docs/evidence/ui/WR-51-e2e-weak-fix-20261119.png",
+    "docs/evidence/ui/WR-51-e2e-location-denied-20261119.png",
+    "docs/evidence/ui/WR-51-e2e-delivery-dropoff-20261119.png"
+  ],
+  "decision": "تحسينُ التدفُّقِ القائمِ لا استبدالُه: حذفُ القراءةِ التلقائيّةِ للموقعِ (WR-17 البند 2)، وترتيبُ «موقعي الحالي/الخريطة» بحسبِ الغرض، والانتقالُ من تأكيدِ الوجهةِ إلى الانطلاقِ مباشرةً، وملخّصٌ قبلَ زرِّ «تأكيد وإرسال الطلب» بحارسِ ضغطةٍ مزدوجةٍ ومفتاحِ نيّةٍ واحد، وتاريخٌ للموعدِ المجدولِ بتوقيتِ الرياض (14 يوماً)، وحالةُ «يبحث عن سائق» بعدَ بدءِ التوزيعِ فعلاً مع رقمٍ مرجعيٍّ وعمرِ آخرِ تحديث، والإلغاءُ بخطوتَين، والإرشادُ للجديدِ وحدَه بلا شريطٍ عائم، وإقرارُ السائقِ بالمبلغِ قبلَ «بدء الرحلة» في غيرِ السعرِ المحدَّد. سياسةُ الدفعِ وإقرارُ prepay-warning-v1 وعقودُ الخادمِ بلا تغيير.",
+  "tests": [
+    "apps/miniapp/src/surfaces/rider/wr-51-ride-flow-ux.test.tsx: 44/44 (§1 الموقع · §2 الترتيب · §3 lat/lng حتّى رابطِ ملاحةِ السائق · §4 الملخّصُ والضغطةُ المزدوجة · §5 الموعد · §6 الحالة · §7 الإرشادُ والرئيسيّةُ والأيقونة · §8 بوّابةُ الاتفاق · §9 المصطلحات · ما كشفَه E2E)",
+    "bun test apps/miniapp/src: 1003 pass / 0 fail · bun run test: 8676 pass / 0 fail",
+    "bun run typecheck نظيف، وحواجزُ CSS وi18n والتباينِ والعقودِ ناجحة",
+    "لقطاتٌ ثابتةٌ 390px: docs/evidence/ui/WR-51-*-20261119.png",
+    "E2E بمتصفّحٍ حقيقيٍّ وبوّابةٍ حقيقيّة (12 سيناريو، ضغطتانِ ⇒ POST /v1/rides واحد) — docs/evidence/ui/WR-51-ride-flow-ux-20261119.md",
+    "tests/unit/miniapp-render-loop-guard.test.ts: الحاجزُ يلتقطُ مصفوفةَ التبعيّاتِ متعدّدةَ الأسطر"
+  ],
+  "not_done": [
+    "المدينةُ والحيُّ في نتائجِ البحث: واجهةُ البحثِ لا تُرجِعُهما",
+    "المداخلُ والبوّابات: لا بياناتَ لها، فلا تُعرَض",
+    "بوّابةُ اتفاقِ الأجرةِ في الواجهةِ وحدَها؛ startDriverRide في الخادمِ لا يفحصُها",
+    "إرشادُ سطحِ السائقِ (WR-46) بسياستِه السابقة",
+    "لم يُنشَر، ولم يُجرَّب على هاتفٍ في تيليجرام"
+  ]
+}

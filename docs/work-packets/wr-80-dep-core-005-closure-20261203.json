@@ -1,0 +1,35 @@
+{
+  "id": "wr-80-dep-core-005-closure-20261203",
+  "goal": "إغلاقُ DEP-CORE-005: طزاجةُ العقودِ المنقولةِ من CORE تُقاسُ آليًّا في verify، بأقلِّ صلاحيّة (لا رمز: wasla-core عامّ).",
+  "canonical_source": [
+    "docs/contracts/core/PROVENANCE.md",
+    "docs/evidence/architecture/DEP-CORE-005-closure-20261203.md"
+  ],
+  "implementation": [
+    ".github/workflows/ci.yml",
+    ".github/workflows/core-contract-freshness.yml",
+    "scripts/check-core-contract-freshness.ts",
+    "scripts/check-vendored-contract-pins.ts",
+    "scripts/lib/guard-enforcement-registry.ts",
+    "docs/contracts/core/transport/core-v1.yaml",
+    "docs/contracts/core/transport/outbound-delivery.md",
+    "docs/contracts/core/PROVENANCE.md"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/roadmap/execution/STATUS.md",
+    "docs/wasla/blockers.md",
+    "docs/evidence/architecture/DEP-CORE-005-closure-20261203.md",
+    "docs/contracts/core/PROVENANCE.md",
+    "docs/contracts/core/transport/core-v1.yaml",
+    "docs/contracts/core/transport/outbound-delivery.md"
+  ],
+  "decision": "إعادةُ نقلٍ حرفيّةٍ لا تحرير (ADR 0091: السندُ يتغيّرُ مع البايتات في المدى نفسِه). الاستنساخُ خارجَ فضاءِ العمل كي لا تقرأَه الحواجزُ الأخرى. انحرافٌ لاحقٌ عندَ CORE يُسقِطُ verify عن قصد.",
+  "tests": [
+    "tests/unit/core-contract-freshness.test.ts",
+    "tests/unit/vendored-contract-pins.test.ts",
+    "tests/unit/check-vendored-contract-integrity.test.ts"
+  ],
+  "not_done": ["SEC-15 يبقى partial حتّى جريةٍ خضراءَ على main", "لا مرورَ حيَّ مع CORE (غيرُ منشور)"]
+}

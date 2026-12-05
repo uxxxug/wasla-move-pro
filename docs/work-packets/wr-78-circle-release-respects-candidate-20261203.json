@@ -1,0 +1,27 @@
+{
+  "id": "wr-78-circle-release-respects-candidate-20261203",
+  "goal": "منعُ المرشَّحِ الحيِّ (WR-09) من رفضِ عرضِه، ومنعُ تحريرِ أولويّةِ الدائرةِ (WR-76) والطلبُ محجوزٌ لمرشَّحٍ حيّ — عيبٌ قِيسَ على نسخةٍ مستعادةٍ من الإنتاجِ حيثُ rider_choice_window_seconds = 30 في المدنِ الخمس.",
+  "canonical_source": [
+    "docs/adr/0338-circle-first-all-declined-early-handoff.md",
+    "supabase/migrations/20261212120000_wr_78_circle_release_respects_candidate.sql"
+  ],
+  "implementation": [
+    "packages/infrastructure/dispatch/dispatch-adapters.ts",
+    "supabase/migrations/20261212120000_wr_78_circle_release_respects_candidate.sql",
+    "tests/integration/wr-76-circle-first-all-declined.test.ts",
+    "scripts/lib/rollback-registry.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": ["docs/roadmap/execution/STATUS.md"],
+  "decision": "إصلاحُ عطلٍ لا ميزة (PRD-010): قرارُ ADR 0327/0338 كما هو. طبقتان: منفذُ الرفضِ الواحدُ يستثني عرضَ المرشَّحِ الحيّ (كما يستثنيه findPendingInCity أصلًا)، والدالّةُ لا تحرّرُ وللطلبِ مرشَّحٌ حيّ. بعدَ انتهاءِ موعدِ المرشَّحِ يعودُ حكمُ WR-76 كما هو.",
+  "tests": [
+    "tests/integration/wr-76-circle-first-all-declined.test.ts",
+    "tests/integration/wr-65-circle-first.test.ts",
+    "tests/unit/wr-76-circle-first-all-declined.test.ts"
+  ],
+  "not_done": [
+    "الهجرةُ والبوّابةُ تُنشَرانِ مع دفعةِ WR-60…WR-78 وفقَ خطّةِ النشرِ في docs/evidence/production/WR-78-migration-rehearsal-20261203.md",
+    "لا اختبارَ في Telegram WebView ولا على أجهزةٍ حقيقيّة"
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "id": "wr-75-direct-chat-cards-20261203",
+  "goal": "البطاقاتُ التنفيذيّةُ في المحادثةِ المباشرة (الدفعةُ الثالثةُ من 6B): نوعانِ فقط — routine_day وmove_order — إسقاطًا مشتقًّا من سجلَّي الروتينِ والطلبِ في الخادم، Fail-Closed، بأفعالٍ تُفوَّضُ إلى mobility_command القائم، خلفَ الرايةِ DIRECT_CHAT_CARDS المطفأة.",
+  "canonical_source": [
+    "docs/adr/0337-direct-chat-cards.md",
+    "supabase/migrations/20261209120000_wr_75_direct_chat_cards.sql",
+    "packages/domain/direct-cards/index.ts"
+  ],
+  "implementation": [
+    ".env.example",
+    "apps/gateway/src/index.ts",
+    "apps/gateway/src/rate-limit/policy.ts",
+    "apps/gateway/src/realtime/chat-channel.ts",
+    "apps/gateway/src/routes/direct-chat.ts",
+    "apps/gateway/src/routes/internal-offers-signal.ts",
+    "apps/miniapp/src/styles/global.css",
+    "apps/miniapp/src/surfaces/chat/OrderChat.tsx",
+    "apps/miniapp/src/surfaces/chat/order-chat-socket.ts",
+    "apps/miniapp/src/surfaces/direct/DirectThreadCards.tsx",
+    "apps/miniapp/src/surfaces/direct/DirectThreadPanel.tsx",
+    "apps/miniapp/src/surfaces/direct/direct-cards-api.ts",
+    "apps/miniapp/src/surfaces/direct/direct-cards-labels.ts",
+    "apps/miniapp/src/surfaces/direct/wr-75-direct-cards-behavior.test.tsx",
+    "apps/miniapp/src/surfaces/direct/wr-75-direct-cards.test.tsx",
+    "apps/miniapp/src/surfaces/driver/DriverRoot.tsx",
+    "apps/miniapp/src/surfaces/driver/clients/ClientsScreen.tsx",
+    "apps/miniapp/src/surfaces/rider/RiderRoot.tsx",
+    "apps/miniapp/src/surfaces/rider/favorites/FavoritesScreen.tsx",
+    "packages/application/direct-cards/index.ts",
+    "packages/domain/direct-cards/index.ts",
+    "packages/infrastructure/db/schema-contract.ts",
+    "packages/infrastructure/direct-cards/store.ts",
+    "packages/shared/i18n/miniapp/ar.json",
+    "packages/shared/i18n/miniapp/en.json",
+    "packages/shared/i18n/miniapp/ur.json",
+    "scripts/lib/css-class-coverage.ts",
+    "scripts/lib/rollback-registry.ts",
+    "scripts/lib/skip-registry.ts",
+    "supabase/migrations/20261209120000_wr_75_direct_chat_cards.sql",
+    "tests/integration/wr-75-direct-chat-cards-multi-instance.test.ts",
+    "tests/integration/wr-75-direct-chat-cards.test.ts",
+    "tests/unit/skip-audit.test.ts",
+    "tests/unit/wr-75-direct-chat-cards.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/adr/0337-direct-chat-cards.md",
+    "docs/evidence/ui/WR-75-01-rider-cards-ar-360-light-20261203.png",
+    "docs/evidence/ui/WR-75-02-rider-cards-ur-360-dark-20261203.png",
+    "docs/evidence/ui/WR-75-03-driver-cards-en-390-light-20261203.png",
+    "docs/evidence/ui/WR-75-04-driver-cards-ar-390-dark-20261203.png",
+    "docs/evidence/ui/WR-75-05-rider-network-retry-ar-360-light-20261203.png",
+    "docs/evidence/ui/WR-75-06-rider-flag-off-en-390-dark-20261203.png",
+    "docs/evidence/ui/WR-75-direct-chat-cards-20261203.md",
+    "docs/roadmap/execution/STATUS.md",
+    "docs/trust-network/HANDOFF_STATE.md"
+  ],
+  "decision": "قراراتُ المالكِ الخمسة: (ق1) لا «تأخير» ولا حالةَ أو أمرَ يُضافُ إلى mobility_command. (ق2) بطاقةُ move_order فيها «فتح الطلب» وحدَه إلى الشاشةِ القائمة، بلا إلغاء. (ق3) الرايةُ DIRECT_CHAT_CARDS مطفأةٌ افتراضًا ⇒ 404 والواجهةُ لا ترسمُ شيئًا. (ق4) إسقاطٌ مشتقٌّ مثبَّتٌ أعلى الغرفةِ بلا جدولٍ ولا عمودٍ ولا رسالةٍ ولا مؤشّر، وdirect_messages لا يُمَسّ. (ق5) بطاقةُ البديلِ في HANDED_OFF_TO_MOVE للمالكِ وحدَه. والتعديلاتُ الهندسيّةُ الأربعة: already قبلَ فحصِ اللانهائيّة، وتكافؤُ نافذةِ WR-68/69، وno-store بلا تخزينٍ محلّيّ، والتحقّقُ من client_action_id.",
+  "tests": [
+    "tests/integration/wr-75-direct-chat-cards.test.ts",
+    "tests/integration/wr-75-direct-chat-cards-multi-instance.test.ts",
+    "tests/unit/wr-75-direct-chat-cards.test.ts",
+    "apps/miniapp/src/surfaces/direct/wr-75-direct-cards.test.tsx",
+    "apps/miniapp/src/surfaces/direct/wr-75-direct-cards-behavior.test.tsx",
+    "bun run ci"
+  ],
+  "not_done": [
+    "لا نشرَ ولا هجرةَ إنتاجيّة، والرايةُ DIRECT_CHAT_CARDS غيرُ مفعَّلةٍ في الإنتاج: الهجرةُ مضافةٌ إلى قائمةِ النشرِ في HANDOFF_STATE.md (الهجرة ← gateway ← miniapp)",
+    "لا اختبارَ في Telegram WebView ولا على Android/iOS حقيقيّة ولا على storage-api حقيقيّ",
+    "لا ادّعاءَ بقبولٍ ميدانيّ"
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "id": "driver-reg-no-docs-20261102",
+  "title": "تسجيل السائق بلا وثائق مرفوعة — ADR 0302 (WR-28)",
+  "date": "2026-11-02",
+  "roadmap_items": ["WR-28"],
+  "implementation": [
+    "apps/admin-dashboard/src/layout.ts",
+    "apps/admin-dashboard/src/pages/driver-detail.ts",
+    "apps/admin-dashboard/src/pages/drivers.ts",
+    "apps/gateway/src/admin/queries.ts",
+    "apps/gateway/src/routes/admin-ui.ts",
+    "apps/gateway/src/routes/driver-documents.ts",
+    "apps/gateway/src/routes/driver-offers.ts",
+    "apps/miniapp/src/styles/global.css",
+    "apps/miniapp/src/surfaces/driver/documents/DocumentsScreen.tsx",
+    "apps/miniapp/src/surfaces/driver/documents/documents-contract.ts",
+    "apps/miniapp/src/surfaces/driver/documents/documents-view.ts",
+    "apps/miniapp/src/surfaces/driver/offers/OffersScreen.tsx",
+    "apps/miniapp/src/surfaces/driver/offers/offers-contract.ts",
+    "apps/miniapp/src/surfaces/driver/offers/offers-view.ts",
+    "packages/domain/driver/driver-documents.ts",
+    "packages/domain/driver/driver-offers.ts",
+    "packages/infrastructure/driver/driver-documents-store.ts",
+    "packages/infrastructure/driver/driver-offers-store.ts",
+    "packages/shared/i18n/ar.json",
+    "packages/shared/i18n/en.json",
+    "packages/shared/i18n/miniapp/ar.json",
+    "packages/shared/i18n/miniapp/en.json",
+    "packages/shared/i18n/miniapp/ur.json",
+    "packages/shared/i18n/ur.json",
+    "scripts/lib/execution-roadmap.ts",
+    "supabase/migrations/20261102200000_driver_registration_no_documents.sql",
+    "supabase/migrations/20261102210000_driver_verification_note.sql",
+    "tests/integration/driver-documents-approval-guard.test.ts",
+    "tests/unit/admin-driver-detail.test.ts",
+    "tests/unit/driver-dialog.test.ts",
+    "tests/unit/driver-documents-view.test.ts",
+    "tests/support/required-documents-policy.ts",
+    "tests/integration/driver-onboarding-miniapp.test.ts",
+    "tests/integration/driver-offers.test.ts",
+    "tests/integration/driver-documents.test.ts",
+    "tests/integration/driver-document-review.test.ts",
+    "scripts/lib/rollback-registry.ts",
+    "tests/integration/admin-dashboard.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/adr/0302-driver-registration-without-uploaded-documents.md",
+    "docs/evidence/driver-registration/WR-28-driver-reg-no-docs-20261102.md",
+    "docs/roadmap/execution/STATUS.md",
+    "docs/evidence/production/WR-28-deploy-7d308521-20261103.md"
+  ],
+  "tests": [
+    {
+      "kind": "unit",
+      "command": "bun test tests/unit",
+      "result": "7277 نجاحًا / 0 فشل محليًا (511 ملفًا) — تشمل اختبارات جديدة ومحدثة للسياسة الجديدة"
+    },
+    {
+      "kind": "integration",
+      "command": "bun test tests/integration/driver-documents-approval-guard.test.ts",
+      "result": "متوقع في CI على PostgreSQL حقيقي — لا TEST_DATABASE_URL محليًا؛ أُعيد بناؤه ليغطي الحارس تحت إلزام صريح (انحدار) والسياسة [] (تمرير التوثيق بلا وثائق، NOTE_REQUIRED، وصول السبب للوح، بقاء السجل التاريخي)"
+    },
+    {
+      "kind": "integration-ci-fixes",
+      "command": "جولتا CI على GitHub Actions (PostgreSQL حقيقي)",
+      "result": "الجولة 1 كشفت عطبين في الهجرات (value_type='string' يخالف قيد platform_settings_value_type_coherent، وتحميل زائد 4-وسائط جعل نداء 3-وسائط غامضًا «not unique»، والتحميل الجديد وُلد بصلاحية EXECUTE لـPUBLIC فكشفه الحاجز الهجومي)؛ أُصلحت من الجذر: value_type='array'، حذف التحميل القديم صريحةً، سحب الصلاحية صريحةً، واختبارات التكامل التي تقيس الحارس تحت الإلزام صار الإلزام فيها مثبتًا صريحًا (معين tests/support/required-documents-policy.ts) لا موروثًا من البذرة"
+    }
+  ],
+  "production": {
+    "deployed": true,
+    "deploy_commit": "7d3085213f460c2a44b7367d2fbdf17585e8d862 (دمج PR #728 — شجرته مطابقة لـ246f3fd1 المختبر)",
+    "verified": "المدن الخمس على السياسة [] · /ready نظيف طوال النشر وبعده · الحزمة الجديدة تخدم النص الجديد والقديمة 404 · صفر أخطاء في سجلا البوابتين · العامل في gateway-1 وحدها · لا فقد لبيانات السائقين (سائقان و6 وثائق تاريخية باقية)",
+    "rollback": "رد سياسة المدن إلى الستة الوثائقية + نشر صورة a4933d8b — التفصيل في docs/evidence/production/WR-28-deploy-7d308521-20261103.md"
+  }
+}

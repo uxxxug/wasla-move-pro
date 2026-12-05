@@ -1,0 +1,68 @@
+{
+  "id": "wr-53-order-chat-quality-20261119",
+  "goal": "تنفيذُ أمرِ المالكِ 2026-11-19 (WR-53): محادثةُ الطلبِ بجودةِ تيليجرام وواتساب — زرُّ إرسالِ الصوتِ لا يختفي أثناءَ التسجيلِ ولا بعدَه، وحذفُ الرسالةِ لدى الجميع، وإصلاحُ تأخّرِ الإشعارات، وردٌّ بالاقتباس، و«يكتب…» و«متصل الآن».",
+  "canonical_source": [
+    "apps/miniapp/src/surfaces/chat/OrderChat.tsx",
+    "packages/application/messaging/order-chat.ts",
+    "supabase/migrations/20261120100000_wr_53_chat_delete_reply_presence.sql"
+  ],
+  "implementation": [
+    "apps/gateway/src/index.ts",
+    "apps/gateway/src/rate-limit/policy.ts",
+    "apps/gateway/src/realtime/chat-channel.ts",
+    "apps/gateway/src/routes/internal-offers-signal.ts",
+    "apps/gateway/src/routes/order-chat.ts",
+    "apps/miniapp/src/styles/global.css",
+    "apps/miniapp/src/surfaces/chat/ChatMedia.tsx",
+    "apps/miniapp/src/surfaces/chat/OrderChat.tsx",
+    "apps/miniapp/src/surfaces/chat/chat-icons.tsx",
+    "apps/miniapp/src/surfaces/chat/order-chat-client.ts",
+    "apps/miniapp/src/surfaces/chat/order-chat-socket.ts",
+    "apps/miniapp/src/surfaces/chat/order-chat.test.tsx",
+    "apps/miniapp/src/surfaces/chat/wr-52-chat.test.tsx",
+    "apps/miniapp/src/surfaces/chat/wr-53-chat.test.tsx",
+    "apps/miniapp/src/surfaces/driver/job/JobScreen.tsx",
+    "apps/miniapp/src/surfaces/rider/active/ActiveRideScreen.tsx",
+    "packages/application/messaging/order-chat.ts",
+    "packages/infrastructure/db/schema-contract.ts",
+    "packages/infrastructure/messaging/order-chat-store.ts",
+    "packages/shared/i18n/miniapp/ar.json",
+    "packages/shared/i18n/miniapp/en.json",
+    "packages/shared/i18n/miniapp/ur.json",
+    "scripts/lib/rollback-registry.ts",
+    "supabase/migrations/20261120100000_wr_53_chat_delete_reply_presence.sql",
+    "tests/integration/order-chat.test.ts",
+    "tests/integration/wr-04-chat-message-notice.test.ts",
+    "tests/integration/wr-25-chat-realtime-client.test.ts",
+    "tests/integration/wr-34-chat-media.test.ts",
+    "tests/unit/order-chat.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/adr/0315-order-chat-quality.md",
+    "docs/evidence/ui/WR-53-order-chat-quality-20261119.md",
+    "docs/roadmap/execution/STATUS.md",
+    "docs/evidence/ui/WR-53-01-rider-open-20261119.png",
+    "docs/evidence/ui/WR-53-02-recording-20261119.png",
+    "docs/evidence/ui/WR-53-03-voice-preview-20261119.png",
+    "docs/evidence/ui/WR-53-04-typing-20261119.png",
+    "docs/evidence/ui/WR-53-05-actions-incoming-20261119.png",
+    "docs/evidence/ui/WR-53-06-replying-20261119.png",
+    "docs/evidence/ui/WR-53-07-driver-sees-quote-20261119.png",
+    "docs/evidence/ui/WR-53-08-delete-confirm-20261119.png",
+    "docs/evidence/ui/WR-53-09-deleted-rider-20261119.png",
+    "docs/evidence/ui/WR-53-10-deleted-driver-20261119.png"
+  ],
+  "decision": "السببُ الجذريُّ لاختفاءِ زرِّ الإرسال: غلافُ القائمةِ .ocht__scroll ليسَ عنصراً مرناً ممتدّاً فتطولُ الورقةُ عن الشاشة ويخرجُ شريطُ التسجيلِ ومعاينةُ المقطعِ من أسفلها؛ الإصلاح: قائمةٌ flex:1/min-height:0 وحوضٌ سفليٌّ .ocht__dock بكلِّ ما يُرسِل، وإرسالٌ مباشرٌ أثناءَ التسجيل. تأخّرُ الإشعارات (من notification_outbox في الإنتاج): كلُّ إشعارٍ يُمسَكُ 20 ثانية، ومهلةُ 120 ثانيةً تُسقِطُ ما يليه؛ الإصلاح: الغائبُ فوريّ، والحاضرُ (نبضةُ حضورٍ order_message_reads.active_until) يُمهَلُ 20 ثانية، والتباعدُ 30 ثانيةً يؤجِّلُ ولا يُسقِط. حذفٌ لدى الجميعِ لرسائلِ المرسِلِ خلالَ 24 ساعة (deleted_at، يمحو المحتوى ويفصلُ المرفقَ ويُلغي إشعاراً لم يُرسَل)، وردٌّ بالاقتباس (reply_to_seq)، وchat:presence/chat:typing آنيّان، وقائمةُ ضغطٍ مطوَّل، وموجةٌ وسرعاتُ تشغيلٍ للصوت، ومعاينةٌ بملءِ الشاشةِ للوسائط.",
+  "tests": [
+    "apps/miniapp/src/surfaces/chat/wr-53-chat.test.tsx · bun test apps/miniapp/src/surfaces/chat: 95/0",
+    "تكاملٌ على PostgreSQL: order-chat · wr-04-chat-message-notice (غائبٌ فوريّ، حاضرٌ 20 ثانية، مؤجَّلٌ لا مُسقَط) · wr-34-chat-media · wr-25-chat-realtime-client (presence/typing بمقبسٍ حقيقيّ) · tests/unit/order-chat.test.ts",
+    "متصفّحٌ حقيقيٌّ بتبويبَين (راكب/سائق) 390×844 بميكروفونٍ مُحاكى: 20/20 — كشفَ 4 عيوبٍ أُصلِحَت (نقرةُ رفعِ الإصبعِ تُغلقُ القائمة، pointerId، القفزُ يُزيحُ الورقة، الضغطُ على أزرارِ الفقاعة)"
+  ],
+  "not_done": [
+    "لم يُجرَّب على هاتفَين حقيقيَّين في تيليجرام",
+    "لا «حذفَ لديَّ وحدي» (يتطلّبُ تخزيناً في الجهازِ يمنعُه ADR 0263)",
+    "لا تحريرَ ولا تفاعلاتِ رموزٍ ولا تثبيت"
+  ]
+}

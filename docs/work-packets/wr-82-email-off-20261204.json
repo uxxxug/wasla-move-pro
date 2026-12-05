@@ -1,0 +1,19 @@
+{
+  "id": "wr-82-email-off-20261204",
+  "goal": "إظهارُ عنوانَي التواصلِ في صفحتَي wasla-backup بعدَ أن حوّلَهما Cloudflare Email Obfuscation إلى «[email protected]» بسكربتٍ يحجبُه CSP.",
+  "canonical_source": ["docs/evidence/architecture/WR-82-wasla-backup-oauth-pages-20261203.md"],
+  "implementation": [
+    "deploy/casaos/start-media/wasla-backup.html",
+    "deploy/casaos/start-media/wasla-backup-privacy.html",
+    "tests/unit/wr-82-wasla-backup-pages.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/roadmap/execution/STATUS.md",
+    "docs/evidence/architecture/WR-82-wasla-backup-oauth-pages-20261203.md"
+  ],
+  "decision": "<!--email_off--> حولَ كلِّ رابطِ بريدٍ بدلَ تغييرِ إعداداتِ Cloudflare (إعدادٌ خارجيٌّ بقرارِ المالك) أو إرخاءِ CSP.",
+  "tests": ["tests/unit/wr-82-wasla-backup-pages.test.ts"],
+  "not_done": ["تحويلُ http إلى https في Cloudflare — إعدادٌ خارجيٌّ بقرارِ المالك"]
+}

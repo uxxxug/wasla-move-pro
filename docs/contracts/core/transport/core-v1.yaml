@@ -1,0 +1,3233 @@
+openapi: 3.1.0
+info:
+  title: WASLA CORE API
+  version: 1.0.0
+  description: >
+    Shared operating layer for WASLA. CORE owns identity, access, organizations,
+    money, subscriptions, reputation, channels, notifications and fulfillment
+    coordination.
+
+    CORE never returns MOVE- or MARKET-owned data. An endpoint here that
+    proxies a driver, a job's operational detail, a product or a store is an
+    architecture violation (ADR 0007 / ADR 0018).
+
+    Compatibility: additive changes only within v1. A breaking change ships as
+    /v2 and v1 stays served for the documented overlap window.
+
+    Authorization: every endpoint below except /health, /ready and /metrics
+    requires `Authorization: Bearer <session token>` — one scheme and one token,
+    sent once. A repeated or malformed `Authorization` header is refused with 400
+    `invalid_request` at the edge rather than being narrowed to one of the values
+    sent; an unknown scheme or an invalid token is 401 `unauthenticated`.
+
+    Every endpoint accepts the `x-correlation-id` request header described in
+    components/parameters/CorrelationId. Headers CORE does not read are ignored.
+
+    Rate limiting: every endpoint below except /health, /ready and /metrics is
+    rate limited at the HTTP edge, per credential and per route class, and may
+    answer 429 with `retry-after`. A refused request changes no state. Allowed
+    responses also carry x-ratelimit-limit, -remaining and -reset so a client can
+    slow down before it is refused. See docs/observability.md.
+servers:
+  - url: https://core.wasla.internal
+    description: Service-to-service base URL (environment supplied)
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get:
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      summary: Liveness probe
+      security: []
+      responses:
+        "400": { $ref: "#/components/responses/UnlimitedError" }
+        "200":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+          description: Process is alive
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+  /ready:
+    get:
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      summary: Readiness probe
+      security: []
+      responses:
+        "503": { $ref: "#/components/responses/NotReady" }
+        "400": { $ref: "#/components/responses/UnlimitedError" }
+        "200":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+          description: Ready to serve, with pending outbox depth
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Readiness" }
+  /v1/identities:
+    post:
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      summary: Resolve or create an identity from a channel account
+      description: >
+        Idempotent by (channel_type, external_id). A repeated call returns the
+        same identity with 200 and emits no further event. This endpoint NEVER
+        merges two existing identities; merging is an explicit gated operation.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [channel_type, external_id]
+              properties:
+                channel_type:
+                  $ref: "#/components/schemas/ChannelType"
+                external_id: { type: string, minLength: 1 }
+                display_name: { type: string, nullable: true }
+                source_system: { type: string }
+                legacy_id: { type: string, nullable: true }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "200":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Existing identity resolved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IdentityResolved" }
+        "201":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Identity created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IdentityResolved" }
+        "400": { $ref: "#/components/responses/Error" }
+  /v1/sessions:
+    post:
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      summary: Issue a session for a principal
+      description: >
+        Issues a bearer token for a named principal. This is not a login
+        endpoint: the caller decides that another principal's credential may
+        exist, so it must hold `session.issue` — `platform_admin`, or the
+        `service` credential of the channel adapter that authenticated the
+        person on its own channel. Until milestone 31 this operation required no
+        credential at all and would mint a working administrator token for any
+        `principal_id` a caller had seen (B-39).
+
+
+        `403` therefore means the caller is authenticated and may not issue
+        sessions, and `404` means it may and the principal does not exist —
+        which is only reachable by a caller already entitled to issue.
+
+
+        The first credential of an environment cannot come from here, by
+        construction. It is provisioned with `npm run bootstrap:credential`,
+        which requires database access rather than an HTTP request.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [principal_id, channel_type]
+              properties:
+                principal_id: { type: string, format: uuid }
+                channel_type: { $ref: "#/components/schemas/ChannelType" }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "400": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "201":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Session issued. The token is returned once and stored only as a hash.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  session_id: { type: string, format: uuid }
+                  access_token: { type: string }
+                  token_type: { type: string, enum: [Bearer] }
+                  expires_at: { type: string, format: date-time }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /v1/sessions/current:
+    get:
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      summary: Verify the caller's session and resolve the acting principal
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "400": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "200":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Authenticated principal
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthenticatedPrincipal" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+  /v1/sessions/revoke:
+    post:
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      summary: Revoke a session
+      description: >
+        Ends a session. The caller's own session needs no permission — logging
+        out is not an administrative act. Any other principal's session needs
+        `identity.write`, and a caller without it is refused with `403` whether
+        the `session_id` names a real session or an invented one, so the refusal
+        cannot be used to discover session ids. `404` is reachable only by a
+        caller holding `identity.write`.
+
+
+        Until milestone 31 this operation took no credential: it ended any named
+        session for anybody (B-40), and for a well-formed id that did not exist
+        it answered `204` and then killed the process, because the revocation
+        was not awaited.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [session_id]
+              properties:
+                session_id: { type: string, format: uuid }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "400": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "204":
+          description: Revoked (idempotent)
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /v1/access/check:
+    post:
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      summary: Authorization probe for MOVE and MARKET
+      description: >
+        Returns an allow/deny decision only. It never returns the data the
+        permission would guard.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [permission]
+              properties:
+                permission: { $ref: "#/components/schemas/Permission" }
+                organization_id: { type: string, format: uuid }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "400": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "200":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Decision
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  allowed: { type: boolean }
+                  principal_id: { type: string, format: uuid }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+  /v1/memberships:
+    post:
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      summary: Grant a principal membership of an organization
+      description: |
+        Requires `organization.write` on `organization_id`: `platform_admin`
+        everywhere, `org_admin` inside its own tenant. Until milestone 29 this
+        route required no credential at all, which made an anonymous
+        `POST /v1/identities` followed by this call and `POST /v1/sessions` a full
+        escalation into any organization whose id the caller knew.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [principal_id, organization_id, roles]
+              properties:
+                principal_id: { type: string, format: uuid }
+                organization_id: { type: string, format: uuid }
+                roles:
+                  type: array
+                  minItems: 1
+                  items: { $ref: "#/components/schemas/Role" }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "201":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Membership granted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Membership" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/organizations:
+    post:
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      summary: Create an organization (tenant)
+      description: >
+        An organization is identified by the id CORE mints and by nothing
+        else: two organizations may share a name and a country, so a repeat of
+        this call creates a second tenant that no later read can tell from the
+        first. Measured on main at bd92b69, it did exactly that.
+
+
+        Retry safety, milestone 32. This route has no natural key that would
+        make a repeat harmless, so it requires an `Idempotency-Key` header: a
+        caller-chosen identifier, letters, digits and `. _ : -`, at most 128
+        characters. **This is a breaking change** — a request without the
+        header is refused with 400 `invalid_request`, and before milestone 32
+        the header was ignored.
+
+
+        CORE records this route's answer under the key together with a
+        fingerprint of the request (its method, its route template and its
+        parsed body). Sending the same key again with the same body returns the
+        recorded status and body unchanged, with `idempotent-replay: true`, and
+        creates nothing. Sending the same key with a different body is refused
+        with 409 `conflict`, because the caller would otherwise be told a
+        request it never made had succeeded. A refusal is never recorded, so a
+        request rejected as invalid may be corrected and sent again under the
+        same key. A record is replayed for 24 hours; after that the key is free
+        again. The key is scoped to this route, so the same string used on a
+        different route is a different record.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, country_code]
+              properties:
+                name: { type: string, minLength: 1 }
+                country_code: { type: string, pattern: "^[A-Z]{2}$" }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "201":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+            idempotent-replay: { $ref: "#/components/headers/IdempotentReplay" }
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Organization" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/KeyReused" }
+  /v1/organizations/{organization_id}:
+    get:
+      summary: Read an organization the caller belongs to
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - name: organization_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "200":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Organization
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Organization" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /v1/wallets:
+    post:
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      summary: Create or resolve a CORE-owned wallet
+      description: Idempotent by owner type, owner id and ISO 4217 currency.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [owner_type, owner_id, currency]
+              properties:
+                owner_type: { type: string, enum: [identity, organization] }
+                owner_id: { type: string, format: uuid }
+                currency: { type: string, pattern: "^[A-Z]{3}$" }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "201":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Wallet created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Wallet" }
+        "200": { description: Existing wallet resolved }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /v1/wallets/{wallet_id}/balance:
+    get:
+      summary: Read posted, held and available wallet amounts
+      description: >-
+        held_minor counts only holds that are still capturable. A hold past its
+        expiry can no longer be captured, so its amount is reported separately
+        in expired_hold_minor and is already spendable; the expiry sweep then
+        releases it formally.
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - name: wallet_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "200":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Balance in integer minor units
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [posted_minor, held_minor, available_minor, expired_hold_minor]
+                properties:
+                  posted_minor: { type: integer }
+                  held_minor: { type: integer, minimum: 0 }
+                  available_minor: { type: integer }
+                  expired_hold_minor:
+                    type: integer
+                    minimum: 0
+                    description: Amount still recorded as authorized but past expiry, awaiting the sweep.
+        "404": { $ref: "#/components/responses/Error" }
+  /v1/payment-authorizations:
+    post:
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      summary: Place an idempotent hold on wallet funds
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [wallet_id, amount_minor, business_reference]
+              properties:
+                wallet_id: { type: string, format: uuid }
+                amount_minor: { type: integer, minimum: 1 }
+                business_reference: { type: string, minLength: 1 }
+                expires_at: { type: string, format: date-time, nullable: true }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "201":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Payment authorized
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaymentAuthorization" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/payment-authorizations/{authorization_id}/capture:
+    post:
+      summary: Capture against an authorized payment into the balanced ledger
+      description: >
+        amount_minor is the amount to capture; omitting it captures the whole
+        remaining hold, which is what this route has always meant. A smaller
+        amount leaves the rest held and capturable, so the authorization stays
+        open until the amount the payer consented to is reached. A partial
+        capture MUST carry capture_reference: it is by definition one of
+        several, and a key derived from the authorization alone cannot tell a
+        retry from an additional capture, so CORE refuses instead of guessing.
+        Capturing more than remains is refused because the authorization is a
+        consent, not a balance.
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - name: authorization_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount_minor: { type: integer, minimum: 1 }
+                capture_reference:
+                  type: string
+                  minLength: 1
+                  description: Caller's idempotency key. Required for a partial capture.
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "200":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Capture transaction, idempotent on the capture reference
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LedgerTransaction" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/payment-authorizations/{authorization_id}/refund:
+    post:
+      summary: Return money that has already been captured
+      description: >
+        A refund is not a void and not an un-capture. A void releases money
+        that never left the wallet and posts nothing; a refund posts a balanced
+        reversal of money that did leave. The authorization keeps its captured
+        status and the hold is not restored - the funds simply become spendable
+        again. The limit is what was captured, not what was held. Omitting
+        amount_minor refunds everything still refundable. refund_reference is
+        always required, because there is no "the" refund of an authorization
+        and therefore no key CORE could derive to make a retry safe.
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - name: authorization_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refund_reference, reason]
+              properties:
+                amount_minor: { type: integer, minimum: 1 }
+                refund_reference: { type: string, minLength: 1 }
+                reason: { type: string, minLength: 1 }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "200":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Refund transaction, idempotent on the refund reference
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LedgerTransaction" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/payment-authorizations/{authorization_id}/void:
+    post:
+      summary: Release whatever is still held, without moving money
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - name: authorization_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 1 }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "200":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: >
+            Authorization closed, idempotent. Closes as voided when nothing was
+            captured, and as partially_captured when some money had already
+            moved - calling that one voided would claim nothing moved when
+            something did. Only the uncaptured remainder is released.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaymentAuthorization" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/plans:
+    post:
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      summary: Publish a new plan as a draft, with its feature grants
+      description: >
+        A plan is created as a draft and its commercial terms and grants can be
+        edited only while it is one. Once activated they freeze: a price that
+        could be edited after anyone had subscribed would make settled history
+        unreadable, because the period would say one number and the plan
+        another with nothing recording which the customer agreed to. Changing a
+        price means publishing a new plan. amount_minor is operator-configured
+        data and CORE has no opinion about it: no rate is fixed in code, which
+        ADR 0012 requires while regulatory pricing policy is undecided. Each
+        grant's feature_key is an opaque string owned by the product that
+        consumes it, never an enum or a column here (ADR 0018). limit_value
+        MUST be present: null means granted without a quota and 0 means
+        explicitly none, and those are opposites, so an omitted limit is
+        refused rather than guessed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, name, currency, amount_minor, billing_interval, grants]
+              properties:
+                code: { type: string, minLength: 1 }
+                name: { type: string, minLength: 1 }
+                currency: { type: string, pattern: "^[A-Za-z]{3}$" }
+                amount_minor: { type: integer, minimum: 0 }
+                billing_interval: { type: string, enum: [day, week, month, year] }
+                interval_count: { type: integer, minimum: 1 }
+                grants:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [feature_key, limit_value]
+                    properties:
+                      feature_key: { type: string, minLength: 1 }
+                      limit_value:
+                        type: integer
+                        minimum: 0
+                        nullable: true
+                        description: null means granted but unmetered; 0 means none.
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "201":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Draft plan created with its grants. No event is published, because terms that can still change are not a business fact anyone outside CORE can act on.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Plan" }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+    get:
+      summary: List plans, optionally filtered by status
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - name: status
+          in: query
+          required: false
+          schema: { type: string, enum: [draft, active, retired] }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "200":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Plans, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [plans]
+                properties:
+                  plans:
+                    type: array
+                    items: { $ref: "#/components/schemas/Plan" }
+        "400": { $ref: "#/components/responses/Error" }
+
+  /v1/plans/{plan_id}:
+    get:
+      summary: Read one plan with its feature grants
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - name: plan_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "200":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: The plan and its grants.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Plan" }
+        "404": { $ref: "#/components/responses/Error" }
+
+  /v1/plans/{plan_id}/activate:
+    post:
+      summary: Activate a draft plan and freeze its terms
+      description: >
+        Idempotent on an already-active plan. Activation is one-way: an active
+        plan cannot return to draft, because subscriptions may already price
+        periods from it.
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - name: plan_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "200":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Plan active; terms and grants are now immutable.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Plan" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+
+  /v1/plans/{plan_id}/retire:
+    post:
+      summary: Stop new subscriptions to a plan without touching existing ones
+      description: >
+        Retiring closes the plan to new subscribers only. Subscriptions already
+        on it keep renewing at the price their periods record, because the
+        period is the invoice and carries its own amount. Retirement is
+        one-way: reviving a plan would silently reopen terms that were
+        withdrawn.
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - name: plan_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "200":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Plan retired; existing subscriptions are unaffected.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Plan" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+
+  /v1/subscriptions:
+    post:
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      summary: Subscribe an owner to an active plan and open its first period
+      description: >
+        The subscription and its first period are committed first, and the
+        first charge is attempted afterwards in its own unit of work. That
+        split is deliberate: sharing one transaction would mean an empty wallet
+        rolled the subscription away, leaving nothing to retry and inviting the
+        caller to sign the same owner up twice. So a refused first charge still
+        returns 201, with collected false and the subscription past_due. The
+        wallet must exist, must belong to the same owner, and must hold the
+        plan's currency - CORE does not convert.
+
+
+        A subscription is the most expensive duplicate CORE can make: a repeat
+        of this call creates a second subscription on the same plan and the
+        same wallet, and therefore a second recurring charge. Measured on main
+        at bd92b69 a byte-identical repeat added a second subscription, a
+        second period, a second payment authorization and a second ledger
+        transaction.
+
+
+        Retry safety, milestone 32. This route has no natural key that would
+        make a repeat harmless, so it requires an `Idempotency-Key` header: a
+        caller-chosen identifier, letters, digits and `. _ : -`, at most 128
+        characters. **This is a breaking change** — a request without the
+        header is refused with 400 `invalid_request`, and before milestone 32
+        the header was ignored.
+
+
+        CORE records this route's answer under the key together with a
+        fingerprint of the request (its method, its route template and its
+        parsed body). Sending the same key again with the same body returns the
+        recorded status and body unchanged, with `idempotent-replay: true`, and
+        creates nothing. Sending the same key with a different body is refused
+        with 409 `conflict`, because the caller would otherwise be told a
+        request it never made had succeeded. A refusal is never recorded, so a
+        request rejected as invalid may be corrected and sent again under the
+        same key. A record is replayed for 24 hours; after that the key is free
+        again. The key is scoped to this route, so the same string used on a
+        different route is a different record.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [owner_type, owner_id, plan_id, wallet_id]
+              properties:
+                owner_type: { type: string, enum: [identity, organization] }
+                owner_id: { type: string, format: uuid }
+                plan_id: { type: string, format: uuid }
+                wallet_id: { type: string, format: uuid }
+                starts_at: { type: string, format: date-time }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "201":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+            idempotent-replay: { $ref: "#/components/headers/IdempotentReplay" }
+          description: Subscription created with its first period. collected reports whether the first charge was collected; false leaves the subscription past_due and the period retryable.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Subscription"
+                  - type: object
+                    required: [current_period, collected]
+                    properties:
+                      current_period: { $ref: "#/components/schemas/SubscriptionPeriod" }
+                      collected: { type: boolean }
+                      uncollectible_reason: { type: string, nullable: true }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/KeyReused" }
+
+  /v1/subscriptions/{subscription_id}:
+    get:
+      summary: Read a subscription with its billing periods
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - name: subscription_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "200":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: The subscription and every period it has had, so its billing history can be read without reconstructing it from events.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Subscription"
+                  - type: object
+                    required: [periods]
+                    properties:
+                      periods:
+                        type: array
+                        items: { $ref: "#/components/schemas/SubscriptionPeriod" }
+        "404": { $ref: "#/components/responses/Error" }
+
+  /v1/subscriptions/{subscription_id}/cancel:
+    post:
+      summary: Cancel a subscription, keeping coverage to the end of a paid period
+      description: >
+        Cancellation is not expiry. If the current period is paid, coverage
+        runs to its end and the subscription expires only then; if it was never
+        paid, the period is voided and there is no coverage to keep. CORE
+        applies no proration and issues no refund: what a mid-period
+        cancellation is worth is a policy question with no owner decision yet,
+        recorded in ROADMAP.md, and inventing one here would put money on an
+        undecided rule.
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - name: subscription_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 1 }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "200":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Subscription cancelled. voided_period_id names the period voided when it had not been paid, otherwise null.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Subscription"
+                  - type: object
+                    required: [voided_period_id]
+                    properties:
+                      voided_period_id: { type: string, format: uuid, nullable: true }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+
+  /v1/subscriptions/{subscription_id}/usage:
+    post:
+      summary: Record metered usage against the period covering the instant
+      description: >
+        usage_reference is the reporter's idempotency key: at-least-once
+        reporting counts once, and a repeat returns 200 with the original
+        record rather than 201. Usage is recorded even once the grant's limit
+        is passed - dropping over-quota consumption would leave the billing and
+        dispute basis incomplete, and refusing further work is the entitlement
+        decision's job, not the recorder's. Usage records cannot be changed or
+        deleted afterwards through any route.
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - name: subscription_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [feature_key, quantity, usage_reference]
+              properties:
+                feature_key: { type: string, minLength: 1 }
+                quantity: { type: integer, minimum: 1 }
+                usage_reference: { type: string, minLength: 1 }
+                at: { type: string, format: date-time }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "201":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Usage recorded for the first time.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UsageRecord" }
+        "200": { description: The same usage_reference was already recorded; the original record is returned unchanged. }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+
+  /v1/subscription-periods/{period_id}/collect:
+    post:
+      summary: Attempt to collect a billing period through the ledger
+      description: >
+        Used to retry a period that could not be collected, and safe to call
+        any number of times: the hold's business_reference is derived from the
+        period id and ledger_transaction.business_reference is UNIQUE, so the
+        ledger itself refuses a second movement. A refused collection is a
+        recorded outcome rather than a transport failure, so it answers 200
+        with collected false and a reason; the caller asked CORE to attempt a
+        collection and CORE did. A successful collection on a past_due
+        subscription returns it to active.
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - name: period_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "200":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: The period after the attempt. collected reports whether money moved; reason carries why not when it did not.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SubscriptionPeriod"
+                  - type: object
+                    required: [collected]
+                    properties:
+                      collected: { type: boolean }
+                      reason: { type: string, nullable: true }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+
+  /v1/geography/countries:
+    get:
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      summary: List reference countries
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "200":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Countries
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [countries]
+                properties:
+                  countries:
+                    type: array
+                    items: { $ref: "#/components/schemas/Country" }
+    post:
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      summary: Register a reference country
+      description: >
+        The request body was undocumented until milestone 25, which declared what
+        every write route accepts and cross-checked the declarations against this
+        file. CORE has always required these three properties; only the contract
+        was silent.
+
+
+        A country is keyed by the code the caller sends, and the repository
+        upserts it: measured on main at bd92b69 a repeat wrote no second row —
+        it overwrote the existing one. That is the failure this key prevents,
+        from the other side: without it the second call to arrive silently
+        decides the country's name and default currency, and a caller retrying
+        a call whose answer it never saw cannot tell that from having been
+        first.
+
+
+        Retry safety, milestone 32. This route has no natural key that would
+        make a repeat harmless, so it requires an `Idempotency-Key` header: a
+        caller-chosen identifier, letters, digits and `. _ : -`, at most 128
+        characters. **This is a breaking change** — a request without the
+        header is refused with 400 `invalid_request`, and before milestone 32
+        the header was ignored.
+
+
+        CORE records this route's answer under the key together with a
+        fingerprint of the request (its method, its route template and its
+        parsed body). Sending the same key again with the same body returns the
+        recorded status and body unchanged, with `idempotent-replay: true`, and
+        creates nothing. Sending the same key with a different body is refused
+        with 409 `conflict`, because the caller would otherwise be told a
+        request it never made had succeeded. A refusal is never recorded, so a
+        request rejected as invalid may be corrected and sent again under the
+        same key. A record is replayed for 24 hours; after that the key is free
+        again. The key is scoped to this route, so the same string used on a
+        different route is a different record.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [country_code, name, default_currency]
+              properties:
+                country_code: { type: string, minLength: 1 }
+                name: { type: string, minLength: 1 }
+                default_currency: { type: string, minLength: 1 }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "201":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+            idempotent-replay: { $ref: "#/components/headers/IdempotentReplay" }
+          description: Country registered
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Country" }
+        "409": { $ref: "#/components/responses/KeyReused" }
+  /v1/geography/countries/{country_code}/regions:
+    get:
+      summary: List regions of a country
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - name: country_code
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "200":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Regions
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [regions]
+                properties:
+                  regions:
+                    type: array
+                    items: { $ref: "#/components/schemas/Region" }
+  /v1/geography/regions/{region_id}/cities:
+    get:
+      summary: List cities of a region
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - name: region_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "200":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Cities
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cities]
+                properties:
+                  cities:
+                    type: array
+                    items: { $ref: "#/components/schemas/City" }
+  /v1/geography/regions:
+    post:
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      summary: Register a reference region
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [country_code, code, name]
+              properties:
+                country_code: { type: string, minLength: 1 }
+                code: { type: string, minLength: 1 }
+                name: { type: string, minLength: 1 }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "201":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Region registered
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Region" }
+  /v1/geography/cities:
+    post:
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      summary: Register a reference city
+      description: >
+        A city has no natural key at all — two cities may share a name inside
+        one region — so a repeat of this call creates a second row that nothing
+        can tell from the first. Measured on main at bd92b69, it did exactly
+        that, while the region route beside it deduplicated.
+
+
+        Retry safety, milestone 32. This route has no natural key that would
+        make a repeat harmless, so it requires an `Idempotency-Key` header: a
+        caller-chosen identifier, letters, digits and `. _ : -`, at most 128
+        characters. **This is a breaking change** — a request without the
+        header is refused with 400 `invalid_request`, and before milestone 32
+        the header was ignored.
+
+
+        CORE records this route's answer under the key together with a
+        fingerprint of the request (its method, its route template and its
+        parsed body). Sending the same key again with the same body returns the
+        recorded status and body unchanged, with `idempotent-replay: true`, and
+        creates nothing. Sending the same key with a different body is refused
+        with 409 `conflict`, because the caller would otherwise be told a
+        request it never made had succeeded. A refusal is never recorded, so a
+        request rejected as invalid may be corrected and sent again under the
+        same key. A record is replayed for 24 hours; after that the key is free
+        again. The key is scoped to this route, so the same string used on a
+        different route is a different record.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [region_id, name, latitude, longitude]
+              properties:
+                region_id: { type: string, format: uuid }
+                name: { type: string, minLength: 1 }
+                latitude: { type: number }
+                longitude: { type: number }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "201":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+            idempotent-replay: { $ref: "#/components/headers/IdempotentReplay" }
+          description: City registered
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/City" }
+        "409": { $ref: "#/components/responses/KeyReused" }
+  /v1/geography/service-areas:
+    post:
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      summary: Register a service area with a coverage radius
+      description: >
+        centre_latitude and centre_longitude are optional: omitting both centres
+        the area on its city, which is what this route has always done.
+
+
+        A service area is identified only by the id CORE mints, so a repeat of
+        this call is a second area over the same ground, and every
+        serviceability read would then match both. Measured on main at bd92b69,
+        it did exactly that.
+
+
+        Retry safety, milestone 32. This route has no natural key that would
+        make a repeat harmless, so it requires an `Idempotency-Key` header: a
+        caller-chosen identifier, letters, digits and `. _ : -`, at most 128
+        characters. **This is a breaking change** — a request without the
+        header is refused with 400 `invalid_request`, and before milestone 32
+        the header was ignored.
+
+
+        CORE records this route's answer under the key together with a
+        fingerprint of the request (its method, its route template and its
+        parsed body). Sending the same key again with the same body returns the
+        recorded status and body unchanged, with `idempotent-replay: true`, and
+        creates nothing. Sending the same key with a different body is refused
+        with 409 `conflict`, because the caller would otherwise be told a
+        request it never made had succeeded. A refusal is never recorded, so a
+        request rejected as invalid may be corrected and sent again under the
+        same key. A record is replayed for 24 hours; after that the key is free
+        again. The key is scoped to this route, so the same string used on a
+        different route is a different record.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [city_id, name, radius_metres]
+              properties:
+                city_id: { type: string, format: uuid }
+                name: { type: string, minLength: 1 }
+                radius_metres: { type: number, minimum: 0 }
+                centre_latitude: { type: number }
+                centre_longitude: { type: number }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "201":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+            idempotent-replay: { $ref: "#/components/headers/IdempotentReplay" }
+          description: Service area registered
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServiceArea" }
+        "409": { $ref: "#/components/responses/KeyReused" }
+  /v1/geography/service-areas/resolve:
+    get:
+      summary: Resolve a coordinate to covering service areas
+      description: Reference resolution only. CORE never stores tracking, routes or driver positions.
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - name: latitude
+          in: query
+          required: true
+          schema: { type: number }
+        - name: longitude
+          in: query
+          required: true
+          schema: { type: number }
+        - name: country_code
+          in: query
+          required: false
+          description: >
+            Restricts resolution to one country. Implemented since the geography
+            module shipped and undocumented until milestone 24, which compares
+            this contract with the router's own declarations and found it.
+          schema: { type: string, minLength: 2, maxLength: 2 }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "200":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Matching service areas ordered by distance
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [serviceable, matches]
+                properties:
+                  serviceable: { type: boolean }
+                  matches:
+                    type: array
+                    items: { $ref: "#/components/schemas/ServiceAreaMatch" }
+        "400": { $ref: "#/components/responses/Error" }
+  /v1/fulfillments/reconciliation/inconsistent:
+    get:
+      summary: List fulfillments whose execution state disagrees with their money state
+      description: >-
+        Reconciliation read. Returns fulfillments where execution state and
+        settlement_state do not agree — for example a closed fulfillment whose
+        hold could not be brought to a terminal state (settlement_state
+        `unsettled`), or a failed or cancelled fulfillment whose hold had already
+        moved part of the payer's money (`partially_captured`). An empty list is
+        the invariant CORE is expected to hold.
+
+
+        Each item also carries a derived `financial_disposition`
+        (no_money, awaiting_execution, settled, decision_required,
+        inconsistent), which says whether the case needs an engineer
+        (`inconsistent`) or a business decision (`decision_required`). It is
+        computed on read and never stored.
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - name: organization_id
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "200":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Count and list of inconsistent fulfillments
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, items]
+                properties:
+                  count: { type: integer }
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Fulfillment" }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /v1/fulfillments/reconciliation/pending-financial-decision:
+    get:
+      summary: List fulfillments where money moved for work that did not complete
+      description: >-
+        Reconciliation read for the cases waiting on a decision rather than on a
+        fix: execution closed as failed or cancelled while part of the payer's
+        money had already moved (`settlement_state` `partially_captured`,
+        `financial_disposition` `decision_required`).
+
+
+        A non-empty list is not a CORE defect. CORE has recorded the money truth
+        and stopped: it does not refund the amount, does not retain it as a
+        cancellation fee, and does not mark the operation settled, because
+        whether any of those is correct is undecided outside CORE (blocker
+        B-20). The list exists so those cases are counted and visible instead of
+        being mixed with bookkeeping defects.
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - name: organization_id
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "200":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Count and list of fulfillments awaiting a financial decision
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, items]
+                properties:
+                  count: { type: integer }
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Fulfillment" }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /v1/fulfillments/reconciliation/stale-holds:
+    get:
+      summary: List open work whose money hold can no longer settle it
+      description: >-
+        Reconciliation read across two modules. Returns fulfillments that are
+        still open while the authorization they name can no longer settle them —
+        expired, voided, or captured out of band. Neither of the two reads above
+        can find these, because both look only at the fulfillment row and the
+        contradiction is between the fulfillment and the hold.
+
+
+        This is not a false record and not a bookkeeping defect: the row says the
+        work is open, which is true. It is a liveness condition, and CORE only
+        reports it. Each item carries `reason` (why the hold is unusable, in the
+        same vocabulary intake uses), `hold_captured_minor` (how much already
+        moved), and `settlement_state_if_closed` (the settlement state this
+        fulfillment would take if it closed now — which says in advance whether it
+        will land in the pending-decision queue).
+
+
+        CORE does not act on these. Re-authorising, abandoning the execution, or
+        completing it unfunded are commercial answers CORE has not been given
+        (dependency D-6), so the queue is reported and never drained
+        automatically. The read mutates nothing.
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - name: organization_id
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "200":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Count and list of open fulfillments with an unusable hold
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, items]
+                properties:
+                  count: { type: integer }
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/StaleHold" }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /v1/fulfillments/{fulfillment_id}:
+    get:
+      summary: Read CORE fulfillment coordination state
+      description: >-
+        Returns opaque cross-system references, never order or job details.
+        `status` is the execution state and `settlement_state` is its financial
+        counterpart (none, held, captured, partially_captured, released,
+        unsettled). `released` asserts that no money moved; `partially_captured`
+        asserts that part of the consented amount moved and the remainder was
+        released.
+
+
+        The response also carries a derived `financial_disposition`: no_money,
+        awaiting_execution, settled, decision_required or inconsistent.
+        `decision_required` means money moved for work that did not complete and
+        CORE has not been told what to do with it — do not present the operation
+        as refunded or as settled while it says so.
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - name: fulfillment_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "200":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Fulfillment coordination record
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fulfillment" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /v1/fulfillments/{fulfillment_id}/cancel:
+    post:
+      summary: Cancel a fulfillment before execution closes (idempotent)
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - name: fulfillment_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "200":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Cancelled fulfillment
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fulfillment" }
+        "409":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Fulfillment already closed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /v1/events:
+    post:
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      summary: Submit an event from MARKET or MOVE for durable ingestion
+      description: >-
+        The edge external systems push into. CORE records the envelope durably
+        and returns 202 without processing it; an inbound dispatcher hands it to
+        the consumers afterwards, so a crash after the response loses nothing.
+        Redelivering the same event_id is safe and returns first_delivery=false.
+
+        Which event types a caller may submit is derived from the authenticated
+        credential, not from the request. A caller may only submit events whose
+        type carries its own prefix, and no external caller may submit core.*
+        events at all.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EventEnvelope" }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "202":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Event accepted and recorded durably
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [event_id, accepted, first_delivery]
+                properties:
+                  event_id: { type: string, format: uuid }
+                  accepted: { type: boolean }
+                  first_delivery:
+                    type: boolean
+                    description: False when CORE already held this event; no retry needed.
+        "400":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: "Invalid envelope, or no consumer for this event type"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: This caller may not submit this event type
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /v1/event-subscriptions:
+    post:
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      summary: Register where CORE should deliver one of its own event types
+      description: >-
+        Operator-provisioned only; there is no self-registration. Only core.*
+        event types may be subscribed to, because a subscription to market.* or
+        move.* would hand one external system another's inbound traffic by
+        configuration alone. The endpoint must be https, and the signing secret
+        is never returned by any read path including this one.
+
+        Re-registering an existing (subscriber, event_type) returns the existing
+        subscription and does not rotate its secret: silently rotating would
+        break every in-flight delivery without anyone asking for it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [subscriber, event_type, endpoint_url, signing_secret]
+              properties:
+                subscriber:
+                  type: string
+                  description: The external system, normally its service credential name.
+                event_type: { type: string, pattern: "^core\\." }
+                endpoint_url: { type: string, format: uri, pattern: "^https://" }
+                signing_secret:
+                  type: string
+                  minLength: 32
+                  description: >-
+                    Shared secret CORE signs each body with. Write-only; stored
+                    because HMAC needs the plaintext, never echoed, never logged.
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "201":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Subscription registered
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EventSubscription" }
+        "400":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: "Not a core.* type, not https, or secret too short"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Caller is not an operator
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    get:
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      summary: List the endpoints CORE delivers events to
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "200":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Subscriptions, without their secrets
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, items]
+                properties:
+                  count: { type: integer }
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/EventSubscription" }
+        "403":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Caller is not an operator
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /v1/event-subscriptions/{subscription_id}/deactivate:
+    post:
+      summary: Stop queueing new deliveries for a subscriber
+      description: >-
+        Deliveries already queued stay queued. They were promised, and dropping
+        them silently is worse than delivering them late.
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - name: subscription_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "200":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Subscription deactivated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [subscription_id, active]
+                properties:
+                  subscription_id: { type: string, format: uuid }
+                  active: { type: boolean }
+        "403":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Caller is not an operator
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: No such subscription
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /v1/event-subscriptions/{subscription_id}/activate:
+    post:
+      summary: Resume queueing deliveries for a subscriber
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - name: subscription_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "200":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Subscription activated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [subscription_id, active]
+                properties:
+                  subscription_id: { type: string, format: uuid }
+                  active: { type: boolean }
+        "403":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Caller is not an operator
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: No such subscription
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /v1/event-deliveries/undelivered:
+    get:
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      summary: List what CORE has promised to deliver and has not
+      description: >-
+        Pending plus dead deliveries. An empty list is the invariant to expect;
+        a dead row is one an operator has to look at, since CORE stopped trying.
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "200":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Outstanding deliveries
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, items]
+                properties:
+                  count: { type: integer }
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/EventDelivery" }
+        "403":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Caller is not an operator
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /v1/notification-recipients:
+    post:
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      summary: Register who is told about one CORE event type
+      description: >-
+        Binds an event type to an identity and one of its verified channels.
+        Operator-only: deciding that a person receives messages about a tenant's
+        events is an infrastructure decision with a privacy consequence, not a
+        tenant setting.
+
+        Only channels a person can receive on are accepted (telegram, email,
+        phone), and only if the identity has a verified link on that channel —
+        an unverified address is somebody's claim, not a confirmed destination.
+
+        organization_id may only be set for event types whose payload carries
+        the tenant (core.subscription.*, core.fulfillment.created). Closure
+        events do not carry organization_id (blocker B-23), so a tenant-scoped
+        recipient for them could never match and registration is refused rather
+        than accepted into silence.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [event_type, identity_id, channel, correlation_id]
+              properties:
+                organization_id:
+                  type: string
+                  format: uuid
+                  nullable: true
+                  description: >-
+                    Absent or null means platform-wide. Only permitted for event
+                    types that carry a tenant.
+                event_type: { type: string, pattern: "^core\\." }
+                identity_id: { type: string, format: uuid }
+                channel: { type: string, enum: [telegram, email, phone] }
+                correlation_id: { type: string }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "201":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Recipient registered
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotificationRecipient" }
+        "400":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: >-
+            Unknown or non-notifiable event type, unreceivable channel, no
+            verified link on that channel, or a tenant scope the event cannot
+            carry
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Caller is not an operator
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Identity or organization not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    get:
+      summary: List who is told about which events
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - in: query
+          name: organization_id
+          schema: { type: string, format: uuid }
+          description: Restricts the list to one tenant's recipients.
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "200":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Recipients
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, items]
+                properties:
+                  count: { type: integer }
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/NotificationRecipient" }
+        "403":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Caller is not an operator
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /v1/notification-recipients/{recipient_id}/deactivate:
+    post:
+      summary: Stop notifying a recipient about future events
+      description: >-
+        Notifications already queued stay queued. They describe something that
+        already happened, and dropping them silently would lose a message CORE
+        had already committed to sending.
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - in: path
+          name: recipient_id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [correlation_id]
+              properties:
+                correlation_id: { type: string }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "200":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Recipient deactivated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotificationRecipient" }
+        "403":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Caller is not an operator
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Recipient not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /v1/notifications:
+    get:
+      summary: Inspect what people have been told, and what is stuck
+      description: >-
+        One list with filters plus the counts an operator watches, including the
+        derived `retrying` state (a pending row that has already been attempted).
+        There is deliberately no /pending, /failed or /retrying path: they are the
+        same question with a different filter.
+
+        This does not overlap /v1/event-deliveries/undelivered, which answers
+        whether a subscribing *system* received an event. This answers whether a
+        *person* was told.
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - in: query
+          name: organization_id
+          schema: { type: string, format: uuid }
+        - in: query
+          name: status
+          schema: { type: string, enum: [pending, processing, accepted, delivered, failed] }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 500, default: 100 }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "200":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Notifications, newest first, with counts by state
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, summary, items]
+                properties:
+                  count: { type: integer }
+                  summary:
+                    type: object
+                    description: >-
+                      Row counts per state, plus the derived retrying count.
+                      Named one by one rather than declared as free-form integer
+                      keys: a state added to the notification machine has to be
+                      published here before it can appear in a response.
+                    required:
+                      [pending, processing, accepted, delivered, failed, retrying]
+                    properties:
+                      pending: { type: integer }
+                      processing: { type: integer }
+                      accepted: { type: integer }
+                      delivered: { type: integer }
+                      failed: { type: integer }
+                      retrying:
+                        type: integer
+                        description: >-
+                          Derived, not a state: failed rows whose attempt budget
+                          is not spent and which will be tried again.
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Notification" }
+        "400":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Unknown status or out-of-range limit
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: Caller is not an operator
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /metrics:
+    get:
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      summary: Operational metrics in Prometheus text exposition format
+      description: >
+        System-level operational metrics: ingress volume, latency and status
+        distribution, rate-limit refusals, worker claims and outcomes, queue
+        depth, and the size of the reconciliation queues.
+
+        Deliberately system-level only. No metric carries an organization or an
+        entity dimension, so the exposition contains no tenant data, no
+        identifier, no address and no credential — a count alone would otherwise
+        reveal that a particular tenant exists and is in trouble. Per-tenant
+        operational answers are served by the authorized reconciliation and
+        delivery endpoints instead. See docs/observability.md.
+
+        The scrape performs no query and changes no state; the queue-depth gauges
+        are refreshed by a sampler on the operator's own cadence and carry
+        core_sample_timestamp_seconds so their age is visible. Never rate
+        limited, like the liveness probes. Unauthenticated, which requires the
+        endpoint to stay on an internal network until the deployment topology is
+        decided (blocker B-5).
+      security: []
+      responses:
+        "400": { $ref: "#/components/responses/UnlimitedError" }
+        "200":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            access-control-allow-origin:
+              description: >
+                Allows a browser dashboard on a different origin to read the
+                metrics exposition. The endpoint is unauthenticated and carries
+                no tenant data (B-5), so any origin may read it.
+              schema: { type: string, enum: ["*"] }
+            access-control-allow-methods:
+              description: >
+                Names GET as the only method the /metrics route serves.
+              schema: { type: string, enum: ["GET"] }
+          description: Prometheus exposition, version 0.0.4. Deterministic for unchanged state.
+          content:
+            text/plain:
+              schema: { type: string }
+
+  /v1/reputation/{subject_type}/{subject_id}:
+    get:
+      summary: Read the derived standing of an identity or organization
+      description: >
+        Every number in the response is derived from the recorded signals at the
+        moment of the read; no standing, score or average is stored anywhere in
+        CORE. average_rating_milli is thousandths of a rating point and is null
+        when the subject has no standing rating, which is not the same as a zero.
+        Retracted signals are counted as retracted and count towards nothing
+        else. CORE does not weight kinds, age signals or decide what standing is
+        good enough for anything: those are product policy and are recorded as
+        blockers in ROADMAP.md rather than invented here. There is no route that
+        writes a signal - signals arrive only as events from the systems that
+        observed them (ADR 0008, ADR 0015).
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - name: subject_type
+          in: path
+          required: true
+          schema: { type: string, enum: [identity, organization] }
+        - name: subject_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: organization_id
+          in: query
+          required: true
+          description: >
+            The tenant of the read, stated rather than inferred from the
+            caller's memberships: a principal can belong to several
+            organizations, and inferring would mean CORE choosing which tenant an
+            ambiguous read meant.
+          schema: { type: string, format: uuid }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "200":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: The derived standing, with per-kind counts and the standing rating average.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReputationStanding" }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+
+  /v1/reputation/{subject_type}/{subject_id}/signals:
+    get:
+      summary: List the signals a standing is derived from
+      description: >
+        Newest first by CORE's own recorded_at, so one producer's clock skew
+        cannot reorder another's facts. Bounded by limit, because an unbounded
+        listing of a long history is a request whose cost nobody chose. Exists so
+        a support agent can see what a number is made of instead of having to
+        believe it; no review text ever reaches CORE, so none appears here.
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - name: subject_type
+          in: path
+          required: true
+          schema: { type: string, enum: [identity, organization] }
+        - name: subject_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: organization_id
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+      responses:
+        "500": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "200":
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+            x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+            x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+          description: The recorded signals, newest first, each stating whether and when it was retracted.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, items]
+                properties:
+                  count: { type: integer }
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/ReputationSignal" }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    CorrelationId:
+      name: x-correlation-id
+      in: header
+      required: false
+      description: >
+        The caller's trace id for this request. CORE echoes it in the response,
+        writes it to the request log and persists it as the `correlation_id` of
+        every audit, outbox, ledger, inbound-event, notification and subscription
+        row the request creates, so it is accepted only as an identifier:
+        letters, digits and `. _ : -`, at most 128 characters, sent at most once.
+        Anything else is refused with 400 `invalid_request` before the route is
+        matched, before the rate limiter runs and before any state is touched;
+        the refusal carries a CORE-generated id rather than echoing the rejected
+        value. Omit the header and CORE generates a UUID v4 for the request.
+      schema:
+        type: string
+        maxLength: 128
+        pattern: "^[A-Za-z0-9._:-]+$"
+    IdempotencyKey:
+      name: idempotency-key
+      in: header
+      required: true
+      description: >
+        The caller's retry key, required by every operation that references
+        this parameter and read by no other. Those operations create something
+        that has no natural key, so without a key from the caller CORE cannot
+        tell a retry from a second request: milestone 32 measured a repeat of
+        each of them creating a second organization, city, service area or
+        subscription. Accepted as an identifier — letters, digits and
+        `. _ : -`, at most 128 characters, sent at most once — because it
+        becomes the key of a stored record; anything else is refused with 400
+        `invalid_request`. Any value a caller can generate once and resend with
+        the retry works: a UUID, a ULID, or its own order id.
+
+
+        CORE stores the answer under the key together with a fingerprint of the
+        request, and replays that answer, unchanged and marked
+        `idempotent-replay: true`, for 24 hours. The key is scoped to one
+        route, so the same string on two routes is two records. Reusing it with
+        a different body is 409; a refused request is not recorded, so
+        correcting the body and resending under the same key runs normally.
+  headers:
+    CorrelationId:
+      description: >
+        CORE's own record of this request, echoed from the request's
+        `x-correlation-id` when one was sent and generated when none was. It is
+        the value written to every audit, outbox, ledger, inbound-event,
+        notification and subscription row the request touched, so a caller that
+        keeps it can ask CORE afterwards what the request did and be answered
+        from CORE's own tables. Set on every response CORE produces, including
+        the ones it could not route and the ones it refused before reading the
+        request.
+      required: true
+      schema: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$" }
+    RateLimitLimit:
+      description: >
+        Requests allowed per window for the class this route belongs to. Sent on
+        every response produced while a limiter is wired, successes included, so
+        a caller learns its budget before it is refused rather than from the
+        refusal. Absent — not zero — where no limiter is configured.
+      schema: { type: integer, minimum: 1 }
+    RateLimitRemaining:
+      description: Requests left in the current window after this one; 0 on a refusal.
+      schema: { type: integer, minimum: 0 }
+    RateLimitReset:
+      description: Unix time in seconds at which the current window ends.
+      schema: { type: integer }
+    IdempotentReplay:
+      description: >
+        Present, with the value `true`, only when CORE answered from the record
+        of an earlier identical request rather than by doing the work again:
+        the status and body are the ones the first call received, and this call
+        created nothing. Absent on a first call — never sent as `false`, so a
+        caller tests for the header rather than for its value.
+      schema: { type: string, enum: ["true"] }
+    RetryAfter:
+      description: >
+        Whole seconds until this exact request may be resent unchanged, minimum 1
+        (RFC 9110). Sent only on a refusal that comes good on its own.
+      schema: { type: integer, minimum: 1 }
+  responses:
+    Error:
+      description: Canonical error
+      headers:
+        x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+        x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+        x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+        x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    UnlimitedError:
+      description: >
+        The canonical error, answered by a route that is never rate limited, so
+        it carries the correlation header and none of the budget headers.
+
+
+        Added by milestone 36. `/health`, `/ready` and `/metrics` are on
+        `UNLIMITED_ROUTES` — throttling a liveness check makes a healthy
+        deployment look unhealthy for the wrong reason, and throttling the
+        scraper blinds the monitoring exactly when a flood is in progress — so
+        they cannot answer 429 and never send `x-ratelimit-*`. Referencing the
+        shared `Error` here would document three headers CORE does not set on
+        these routes, which milestone 28's gate compares against real answers.
+      headers:
+        x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NotReady:
+      description: >
+        CORE is up and cannot serve yet: the dependency the readiness probe
+        checks did not answer. `code` is `unavailable` and `retryable` is true,
+        with no `retry-after` — CORE does not know when its dependency recovers,
+        and stating a time it cannot know would be worse than stating none
+        (milestone 34).
+
+
+        Added by milestone 37, together with the behaviour it documents. Until
+        then this failure escaped the handler and the router's fail-closed
+        default rendered it as `500` `internal`: CORE telling an orchestrator
+        that CORE has a defect, when what had happened is that CORE could not
+        serve. An orchestrator reading `500` from a readiness probe has grounds
+        to stop rolling out; reading `503` it waits. `details` names the
+        persistence backend and the dependency's own message, which is what an
+        operator needs and is not the same as leaking a stack.
+
+
+        Carries the correlation header and none of the budget headers: `/ready`
+        is on `UNLIMITED_ROUTES`.
+      headers:
+        x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Unauthenticated:
+      description: >
+        No credential, or one CORE does not accept. `code` is `unauthenticated`
+        and `retryable` is false: repeating the identical request will not
+        change the answer.
+
+
+        This refusal comes first. It is decided at the HTTP edge from the
+        route's own declaration, before the query string is parsed, before the
+        body is parsed and before any handler runs — so a caller without a
+        credential is told that and nothing else. It does not learn whether its
+        body was well formed, which property it misspelled, or whether the
+        identifier in its path names anything that exists: `401` is the answer
+        for a real identifier and an invented one alike.
+
+
+        A request refused here has changed nothing and read nothing about the
+        entity it named. A request carrying no `authorization` header at all is
+        refused without a single database read.
+      headers:
+        x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+        x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+        x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+        x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    KeyReused:
+      description: >
+        The request conflicts with state CORE already holds, and the canonical
+        error body says which. On a route that requires an `Idempotency-Key`
+        this is also the answer when the key was already used with a
+        *different* request: CORE refuses rather than replaying the earlier
+        answer, because telling a caller that a request it never made had
+        succeeded is worse than refusing the one it did make. The stored answer
+        is left exactly as it was, so a retry of the original request still
+        replays it.
+
+        Since milestone 33 it is also the answer when the *identical* request is
+        still in flight under that key: CORE claims the key before it runs the
+        handler, so of two concurrent twins one does the work and the other is
+        refused here with `code` `conflict`, `details.claimed_at` saying when
+        the winner took the key, and `retry-after` saying how long to wait
+        before asking again. The refused twin changed nothing. This is
+        deliberately a refusal and not a wait: the caller learns that its
+        request is being handled, rather than being held on an open connection
+        for an answer whose arrival would depend on timing. Resending the
+        identical request after `retry-after` replays the winner's answer, which
+        is what the key was for.
+
+        `retryable` and `retry-after` agree on this response and always will:
+        since milestone 34 a refusal states its retry time once and both the
+        header and the flag are rendered from it, so an in-flight refusal is
+        `retryable: true` with a `retry-after`, and a reuse refusal is
+        `retryable: false` with none. Until then the flag was derived from
+        `code` alone and reported `false` here while the header said otherwise,
+        which was recorded as a blocker rather than papered over, and is now
+        closed. A caller may key on either; they cannot disagree.
+      headers:
+        x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+        x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+        x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+        x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+        # Sent on the in-flight refusal only, and exactly when `retryable` is
+        # true. A reuse refusal never comes good on its own — the key is spent
+        # and the body will not match — so it carries neither the header nor
+        # the flag, and the header is optional here for exactly that reason.
+        retry-after: { $ref: "#/components/headers/RetryAfter" }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    RateLimited:
+      description: >
+        Too many requests from this credential for this route class within the
+        current window. The request was refused at the HTTP edge before any
+        handler ran, so it changed no state at all: no fulfillment, no ledger
+        entry, no outbox or inbound row, no notification, no audit entry, and no
+        idempotency consumed. `code` is `rate_limited` and `retryable` is true —
+        distinct from `unavailable`, so a caller can tell "wait" from "broken".
+        Wait for `retry-after` and resend the identical request.
+      headers:
+        x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+        retry-after: { $ref: "#/components/headers/RetryAfter" }
+        x-ratelimit-limit: { $ref: "#/components/headers/RateLimitLimit" }
+        x-ratelimit-remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+        x-ratelimit-reset: { $ref: "#/components/headers/RateLimitReset" }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+  schemas:
+    NotificationRecipient:
+      type: object
+      description: Who CORE tells about one event type, on which channel.
+      required: [recipient_id, event_type, identity_id, channel, active, created_at]
+      properties:
+        recipient_id: { type: string }
+        organization_id: { type: string, format: uuid, nullable: true }
+        event_type: { type: string }
+        identity_id: { type: string, format: uuid }
+        channel: { type: string, enum: [telegram, email, phone] }
+        active: { type: boolean }
+        created_at: { type: string, format: date-time }
+    Notification:
+      type: object
+      description: >-
+        One message to one person about one event. `accepted` means a provider
+        took it; `delivered` means a provider confirmed it reached the recipient,
+        which no adapter can report yet (dependency D-8). The distinction is kept
+        in the model rather than collapsed, so a future provider callback does not
+        require a migration of meaning.
+      required:
+        [notification_id, event_id, recipient_id, channel, template, status, attempts, created_at]
+      properties:
+        notification_id: { type: string, format: uuid }
+        event_id: { type: string, format: uuid }
+        recipient_id: { type: string }
+        organization_id: { type: string, format: uuid, nullable: true }
+        channel: { type: string, enum: [telegram, email, phone] }
+        address:
+          type: string
+          nullable: true
+          description: Null only on a row born failed because the channel was unroutable.
+        template: { type: string }
+        subject: { type: string }
+        body: { type: string }
+        data: { type: object }
+        idempotency_key:
+          type: string
+          description: >-
+            event_id:recipient_id. Stable across retries and across dispatcher
+            restarts, and passed to the adapter so a cooperating provider can
+            collapse a repeat.
+        status:
+          type: string
+          enum: [pending, processing, accepted, delivered, failed, retrying]
+          description: >-
+            `retrying` is derived, not stored: a pending row with attempts > 0.
+        attempts: { type: integer }
+        last_error:
+          type: string
+          nullable: true
+          description: Provider failure reason, with secrets and addresses redacted.
+        provider_message_id: { type: string, nullable: true }
+        next_attempt_at: { type: string, format: date-time }
+        created_at: { type: string, format: date-time }
+        accepted_at: { type: string, format: date-time, nullable: true }
+        delivered_at: { type: string, format: date-time, nullable: true }
+        failed_at: { type: string, format: date-time, nullable: true }
+    EventSubscription:
+      type: object
+      description: >-
+        Where CORE delivers one event type. signing_secret is deliberately
+        absent: it is write-only and never leaves the database.
+      required: [subscription_id, subscriber, event_type, endpoint_url, active, created_at]
+      properties:
+        subscription_id: { type: string, format: uuid }
+        subscriber: { type: string }
+        event_type: { type: string }
+        endpoint_url: { type: string, format: uri }
+        active: { type: boolean }
+        created_at: { type: string, format: date-time }
+    EventDelivery:
+      type: object
+      description: One attempt record per (event, subscription). The unit of outbound work.
+      required:
+        [delivery_id, event_id, subscription_id, status, attempts, next_attempt_at, created_at]
+      properties:
+        delivery_id: { type: string, format: uuid }
+        event_id: { type: string, format: uuid }
+        subscription_id: { type: string, format: uuid }
+        status:
+          type: string
+          enum: [pending, delivered, dead]
+          description: >-
+            dead means CORE stopped trying: either the receiver refused the
+            payload, or the attempt budget ran out.
+        attempts: { type: integer }
+        last_error: { type: string, nullable: true }
+        last_status:
+          type: integer
+          nullable: true
+          description: Null when the attempt never got a response at all.
+        next_attempt_at: { type: string, format: date-time }
+        created_at: { type: string, format: date-time }
+        delivered_at: { type: string, format: date-time, nullable: true }
+        claimed_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: >-
+            When a worker claimed this delivery, or null when nobody holds it
+            (B-24). While it is set, next_attempt_at is a lease expiry rather
+            than a retry schedule.
+        reclaims:
+          type: integer
+          description: >-
+            How many times a worker claimed this delivery and never came back
+            (B-25). Counted apart from attempts, which counts responses the
+            subscriber actually gave.
+        # The claim token is deliberately absent, for the reason
+        # EventSubscription has no signing_secret: it is a fencing credential a
+        # worker presents to acknowledge work, and CORE stopped returning it in
+        # milestone 27.
+    EventEnvelope:
+      type: object
+      description: >-
+        The canonical envelope every event carries, inbound and outbound. The
+        payload shape per event_type is published under contracts/events.
+      required:
+        [event_id, event_type, version, producer, occurred_at, correlation_id,
+         entity_type, entity_id, payload]
+      properties:
+        event_id: { type: string, format: uuid }
+        event_type:
+          type: string
+          description: >-
+            Accepted from external callers: market.order.created,
+            move.job.accepted, move.job.rejected, move.job.completed.
+        version: { type: integer, minimum: 1 }
+        producer:
+          type: string
+          description: Must equal the authenticated caller's service name.
+        occurred_at: { type: string, format: date-time }
+        correlation_id: { type: string }
+        causation_id: { type: [string, "null"] }
+        entity_type: { type: string }
+        entity_id: { type: string }
+        payload: { type: object }
+    ChannelType:
+      type: string
+      enum: [telegram, phone, email, web, partner_api]
+    Role:
+      type: string
+      enum: [platform_admin, org_admin, org_member, support_agent, service]
+    Permission:
+      type: string
+      enum:
+        - identity.read
+        - identity.write
+        - organization.read
+        - organization.write
+        - fulfillment.request
+        - fulfillment.read
+        - money.authorize
+        - support.act
+        # Added in milestone 27: CORE has issued these since the eventing,
+        # subscription and reputation modules shipped, and the published list
+        # stopped short at support.act — so a client validating the principal
+        # CORE returned against this contract would have rejected CORE's own
+        # answer. Kept in the order ROLE_PERMISSIONS grants them.
+        - events.submit
+        - events.replay
+        - events.revive
+        - subscription.read
+        - subscription.write
+        - reputation.read
+        - session.issue
+    IdentityResolved:
+      type: object
+      required: [identity_id, principal_id, status, created]
+      properties:
+        identity_id: { type: string, format: uuid }
+        principal_id: { type: string, format: uuid }
+        status: { type: string, enum: [active, suspended, merged] }
+        created: { type: boolean }
+    AuthenticatedPrincipal:
+      type: object
+      required: [principal_id, identity_id, session_id, organization_ids, roles, permissions]
+      properties:
+        principal_id: { type: string, format: uuid }
+        identity_id: { type: string, format: uuid }
+        session_id: { type: string, format: uuid }
+        organization_ids:
+          type: array
+          items: { type: string, format: uuid }
+        roles:
+          type: array
+          items: { $ref: "#/components/schemas/Role" }
+        permissions:
+          type: array
+          items: { $ref: "#/components/schemas/Permission" }
+        service_name:
+          type: string
+          nullable: true
+          description: >-
+            The system this credential speaks for, or null for a human principal.
+            It is what `POST /v1/events` compares a submitted event's producer
+            against, so a caller can see which system CORE believes it is.
+    Organization:
+      type: object
+      required: [organization_id, name, status, country_code]
+      properties:
+        organization_id: { type: string, format: uuid }
+        name: { type: string }
+        status: { type: string, enum: [active, suspended] }
+        country_code: { type: string }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        source_system: { type: string }
+        legacy_id: { type: string, nullable: true }
+    Error:
+      type: object
+      required: [code, message, retryable, correlation_id]
+      properties:
+        code:
+          type: string
+          enum:
+            [
+              invalid_request,
+              unauthenticated,
+              forbidden,
+              not_found,
+              conflict,
+              rate_limited,
+              unavailable,
+              internal,
+            ]
+        message: { type: string }
+        details: { type: object }
+        retryable: { type: boolean }
+        correlation_id: { type: string }
+    # ── shapes added by milestone 27 ──────────────────────────────────────────
+    # Every schema below was written from a response CORE actually produced,
+    # measured over its own router by tests/support/http-scenario.ts, and is
+    # checked against that response on every run by
+    # tests/http-response-declaration.test.ts. A property documented here that
+    # CORE does not return, or a property CORE returns that is not documented
+    # here, fails that gate.
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [ok] }
+    Readiness:
+      type: object
+      description: >-
+        outbox_pending is the depth an operator should expect to be zero or
+        falling; persistence names the backend serving this process.
+      required: [status, persistence, outbox_pending]
+      properties:
+        status: { type: string, enum: [ready] }
+        persistence: { type: string, enum: [memory, postgres] }
+        outbox_pending: { type: integer }
+    Membership:
+      type: object
+      required: [membership_id, principal_id, organization_id, roles, created_at]
+      properties:
+        membership_id: { type: string, format: uuid }
+        principal_id: { type: string, format: uuid }
+        organization_id: { type: string, format: uuid }
+        roles:
+          type: array
+          items: { $ref: "#/components/schemas/Role" }
+        created_at: { type: string, format: date-time }
+    Wallet:
+      type: object
+      required: [wallet_id, owner_type, owner_id, currency, status, created_at]
+      properties:
+        wallet_id: { type: string, format: uuid }
+        owner_type: { type: string, enum: [identity, organization] }
+        owner_id: { type: string, format: uuid }
+        currency: { type: string }
+        status: { type: string, enum: [active, frozen, closed] }
+        created_at: { type: string, format: date-time }
+    PaymentAuthorization:
+      type: object
+      description: >-
+        A hold. captured_minor and refunded_minor are cumulative across the split
+        captures migration 0009 allows, so a partially captured hold reports both
+        the ceiling consented to and the part that moved.
+      required:
+        [
+          authorization_id,
+          wallet_id,
+          amount_minor,
+          captured_minor,
+          refunded_minor,
+          currency,
+          status,
+          business_reference,
+          created_at,
+        ]
+      properties:
+        authorization_id: { type: string, format: uuid }
+        wallet_id: { type: string, format: uuid }
+        amount_minor: { type: integer }
+        captured_minor: { type: integer }
+        refunded_minor: { type: integer }
+        currency: { type: string }
+        status:
+          type: string
+          enum: [authorized, captured, partially_captured, voided]
+        business_reference: { type: string }
+        created_at: { type: string, format: date-time }
+        captured_at: { type: string, format: date-time, nullable: true }
+        voided_at: { type: string, format: date-time, nullable: true }
+        expires_at: { type: string, format: date-time, nullable: true }
+        void_reason: { type: string, nullable: true }
+    LedgerEntry:
+      type: object
+      required: [entry_id, transaction_id, account_reference, amount_minor, currency]
+      properties:
+        entry_id: { type: string, format: uuid }
+        transaction_id: { type: string, format: uuid }
+        account_reference: { type: string }
+        amount_minor: { type: integer }
+        currency: { type: string }
+    LedgerTransaction:
+      type: object
+      description: >-
+        A balanced double entry. The entries of one transaction always sum to
+        zero; a capture moves the payer's money to a clearing account and a
+        refund moves it back.
+      required: [transaction_id, kind, business_reference, occurred_at, entries]
+      properties:
+        transaction_id: { type: string, format: uuid }
+        kind: { type: string }
+        authorization_id: { type: string, format: uuid, nullable: true }
+        business_reference: { type: string }
+        occurred_at: { type: string, format: date-time }
+        entries:
+          type: array
+          items: { $ref: "#/components/schemas/LedgerEntry" }
+    PlanGrant:
+      type: object
+      description: >-
+        What a plan entitles per period. limit_value null is an unmetered grant,
+        which is not the same as an absent grant.
+      required: [plan_id, feature_key, limit_value]
+      properties:
+        plan_id: { type: string, format: uuid }
+        feature_key: { type: string }
+        limit_value: { type: integer, nullable: true }
+    Plan:
+      type: object
+      required:
+        [
+          plan_id,
+          code,
+          name,
+          currency,
+          amount_minor,
+          billing_interval,
+          interval_count,
+          status,
+          created_at,
+        ]
+      properties:
+        plan_id: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+        currency: { type: string }
+        amount_minor: { type: integer }
+        billing_interval: { type: string, enum: [day, week, month, year] }
+        interval_count: { type: integer }
+        status: { type: string, enum: [draft, active, retired] }
+        created_at: { type: string, format: date-time }
+        activated_at: { type: string, format: date-time, nullable: true }
+        retired_at: { type: string, format: date-time, nullable: true }
+        grants:
+          type: array
+          items: { $ref: "#/components/schemas/PlanGrant" }
+    SubscriptionPeriod:
+      type: object
+      description: >-
+        One billing window. authorization_id names the hold that settled it;
+        uncollectible_reason is set only when CORE could not collect and says so
+        rather than retrying forever.
+      required:
+        [
+          period_id,
+          subscription_id,
+          sequence,
+          starts_at,
+          ends_at,
+          currency,
+          amount_minor,
+          status,
+          created_at,
+        ]
+      properties:
+        period_id: { type: string, format: uuid }
+        subscription_id: { type: string, format: uuid }
+        sequence: { type: integer }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time }
+        currency: { type: string }
+        amount_minor: { type: integer }
+        status: { type: string, enum: [pending, settled, uncollectible, voided] }
+        authorization_id: { type: string, format: uuid, nullable: true }
+        created_at: { type: string, format: date-time }
+        settled_at: { type: string, format: date-time, nullable: true }
+        uncollectible_reason: { type: string, nullable: true }
+    Subscription:
+      type: object
+      required:
+        [subscription_id, owner_type, owner_id, plan_id, wallet_id, status, created_at]
+      properties:
+        subscription_id: { type: string, format: uuid }
+        owner_type: { type: string, enum: [identity, organization] }
+        owner_id: { type: string, format: uuid }
+        plan_id: { type: string, format: uuid }
+        wallet_id: { type: string, format: uuid }
+        status: { type: string, enum: [active, past_due, cancelled, expired] }
+        created_at: { type: string, format: date-time }
+        cancelled_at: { type: string, format: date-time, nullable: true }
+        cancel_reason: { type: string, nullable: true }
+        ended_at: { type: string, format: date-time, nullable: true }
+    UsageRecord:
+      type: object
+      description: >-
+        Idempotent by usage_reference, so a repeated report is counted once.
+      required:
+        [usage_id, period_id, feature_key, quantity, usage_reference, recorded_at]
+      properties:
+        usage_id: { type: string, format: uuid }
+        period_id: { type: string, format: uuid }
+        feature_key: { type: string }
+        quantity: { type: integer }
+        usage_reference: { type: string }
+        recorded_at: { type: string, format: date-time }
+        correlation_id: { type: string }
+    Country:
+      type: object
+      required: [country_code, name, default_currency, status]
+      properties:
+        country_code: { type: string, minLength: 2 }
+        name: { type: string }
+        default_currency: { type: string }
+        status: { type: string, enum: [active, inactive] }
+    Region:
+      type: object
+      required: [region_id, country_code, code, name, status]
+      properties:
+        region_id: { type: string, format: uuid }
+        country_code: { type: string }
+        code: { type: string }
+        name: { type: string }
+        status: { type: string, enum: [active, inactive] }
+    City:
+      type: object
+      required: [city_id, region_id, country_code, name, latitude, longitude, status]
+      properties:
+        city_id: { type: string, format: uuid }
+        region_id: { type: string, format: uuid }
+        country_code: { type: string }
+        name: { type: string }
+        latitude: { type: number }
+        longitude: { type: number }
+        status: { type: string, enum: [active, inactive] }
+    ServiceArea:
+      type: object
+      required:
+        [
+          service_area_id,
+          city_id,
+          country_code,
+          name,
+          centre_latitude,
+          centre_longitude,
+          radius_metres,
+          status,
+        ]
+      properties:
+        service_area_id: { type: string, format: uuid }
+        city_id: { type: string, format: uuid }
+        country_code: { type: string }
+        name: { type: string }
+        centre_latitude: { type: number }
+        centre_longitude: { type: number }
+        radius_metres: { type: integer }
+        status: { type: string, enum: [active, inactive] }
+    ServiceAreaMatch:
+      type: object
+      required: [service_area, distance_metres]
+      properties:
+        service_area: { $ref: "#/components/schemas/ServiceArea" }
+        distance_metres: { type: integer }
+    Fulfillment:
+      type: object
+      description: >-
+        CORE's coordination record for one market order. It holds references to
+        MARKET and MOVE work, never their data (ADR 0007 / ADR 0018).
+        financial_disposition is derived, not stored, and says which queue a
+        fulfillment belongs to when its money is not finished.
+      required:
+        [
+          fulfillment_id,
+          organization_id,
+          market_order_reference,
+          move_job_reference,
+          payment_authorization_id,
+          status,
+          settlement_state,
+          created_at,
+          completed_at,
+          closure_reason,
+          executed_after_cancellation_at,
+          executed_after_cancellation_job_reference,
+          financial_disposition,
+        ]
+      properties:
+        fulfillment_id: { type: string, format: uuid }
+        organization_id: { type: string, format: uuid }
+        market_order_reference: { type: string }
+        move_job_reference: { type: string, nullable: true }
+        payment_authorization_id: { type: string, format: uuid, nullable: true }
+        status:
+          type: string
+          enum: [coordinating, dispatched, completed, failed, cancelled]
+        settlement_state:
+          type: string
+          enum: [none, held, captured, partially_captured, released, unsettled]
+        created_at: { type: string, format: date-time }
+        completed_at: { type: string, format: date-time, nullable: true }
+        closure_reason: { type: string, nullable: true }
+        executed_after_cancellation_at: { type: string, format: date-time, nullable: true }
+        executed_after_cancellation_job_reference: { type: string, nullable: true }
+        financial_disposition:
+          type: string
+          enum: [no_money, awaiting_execution, settled, decision_required, inconsistent]
+    StaleHold:
+      type: object
+      description: >-
+        Open work whose hold can no longer settle it. Reporting only:
+        settlement_state_if_closed is what the settlement WOULD become if this
+        fulfillment closed now, so an operator can see which cases will need the
+        decision blocker B-20 records as unmade.
+      required: [fulfillment, reason, hold_captured_minor, settlement_state_if_closed]
+      properties:
+        fulfillment: { $ref: "#/components/schemas/Fulfillment" }
+        reason: { type: string }
+        hold_captured_minor: { type: integer }
+        settlement_state_if_closed:
+          type: string
+          enum: [none, held, captured, partially_captured, released, unsettled]
+    ReputationStanding:
+      type: object
+      description: >-
+        Counts only, per organization. average_rating_milli is the mean rating in
+        thousandths so no float rounding enters an aggregate CORE publishes;
+        retracted signals are counted and excluded from the rating.
+      required:
+        [
+          organization_id,
+          subject_type,
+          subject_id,
+          signal_count,
+          retracted_count,
+          counts,
+          rating_count,
+          rating_sum,
+          average_rating_milli,
+        ]
+      properties:
+        organization_id: { type: string, format: uuid }
+        subject_type: { type: string, enum: [identity, organization] }
+        subject_id: { type: string, format: uuid }
+        signal_count: { type: integer }
+        retracted_count: { type: integer }
+        counts:
+          type: object
+          required:
+            [service_rating, completion, cancellation, dispute, compliment, complaint]
+          properties:
+            service_rating: { type: integer }
+            completion: { type: integer }
+            cancellation: { type: integer }
+            dispute: { type: integer }
+            compliment: { type: integer }
+            complaint: { type: integer }
+        rating_count: { type: integer }
+        rating_sum: { type: integer }
+        average_rating_milli: { type: integer, nullable: true }
+        first_signal_at: { type: string, format: date-time, nullable: true }
+        last_signal_at: { type: string, format: date-time, nullable: true }
+    ReputationSignal:
+      type: object
+      required:
+        [
+          reputation_signal_id,
+          organization_id,
+          subject_type,
+          subject_id,
+          signal_kind,
+          rating_value,
+          source_system,
+          source_reference,
+          occurred_at,
+          recorded_at,
+          retracted_at,
+          retraction_reason,
+        ]
+      properties:
+        reputation_signal_id: { type: string, format: uuid }
+        organization_id: { type: string, format: uuid }
+        subject_type: { type: string, enum: [identity, organization] }
+        subject_id: { type: string, format: uuid }
+        signal_kind:
+          type: string
+          enum:
+            [service_rating, completion, cancellation, dispute, compliment, complaint]
+        rating_value: { type: integer, nullable: true }
+        source_system: { type: string }
+        source_reference: { type: string }
+        occurred_at: { type: string, format: date-time }
+        recorded_at: { type: string, format: date-time }
+        correlation_id: { type: string, nullable: true }
+        retracted_at: { type: string, format: date-time, nullable: true }
+        retraction_reason: { type: string, nullable: true }

@@ -1,0 +1,49 @@
+{
+  "id": "wr-58-visitors-20261122",
+  "goal": "تنفيذُ أمرِ المالكِ 2026-11-22 (WR-58): صفحةُ «الزوار» في لوحةِ الإدارة — زوّارُ البوتاتِ الثلاثة (الراكبُ والسائقُ والشركاء) وزوّارُ الموقعِ app.waslareev.dpdns.org ولو لم يدخلوا أيَّ بوت، لكلِّ شهرٍ مع تبديلِ الأشهرِ وتفصيلٍ يوميّ.",
+  "canonical_source": [
+    "packages/application/visits/visitor-counts.ts",
+    "packages/infrastructure/visits/visit-counter-store.ts",
+    "apps/gateway/src/routes/internal-site-visit.ts",
+    "apps/admin-dashboard/src/pages/visitors.ts",
+    "deploy/casaos/miniapp-nginx.conf"
+  ],
+  "implementation": [
+    "packages/application/visits/visitor-counts.ts",
+    "packages/infrastructure/visits/visit-counter-store.ts",
+    "apps/gateway/src/routes/internal-site-visit.ts",
+    "apps/gateway/src/routes/telegram-webhook.ts",
+    "apps/gateway/src/routes/partners-webhook.ts",
+    "apps/gateway/src/routes/admin-ui.ts",
+    "apps/gateway/src/admin/mount.ts",
+    "apps/gateway/src/index.ts",
+    "apps/gateway/src/rate-limit/policy.ts",
+    "apps/gateway/src/visits/backfill-cli.ts",
+    "apps/admin-dashboard/src/pages/visitors.ts",
+    "apps/admin-dashboard/src/layout.ts",
+    "apps/admin-dashboard/src/index.ts",
+    "deploy/casaos/miniapp-nginx.conf",
+    "scripts/lib/ui-surface-inventory.ts",
+    "tests/unit/wr-58-visitors.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/adr/0320-site-and-bot-visitors.md",
+    "docs/evidence/ui/WR-58-visitors-20261122.md",
+    "docs/evidence/ui/WR-58-01-visitors-desktop-20261122.png",
+    "docs/evidence/ui/WR-58-02-visitors-mobile-20261122.png",
+    "docs/roadmap/execution/STATUS.md"
+  ],
+  "decision": "عدٌّ تقديريٌّ في Redis القائمِ (HyperLogLog لكلِّ قناةٍ وشهرٍ ويوم، وبصمةُ HMAC لا هويّة) بلا جدولٍ ولا صفٍّ لفرد (القاعدةُ 0.4 وسابقةُ ADR 0310). الموقعُ بمرآةِ nginx إلى POST /internal/site-visit المحجوبِ عامّاً والمحدودِ بعنوانِ الزائر، والبوتاتُ من ويبهوكاتِها بلا انتظار. صفحةُ /admin/visitors بتبديلِ الأشهر. وأداةُ استيرادٍ لمرّةٍ واحدةٍ بحدِّ --before.",
+  "tests": [
+    "tests/unit/wr-58-visitors.test.ts: 14",
+    "bun test tests/unit apps packages · lint · typecheck · build:miniapp · الحواجز"
+  ],
+  "not_done": [
+    "الأعدادُ تقديريّةٌ (نحوُ 1%) و«الجديد» للموقعِ تقريبيٌّ لتبدّلِ العناوين",
+    "لا تاريخَ للموقعِ قبلَ 9 نوفمبر 2026 ولا لبوتِ الشركاءِ قبلَ النشر",
+    "عمليّةُ اللوحةِ المستقلّةُ apps/admin بلا مخزن (الإنتاجُ يشغّلُ اللوحةَ في البوابة)",
+    "CI لم يعمل (فوترةُ GitHub)"
+  ]
+}

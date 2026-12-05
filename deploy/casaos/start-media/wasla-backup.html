@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>wasla-backup — encrypted off-site backups for WASLA</title>
+<meta name="description" content="wasla-backup copies WASLA's encrypted server backups to the owner's own Google Drive, using only the drive.file permission.">
+<link rel="stylesheet" href="/wasla-backup.css">
+</head>
+<body>
+<header>
+<nav><a href="/wasla-backup">Home</a><a href="/wasla-backup/privacy">Privacy Policy</a></nav>
+<h1>wasla-backup</h1>
+<p class="lede">Encrypted off-site backups for the WASLA (وَصْلَة) service, stored in the owner's own Google Drive.</p>
+</header>
+<main>
+<section lang="en">
+<h2>What wasla-backup is</h2>
+<p>wasla-backup is a private, single-owner backup tool operated by the owner of WASLA, a ride and delivery service that runs as a Telegram Mini App in Saudi Arabia. It is not a public product: the only Google account that signs in to it is the WASLA owner's own account.</p>
+
+<h2>What it does</h2>
+<ol>
+<li>Every night the WASLA server makes a backup of the WASLA service database and of the driver verification documents it stores.</li>
+<li>Before anything leaves the server, the backup is encrypted with <a href="https://age-encryption.org/">age</a> to the owner's public key and signed. The matching private key exists only on the owner's own device, so neither the server nor Google can read the backup contents.</li>
+<li>wasla-backup uploads the encrypted file, its signature and its checksum file to a folder named <code>WASLA-Backups</code> in the owner's Google Drive, then downloads them again to confirm they arrived intact.</li>
+<li>Older copies are removed on a fixed schedule: daily copies once older than 15 days, weekly copies once older than 57 days, monthly copies once older than 366 days.</li>
+<li>For restore drills, wasla-backup downloads a copy back to an isolated environment and checks that it can be restored.</li>
+</ol>
+
+<h2>Google permission used</h2>
+<div class="card">
+<p>wasla-backup requests one Google permission only: <code>https://www.googleapis.com/auth/drive.file</code>.</p>
+<p>With this permission the app can see and manage only the files and folders it created itself. It cannot see, open or change any other file in the owner's Drive. It does not use Gmail, Contacts, Calendar, Photos or any other Google service.</p>
+</div>
+
+<h2>What it never does</h2>
+<ul>
+<li>It never uploads WASLA service data unencrypted. The only unencrypted file is a small signed manifest per backup (name, timestamp, size, checksums and the owner's public key).</li>
+<li>It never includes media from WASLA chats (order chat and direct chat media are excluded from every backup by design).</li>
+<li>It never shares, sells or transfers Google user data, and never uses it for advertising or to train AI models.</li>
+</ul>
+
+<p>Full details: <a href="/wasla-backup/privacy">wasla-backup Privacy Policy</a>.</p>
+<p>Contact: <!--email_off--><a href="mailto:support@waslareev.dpdns.org">support@waslareev.dpdns.org</a><!--/email_off--></p>
+</section>
+
+<section lang="ar">
+<h2>ما هو wasla-backup</h2>
+<p>wasla-backup أداةُ نسخٍ احتياطيٍّ خاصّةٌ يشغّلُها مالكُ «وَصْلَة» وحدَه، ووَصْلَة خدمةُ نقلٍ وتوصيلٍ تعملُ تطبيقًا مصغّرًا في تيليجرام بالمملكة العربية السعودية. ليست منتجًا عامًّا؛ الحسابُ الوحيدُ الذي يسجّلُ الدخولَ فيها حسابُ Google الخاصُّ بالمالك.</p>
+<h2>ماذا يفعل</h2>
+<ol>
+<li>كلَّ ليلةٍ يصنعُ خادمُ وَصْلَة نسخةً من قاعدةِ بياناتِ الخدمة ومن وثائقِ توثيقِ السائقين المخزّنة.</li>
+<li>تُشفَّرُ النسخةُ بـ age بالمفتاحِ العامِّ للمالك وتُوقَّعُ قبلَ أن تغادرَ الخادم. المفتاحُ الخاصُّ على جهازِ المالكِ وحدَه، فلا الخادمُ ولا Google يستطيعُ قراءةَ محتواها.</li>
+<li>يرفعُ wasla-backup الملفَّ المشفّرَ وتوقيعَه وملفَّ بصمتِه إلى مجلّدِ <code>WASLA-Backups</code> في Google Drive الخاصِّ بالمالك، ثمّ ينزّلُها للتأكّدِ من سلامتِها.</li>
+<li>تُحذَفُ النسخُ القديمةُ بجدولٍ ثابت: اليوميّةُ بعدَ تجاوزِ 15 يومًا، والأسبوعيّةُ بعدَ تجاوزِ 57 يومًا، والشهريّةُ بعدَ تجاوزِ 366 يومًا.</li>
+<li>في تمارينِ الاستعادة ينزّلُ نسخةً إلى بيئةٍ معزولةٍ ويتحقّقُ من إمكانِ استعادتِها.</li>
+</ol>
+<h2>صلاحيةُ Google المستخدمة</h2>
+<div class="card">
+<p>صلاحيةٌ واحدةٌ فقط: <code>https://www.googleapis.com/auth/drive.file</code>، ولا يرى بها التطبيقُ إلّا الملفّاتِ والمجلّداتِ التي أنشأها بنفسِه، ولا يصلُ إلى أيِّ ملفٍّ آخرَ ولا إلى أيِّ خدمةٍ أخرى من Google.</p>
+</div>
+<p>التفاصيلُ الكاملة: <a href="/wasla-backup/privacy">سياسةُ خصوصيّةِ wasla-backup</a> · للتواصل: <!--email_off--><a href="mailto:support@waslareev.dpdns.org">support@waslareev.dpdns.org</a><!--/email_off--></p>
+</section>
+</main>
+<footer>
+<p>wasla-backup is operated by the owner of WASLA (وَصْلَة). · <a href="/wasla-backup/privacy">Privacy Policy</a> · Last updated 4 December 2026.</p>
+</footer>
+</body>
+</html>

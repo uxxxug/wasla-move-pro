@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F5F8F6">
+<title>بطاقة وصلة — MyWaslaCard | Wasla — مرجع بصري PR2</title>
+<link rel="stylesheet" href="network-reference.css">
+</head>
+<body style="margin:0;background:#F5F8F6">
+<section data-wasla-network>
+<div class="wn-page">
+<header class="wn-top">
+  <div class="wn-brand"><span class="wn-mark">و</span><span>وَصْلَة <span class="wn-eyebrow">/ WASLA</span></span></div>
+  <span class="wn-demo">نموذج بصري — بيانات تجريبية</span>
+</header>
+
+<div class="wn-stack">
+  <div>
+    <div class="wn-eyebrow">الهوية الرقمية الموحدة</div>
+    <h1>بطاقة وصلة</h1>
+    <p class="wn-muted">معرّفك الثابت لمشاركة هويتك داخل وصلة، دون كشف رقم جوالك.</p>
+  </div>
+  <div class="wn-dark-card wn-stack">
+    <div class="wn-between"><span class="wn-chip" style="background:rgba(255,255,255,.14);color:#fff">هوية وصلة</span><span class="wn-muted">نموذج توضيحي</span></div>
+    <div class="wn-qr-plate"><div class="wn-qr-placeholder"><strong>موضع QR الموقّع</strong><br>يعرض هنا SVG الحقيقي الناتج من المرمّز الداخلي بعد استلام qr_token من الخادم.<br><br>هذا النموذج لا يحتوي رمزًا قابلًا للمسح.</div></div>
+    <div style="text-align:center">
+      <div class="wn-muted">معرّف وصلة</div>
+      <div class="wn-code" style="font-size:21px;margin:7px 0 5px;color:#fff">WSL-7K4M-9P2X-J</div>
+      <div class="wn-muted">مثال غير حقيقي — لا يمثل حسابًا فعليًا</div>
+    </div>
+    <div class="wn-row">
+      <button class="wn-btn" style="flex:1" type="button" onclick="demo('هذا نموذج فقط؛ النسخ الفعلي يتطلب بيانات الخادم.')">نسخ المعرّف</button>
+      <button class="wn-btn" style="flex:1" type="button" onclick="demo('المشاركة الفعلية تُنفذ بعد تأكيد الخادم.')">مشاركة البطاقة</button>
+    </div>
+  </div>
+  <div class="wn-card wn-stack">
+    <div class="wn-between"><h2>رمز QR الأمني</h2><span class="wn-chip wn-chip-neutral">إصدار توضيحي v1</span></div>
+    <p class="wn-muted">تدوير الرمز يُبطل نسخة QR السابقة فورًا، بينما يبقى معرّف وصلة النصي والعلاقات القائمة كما هي.</p>
+    <button class="wn-btn wn-btn-primary" type="button" onclick="document.getElementById('rotate-confirm').hidden=false">تدوير رمز QR</button>
+    <div id="rotate-confirm" class="wn-note wn-warning" hidden>
+      <div class="wn-callout-title">تأكيد مطلوب</div>
+      لن يتغير معرّف وصلة، لكن رمز QR السابق سيتوقف عن العمل. في التطبيق الحقيقي لا يُرسل الطلب إلا بعد تأكيد المستخدم، ثم استجابة الخادم.
+      <div class="wn-row" style="margin-top:10px"><button class="wn-btn wn-btn-primary" type="button" onclick="demo('محاكاة فقط: لم يحدث تدوير فعلي.')">تأكيد (محاكاة)</button><button class="wn-btn" type="button" onclick="document.getElementById('rotate-confirm').hidden=true">إلغاء</button></div>
+    </div>
+  </div>
+  <div class="wn-note">الخصوصية: حفظ البطاقة أو مسح QR لا يمنح الطرف الآخر حق المراسلة أو الاطلاع على التوفر أو الموقع أو سجل التعامل.</div>
+</div>
+<script>
+function demo(message){const n=document.getElementById('demo-toast');n.textContent=message;n.hidden=false;}
+</script>
+<div id="demo-toast" class="wn-note" hidden style="margin-top:12px" role="status" aria-live="polite"></div>
+
+<div class="wn-footer">هذا نموذج تصميم محلي وليس تطبيقًا متصلًا بالخادم. الأسماء والرموز والأرقام أمثلة توضيحية فقط. لا تستخدم هذه البيانات في الإنتاج.</div>
+</div></section>
+</body></html>

@@ -1,0 +1,62 @@
+/*
+ * الغرض: رموزُ تصميمِ «شبكة وصلة» (Wasla Network) معزولةً — WR-60 · ADR 0323.
+ * الحالة: منفّذ فعلياً — المرحلة 0: رموزٌ فقط، لا أصنافَ مكوّنات (تأتي في 1A معَ مُصدِراتِها،
+ *   لأنَّ حاجزَ `check-css-class-coverage` يرفضُ قاعدةً بلا مُصدِر).
+ * ينتمي إلى: apps/miniapp/src/styles/wasla-network
+ *
+ * قواعدُ العزلِ (يفرضُها `wasla-network-css.test.ts`):
+ * - **مولَّدٌ من `tokens.json` حرفًا** (نسخةُ الحزمةِ 2.1.0): كلُّ ورقةٍ هناكَ متغيّرٌ هنا
+ *   بالقيمةِ نفسِها والعكس. التعديلُ في `tokens.json` ثمَّ هنا، لا هنا وحدَه.
+ * - كلُّ متغيّرٍ بالبادئةِ `--wn-` ومحصورٌ في حاويةٍ `[data-wasla-network]` — لا `:root`،
+ *   ولا `*` ولا `body`، ولا `@import` لخطٍّ بعيدٍ (أصلٌ واحدٌ للأصول).
+ * - لا يُستورَدُ من `main.tsx` ولا من `global.css` في المرحلة 0؛ و`global.css` لا يذكرُ
+ *   `--wn-` ولا `data-wasla-network`.
+ */
+
+:where([data-wasla-network]) {
+  --wn-color-brand-primary: #0B6E53;
+  --wn-color-brand-primary-hover: #08543F;
+  --wn-color-brand-primary-soft: #E8F5F0;
+  --wn-color-brand-primary-border: #B8DFD2;
+  --wn-color-brand-driver-header: #0E241E;
+  --wn-color-brand-accent: #C9821E;
+  --wn-color-brand-accent-soft: #FEF5E7;
+  --wn-color-neutral-canvas: #F4F7F5;
+  --wn-color-neutral-surface: #FFFFFF;
+  --wn-color-neutral-surface-muted: #EEF2F0;
+  --wn-color-neutral-border: #DCE5E1;
+  --wn-color-neutral-border-strong: #C0CEC8;
+  --wn-color-neutral-ink-primary: #0F1F1A;
+  --wn-color-neutral-ink-secondary: #465A53;
+  --wn-color-neutral-ink-muted: #6B8079;
+  --wn-color-neutral-ink-inverse: #FFFFFF;
+  --wn-color-semantic-success: #0E8354;
+  --wn-color-semantic-success-soft: #E6F6EE;
+  --wn-color-semantic-warning: #A86200;
+  --wn-color-semantic-warning-soft: #FFF4E0;
+  --wn-color-semantic-danger: #C62839;
+  --wn-color-semantic-danger-soft: #FCEAED;
+  --wn-color-semantic-info: #1565A8;
+  --wn-color-semantic-info-soft: #E9F3FC;
+  --wn-color-trust-layers-official-verification-bg: #E8F5F0;
+  --wn-color-trust-layers-official-verification-fg: #0B6E53;
+  --wn-color-trust-layers-server-track-record-bg: #E9F3FC;
+  --wn-color-trust-layers-server-track-record-fg: #1565A8;
+  --wn-color-trust-layers-opt-in-endorsement-bg: #FEF5E7;
+  --wn-color-trust-layers-opt-in-endorsement-fg: #9A5B00;
+  --wn-touch-target-min: 48px;
+  --wn-touch-target-rider-primary-cta: 52px;
+  --wn-touch-target-driver-primary-cta: 56px;
+  --wn-touch-target-bottom-nav-safe-padding: 108px;
+  --wn-spacing-1: 4px;
+  --wn-spacing-2: 8px;
+  --wn-spacing-3: 12px;
+  --wn-spacing-4: 16px;
+  --wn-spacing-5: 20px;
+  --wn-spacing-6: 24px;
+  --wn-radius-sm: 8px;
+  --wn-radius-md: 12px;
+  --wn-radius-lg: 16px;
+  --wn-radius-xl: 22px;
+  --wn-radius-pill: 9999px;
+}

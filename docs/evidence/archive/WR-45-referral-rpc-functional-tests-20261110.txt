@@ -1,0 +1,270 @@
+BEGIN
+INSERT 0 1
+          test           |                                                   r                                                    
+-------------------------+--------------------------------------------------------------------------------------------------------
+ T1 independent marketer | {"ok": true, "code": "ADPGGR", "created": true, "marketer_id": "2600309d-97f0-4668-8002-1d3d7c65af4b"}
+(1 row)
+
+      test       |                                                                                               r                                                                                               
+-----------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ T2 resolve code | {"ok": true, "code": "ADPGGR", "kind": "independent", "city_id": "11111111-1111-1111-1111-111111111111", "marketer_id": "2600309d-97f0-4668-8002-1d3d7c65af4b", "display_name": "أنغام محمد"}
+(1 row)
+
+       test       |               r                
+------------------+--------------------------------
+ T3 landing visit | {"ok": true, "code": "ADPGGR"}
+(1 row)
+
+     test     |               r                
+--------------+--------------------------------
+ T4 bot start | {"ok": true, "code": "ADPGGR"}
+(1 row)
+
+INSERT 0 1
+INSERT 0 1
+     test      |                                                            r                                                             
+---------------+--------------------------------------------------------------------------------------------------------------------------
+ T5 bind rider | {"ok": true, "code": "ADPGGR", "kind": "customer", "bound": true, "marketer_id": "2600309d-97f0-4668-8002-1d3d7c65af4b"}
+(1 row)
+
+      test       |               r                
+-----------------+--------------------------------
+ T6 driver start | {"ok": true, "code": "ADPGGR"}
+(1 row)
+
+INSERT 0 1
+INSERT 0 1
+      test       |                                                           r                                                            
+-----------------+------------------------------------------------------------------------------------------------------------------------
+ T6b bind driver | {"ok": true, "code": "ADPGGR", "kind": "driver", "bound": true, "marketer_id": "2600309d-97f0-4668-8002-1d3d7c65af4b"}
+(1 row)
+
+           test            |                                                   r                                                    
+---------------------------+--------------------------------------------------------------------------------------------------------
+ T7 ensure driver marketer | {"ok": true, "code": "N9VTKW", "created": true, "marketer_id": "a0f6c8bd-2035-4781-8117-6c1761d1c78b"}
+(1 row)
+
+           test           |               r                
+--------------------------+--------------------------------
+ T8 self referral blocked | {"ok": true, "code": "ADPGGR"}
+(1 row)
+
+INSERT 0 1
+     test      |                            r                            
+---------------+---------------------------------------------------------
+ T8b bind self | {"ok": true, "bound": false, "reason": "SELF_REFERRAL"}
+(1 row)
+
+        test        |                                                   r                                                    
+--------------------+--------------------------------------------------------------------------------------------------------
+ T9 second marketer | {"ok": true, "code": "YN76N6", "created": true, "marketer_id": "cc700abf-e2e0-4b2d-8dbd-b1cb568a7e8b"}
+(1 row)
+
+       test        |               r                
+-------------------+--------------------------------
+ T9b first touch A | {"ok": true, "code": "ADPGGR"}
+(1 row)
+
+        test        |               r                
+--------------------+--------------------------------
+ T9c second touch B | {"ok": true, "code": "YN76N6"}
+(1 row)
+
+INSERT 0 1
+INSERT 0 1
+                test                |                                                            r                                                             
+------------------------------------+--------------------------------------------------------------------------------------------------------------------------
+ T9d bind (must go to FIRST = 7001) | {"ok": true, "code": "ADPGGR", "kind": "customer", "bound": true, "marketer_id": "2600309d-97f0-4668-8002-1d3d7c65af4b"}
+(1 row)
+
+         test          | marketer_tg 
+-----------------------+-------------
+ T9e attribution check |        7001
+(1 row)
+
+        test        |                              r                               
+--------------------+--------------------------------------------------------------
+ T10 rebind attempt | {"ok": true, "bound": false, "reason": "ALREADY_ATTRIBUTED"}
+(1 row)
+
+INSERT 0 0
+INSERT 0 3
+    test     |                                                                                  r                                                                                  
+-------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ T11 order 1 | {"ok": true, "results": [{"side": "customer", "counted": true, "required": 3, "completed": 1}, {"side": "driver", "counted": true, "required": 5, "completed": 1}]}
+(1 row)
+
+     test     |                                                                                  r                                                                                  
+--------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ T11b order 2 | {"ok": true, "results": [{"side": "customer", "counted": true, "required": 3, "completed": 2}, {"side": "driver", "counted": true, "required": 5, "completed": 2}]}
+(1 row)
+
+                       test                       |                                                                                                                      r                                                                                                                      
+--------------------------------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ T11c order 3 (qualification + commission 10 SAR) | {"ok": true, "results": [{"side": "customer", "counted": true, "required": 3, "completed": 3, "ledger_id": "7f1d9daa-e88b-4cf8-9a4e-6958d6fc2c75", "qualified": true}, {"side": "driver", "counted": true, "required": 5, "completed": 3}]}
+(1 row)
+
+        test         |                                                                                 r                                                                                 
+---------------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ T12 duplicate event | {"ok": true, "results": [{"side": "customer", "reason": "ALREADY_COUNTED", "counted": false}, {"side": "driver", "reason": "ALREADY_COUNTED", "counted": false}]}
+(1 row)
+
+INSERT 0 1
+             test             |                       r                       
+------------------------------+-----------------------------------------------
+ T13 cancelled order rejected | {"ok": false, "error": "ORDER_NOT_COMPLETED"}
+(1 row)
+
+INSERT 0 1
+           test            |                                                                                 r                                                                                 
+---------------------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ T14 order 4 (driver side) | {"ok": true, "results": [{"side": "customer", "reason": "ALREADY_COUNTED", "counted": false}, {"side": "driver", "reason": "ALREADY_COUNTED", "counted": false}]}
+(1 row)
+
+                test                 |                                                                                  r                                                                                  
+-------------------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ T14b order 5 (driver qualification) | {"ok": true, "results": [{"side": "customer", "counted": true, "required": 3, "completed": 1}, {"side": "driver", "counted": true, "required": 5, "completed": 4}]}
+(1 row)
+
+    test     |                                                                                                                                                                                                                                       r                                                                                                                                                                                                                                       
+-------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ T15 summary | {"ok": true, "code": "ADPGGR", "ledger": {"paid": 0, "pending": 10.00, "approved": 0, "currency": "SAR", "rejected": 0, "reversed": 0, "under_review": 0}, "visits": {"total": 5, "unique_visitors": 1, "without_registration": 2}, "drivers": {"total": 1, "qualified": 0, "in_progress": 1, "paid_subscribers": 0, "no_completed_orders": 0}, "customers": {"total": 2, "qualified": 1, "in_progress": 1, "no_completed_orders": 0}, "paid_drivers": 0, "registrations": 3}
+(1 row)
+
+        test        |                                                                                                                                                                                                         r                                                                                                                                                                                                          
+--------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ T16 referrals list | {"ok": true, "items": [{"kind": "customer", "qualified": true, "display_name": "عميل", "attributed_at": "2026-11-10T00:11:00.164943+00:00", "paid_subscriber": false, "required_orders": 3, "completed_orders": 3}, {"kind": "customer", "qualified": false, "display_name": "عميل", "attributed_at": "2026-11-10T00:11:00.164943+00:00", "paid_subscriber": false, "required_orders": 3, "completed_orders": 1}]}
+(1 row)
+
+UPDATE 1
+                   test                    |                                                                         r                                                                          
+-------------------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------
+ T17 payout before eligibility (must fail) | {"ok": false, "error": "NOT_YET_ELIGIBLE", "ledger_id": "7f1d9daa-e88b-4cf8-9a4e-6958d6fc2c75", "eligible_at": "2027-03-10T00:11:00.164943+00:00"}
+(1 row)
+
+           test           |                                                    r                                                    
+--------------------------+---------------------------------------------------------------------------------------------------------
+ T18 driver marketer code | {"ok": true, "code": "N9VTKW", "created": false, "marketer_id": "a0f6c8bd-2035-4781-8117-6c1761d1c78b"}
+(1 row)
+
+          test          |                                   r                                   
+------------------------+-----------------------------------------------------------------------
+ T18b convert to credit | {"ok": true, "reason": "NOTHING_APPROVED_UNPAID", "converted": false}
+(1 row)
+
+        test         | count 
+---------------------+-------
+ T18c wallet entries |     0
+(1 row)
+
+     test     |                r                 
+--------------+----------------------------------
+ T19 reassign | {"ok": true, "reassigned": true}
+(1 row)
+
+      test      | count 
+----------------+-------
+ T19b audit log |     1
+(1 row)
+
+    test    |          kind          |  status  | amount |          eligible_at          
+------------+------------------------+----------+--------+-------------------------------
+ T20 ledger | customer_qualification | approved |  10.00 | 2027-03-10 00:11:00.164943+00
+(1 row)
+
+INSERT 0 1
+                       test                        |                                                                                                                      r                                                                                                                      
+---------------------------------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ T21 order 6 (driver qualification, hold 6 months) | {"ok": true, "results": [{"side": "customer", "counted": true, "required": 3, "completed": 1}, {"side": "driver", "counted": true, "required": 5, "completed": 5, "ledger_id": "e4d0cd1b-ea9d-4ea9-93db-48710197b100", "qualified": true}]}
+(1 row)
+
+          test          |         kind         | status  | amount |          eligible_at          
+------------------------+----------------------+---------+--------+-------------------------------
+ T21b driver commission | driver_qualification | pending |  10.00 | 2027-03-10 00:11:00.164943+00
+(1 row)
+
+                    test                     |                              r                               
+---------------------------------------------+--------------------------------------------------------------
+ T22 subscription payment (percent disabled) | {"ok": true, "reason": "ZERO_COMMISSION", "recorded": false}
+(1 row)
+
+                 test                 | count 
+--------------------------------------+-------
+ T22b no subscription commission rows |     0
+(1 row)
+
+               test                |               r                
+-----------------------------------+--------------------------------
+ T23 start via driver-partner code | {"ok": true, "code": "N9VTKW"}
+(1 row)
+
+INSERT 0 1
+INSERT 0 1
+   test    |                                                            r                                                             
+-----------+--------------------------------------------------------------------------------------------------------------------------
+ T23b bind | {"ok": true, "code": "N9VTKW", "kind": "customer", "bound": true, "marketer_id": "a0f6c8bd-2035-4781-8117-6c1761d1c78b"}
+(1 row)
+
+INSERT 0 3
+          test           |                                                                                r                                                                                |                                                                                r                                                                                |                                                                                                                    r                                                                                                                    
+-------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ T23c qualify (3 orders) | {"ok": true, "results": [{"side": "customer", "counted": true, "required": 3, "completed": 1}, {"side": "driver", "counted": true, "already_qualified": true}]} | {"ok": true, "results": [{"side": "customer", "counted": true, "required": 3, "completed": 2}, {"side": "driver", "counted": true, "already_qualified": true}]} | {"ok": true, "results": [{"side": "customer", "counted": true, "required": 3, "completed": 3, "ledger_id": "3b7512c4-5c08-4b09-91a6-75447480f342", "qualified": true}, {"side": "driver", "counted": true, "already_qualified": true}]}
+(1 row)
+
+                      test                      |          kind          | amount |          eligible_at          | hold_months 
+------------------------------------------------+------------------------+--------+-------------------------------+-------------
+ T23d driver-partner commission hold = 6 months | customer_qualification |  10.00 | 2027-05-10 00:11:00.164943+00 |           6
+(1 row)
+
+UPDATE 1
+                test                |                                                          r                                                          
+------------------------------------+---------------------------------------------------------------------------------------------------------------------
+ T24 convert to subscription credit | {"ok": true, "amount": 10.00, "entries": 1, "converted": true, "payout_id": "59de97f5-d06d-4431-bad7-7ab4d99cf6ef"}
+(1 row)
+
+               test                | count | sum  
+-----------------------------------+-------+------
+ T24b wallet entries (minor units) |     1 | 1000
+(1 row)
+
+         test         | status | has_payout 
+----------------------+--------+------------
+ T24c ledger now paid | paid   | t
+(1 row)
+
+                test                 |                                   r                                   
+-------------------------------------+-----------------------------------------------------------------------
+ T24d repeat conversion (idempotent) | {"ok": true, "reason": "NOTHING_APPROVED_UNPAID", "converted": false}
+(1 row)
+
+            test             | count 
+-----------------------------+-------
+ T24e wallet still one entry |     1
+(1 row)
+
+                 test                 |                   r                    
+--------------------------------------+----------------------------------------
+ T25 decide commission (under_review) | {"ok": true, "status": "under_review"}
+(1 row)
+
+          test          |                 r                  
+------------------------+------------------------------------
+ T25b decide (approved) | {"ok": true, "status": "approved"}
+(1 row)
+
+                 test                  |                            r                            
+---------------------------------------+---------------------------------------------------------
+ T25c final entry rejected (must fail) | {"ok": false, "error": "ENTRY_FINAL", "status": "paid"}
+(1 row)
+
+             test              |                     r                     
+-------------------------------+-------------------------------------------
+ T25d rejected requires reason | {"ok": false, "error": "REASON_REQUIRED"}
+(1 row)
+
+        test        | count 
+--------------------+-------
+ T25e audit entries |     4
+(1 row)
+
+ROLLBACK

@@ -1,0 +1,43 @@
+{
+  "id": "wr-63-1a-review-debts-20261130",
+  "goal": "الدفعة 2 بعدَ دمجِ PR #797 (WR-63) بأمرِ المالك 2026-11-30: إغلاقُ ملاحظاتِ مراجعةِ 1A (المصادقةُ قبلَ السرِّ في مسارَي البطاقة، ونتيجةُ نسخٍ صادقة، وفجوةُ .guide__jump--down، وملحقُ ADR 0324) وإنشاءُ سجلِّ التسليمِ الحيّ — بلا نشرٍ ولا هجرة.",
+  "canonical_source": [
+    "apps/gateway/src/routes/wasla-card.ts",
+    "apps/miniapp/src/surfaces/shared/network/MyWaslaCard.tsx",
+    "docs/adr/0324-driver-sos-two-step-confirm.md",
+    "docs/trust-network/HANDOFF_STATE.md"
+  ],
+  "implementation": [
+    "apps/gateway/src/routes/wasla-card.ts",
+    "apps/miniapp/src/shell/wr-16b-raised-driver-tabs.test.tsx",
+    "apps/miniapp/src/styles/global.css",
+    "apps/miniapp/src/styles/wasla-network/network.css",
+    "apps/miniapp/src/surfaces/shared/network/MyWaslaCard.tsx",
+    "apps/miniapp/src/surfaces/shared/network/wr-62-network.test.tsx",
+    "packages/application/identity/wasla-card.ts",
+    "packages/shared/i18n/miniapp/ar.json",
+    "packages/shared/i18n/miniapp/en.json",
+    "packages/shared/i18n/miniapp/ur.json",
+    "tests/unit/wr-62-network-routes.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/roadmap/execution/STATUS.md",
+    "docs/adr/0324-driver-sos-two-step-confirm.md",
+    "docs/trust-network/HANDOFF_STATE.md",
+    "docs/trust-network/README.md"
+  ],
+  "decision": "(1) ترتيبُ مسارَي البطاقةِ والتدوير: المصادقةُ (401/403/404) ← السرُّ (503 WASLA_QR_UNAVAILABLE للمصادَقِ وحدَه، بجسمِ العقدِ نفسِه) ← حدُّ المعدّل؛ بلا تغييرٍ في limiterFor ولا rate-limit-audit.ts ولا /v1/network/resolve. (2) copyWaslaCode يَعِدُ بـtrue بعدَ تأكيدِ الحافظةِ وحدَه، و«بطاقةُ وصلة» تعرضُ رسالةَ نسخٍ يدويٍّ عندَ الفشلِ لا «تم النسخ»، والمعرّفُ user-select: all. (3) قاعدةُ :root:has(.app-frame__tabs--raised) .guide__jump--down بـ6rem: قيسَ في Chromium −5.6px ← +14.4px. (4) ملحقُ ADR 0324 بالخيار 1 (القرار 1): safety_incidents للاستقبال وaudit_log (SEC-12) للموظفين، بلا مساسٍ بمسارِ SOS. (5) docs/trust-network/HANDOFF_STATE.md سجلُّ تسليمٍ حيّ. (6) صفُّ WR-62 إلى «اجتاز الاختبارات الآلية» بأرقامِ 26c1fcca الدقيقة، وتصحيحٌ مؤرَّخٌ لصفِّ WR-60 (مدموجٌ في 99424fae).",
+  "tests": [
+    "tests/unit/wr-62-network-routes.test.ts",
+    "apps/miniapp/src/surfaces/shared/network/wr-62-network.test.tsx",
+    "apps/miniapp/src/shell/wr-16b-raised-driver-tabs.test.tsx",
+    "bun run ci"
+  ],
+  "not_done": [
+    "لا نشرَ ولا هجرةَ إنتاجيّةَ ولا ضبطَ لقيمةِ WASLA_QR_SIGNING_SECRET",
+    "لا اختبارَ في Telegram WebView حقيقيّ، ومسحُ QR بكاميرا فعليّةٍ يدويّ",
+    "تحذيرُ Vite عن حِزَمٍ مؤجَّلةٍ فوقَ 180 kB (admin · rider-ride · driver) مُعلَنٌ ولم يُعالَج: تقسيمُها تغييرٌ معماريٌّ خارجَ الدفعة"
+  ]
+}

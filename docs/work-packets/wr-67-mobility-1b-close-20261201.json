@@ -1,0 +1,69 @@
+{
+  "id": "wr-67-mobility-1b-close-20261201",
+  "goal": "الدفعة 5B (WR-67) بأمرِ المالكِ 2026-12-01: إغلاقُ بنودِ 1B المؤجَّلةِ الثلاثة — إنشاءُ الجدولِ الأسبوعيِّ من الواجهةِ بمنتقي الخريطة على أمرِ الخادمِ المختبَر، وإشعارُ المالكِ فورًا عندَ اعتذارِ السائقِ الطارئ مع احترامِ سياسةِ الإشعاراتِ وعدمِ كتمِ SOS، وتعبئةُ شاشةِ الطلبِ مسبقًا من بديلِ Wasla Move.",
+  "canonical_source": [
+    "docs/adr/0329-mobility-1b-close.md",
+    "supabase/migrations/20261204120000_wr_67_mobility_apology_notice.sql",
+    "packages/application/network/deliver-mobility-apology-notice.ts",
+    "apps/miniapp/src/surfaces/shared/network/RoutineCreateForm.tsx"
+  ],
+  "implementation": [
+    "supabase/migrations/20261204120000_wr_67_mobility_apology_notice.sql",
+    "supabase/migrations/20261204120100_wr_67_mobility_apology_validate.sql",
+    "packages/application/network/deliver-mobility-apology-notice.ts",
+    "apps/workers/src/container.ts",
+    "packages/shared/config/notification-kinds.ts",
+    "packages/shared/config/traffic-priority.ts",
+    "packages/shared/i18n/ar.json",
+    "packages/shared/i18n/en.json",
+    "packages/shared/i18n/ur.json",
+    "packages/shared/i18n/miniapp/ar.json",
+    "packages/shared/i18n/miniapp/en.json",
+    "packages/shared/i18n/miniapp/ur.json",
+    "apps/miniapp/src/surfaces/shared/network/RoutineCreateForm.tsx",
+    "apps/miniapp/src/surfaces/shared/network/MobilityRoutinePanel.tsx",
+    "apps/miniapp/src/surfaces/shared/network/mobility-api.ts",
+    "apps/miniapp/src/surfaces/rider/RiderRoot.tsx",
+    "apps/miniapp/src/surfaces/rider/network/NetworkRootScreen.tsx",
+    "apps/miniapp/src/surfaces/rider/notifications/notifications-view.ts",
+    "apps/miniapp/src/surfaces/rider/search/SearchScreen.tsx",
+    "apps/miniapp/src/styles/wasla-network/network.css",
+    "scripts/lib/rollback-registry.ts",
+    "scripts/lib/skip-registry.ts",
+    "scripts/lib/ui-surface-inventory.ts",
+    "apps/miniapp/src/surfaces/shared/network/wr-66-mobility.test.tsx",
+    "apps/miniapp/src/surfaces/shared/network/wr-67-routine-create.test.tsx",
+    "tests/integration/wr-67-mobility-apology-notice.test.ts",
+    "tests/unit/wr-67-mobility-apology-notice.test.ts",
+    "tests/unit/check-traffic-priority-guard.test.ts",
+    "tests/unit/skip-audit.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/roadmap/execution/STATUS.md",
+    "docs/adr/0329-mobility-1b-close.md",
+    "docs/trust-network/HANDOFF_STATE.md",
+    "docs/evidence/ui/WR-67-routine-create-20261201.md",
+    "docs/evidence/ui/WR-67-01-ar-360-dark-routine-create-20261201.png",
+    "docs/evidence/ui/WR-67-02-ur-390-dark-routine-create-20261201.png",
+    "docs/evidence/ui/WR-67-03-en-360-light-routine-create-20261201.png",
+    "docs/evidence/ui/WR-67-04-ar-390-light-routine-create-20261201.png"
+  ],
+  "decision": "(1) النموذجُ يبني جسمَ routine.create الذي يقبلُه parseMobilityCommand حرفًا ويرسلُه على المسارِ القائم؛ الدائرةُ مما يملكُه المستخدم، والسائقُ والركّابُ من أعضائِها active وحدَهم، ولا حقلَ رمزٍ يدويّ (No Block Oracle)، والموضعانِ بـMapPinPicker. (2) mobility_driver_apology: مُطلِّقٌ على الانتقالِ إلى HANDED_OFF_TO_MOVE يودِعُ صفًّا واحدًا للمالكِ بمفتاحِ منعِ التكرار وحمولةِ day_id وحدَه، بسياسةِ critical ورتبةِ ٢ تحتَ SOS، والإغناءُ حيٌّ عندَ الالتقاط، والطيُّ Fail-Closed. (3) «اطلب الرحلة الآن» يُعبِّئُ الوجهةَ والالتقاطَ من نيّةِ Move ولا يُنشئُ طلبًا، ثمَّ day.link_move_order بعدَ إنشاءِ الطلب. (4) تباينُ .wn__input في السمةِ الداكنةِ يُصلَحُ في network.css وحدَها. لا مسارَ ولا حدَّ معدّلٍ جديد، والمسارُ العاديُّ للطلبِ لا يُلمَس.",
+  "tests": [
+    "tests/integration/wr-67-mobility-apology-notice.test.ts",
+    "tests/unit/wr-67-mobility-apology-notice.test.ts",
+    "apps/miniapp/src/surfaces/shared/network/wr-67-routine-create.test.tsx",
+    "apps/miniapp/src/surfaces/shared/network/wr-66-mobility.test.tsx",
+    "tests/unit/check-traffic-priority-guard.test.ts",
+    "tests/unit/skip-audit.test.ts",
+    "bun run ci"
+  ],
+  "not_done": [
+    "لا نشرَ ولا هجرةَ إنتاجيّة: الهجرتانِ مضافتانِ إلى قائمةِ النشرِ في HANDOFF_STATE.md",
+    "لا اختبارَ في Telegram WebView حقيقيّ ولا مسحَ QR بكاميرا ولا طرفينِ على أجهزةٍ حقيقيّة",
+    "التدقيقُ الأمنيُّ اليدويُّ المجمَّعُ من WR-64 حتى هذه الدفعة",
+    "الدفعة 6 (ما بعدَ 1B) — لم تبدأ بأمرِ المالك"
+  ]
+}

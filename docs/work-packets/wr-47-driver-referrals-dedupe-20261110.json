@@ -1,0 +1,25 @@
+{
+  "id": "wr-47-driver-referrals-dedupe-20261110",
+  "goal": "أمرُ المالكِ 2026-11-10: حذفُ الرابطِ المكرَّرِ لبوتِ العميلِ من شاشةِ «اربح معنا» في ميني‌آبِ السائق، كما حُذفَ من لوحةِ الشريكِ في wr-47-partner-panel-dedupe-20261110.",
+  "canonical_source": ["apps/miniapp/src/surfaces/driver/referrals/referrals-view.ts"],
+  "implementation": [
+    "apps/miniapp/src/surfaces/driver/referrals/referrals-view.ts",
+    "packages/shared/i18n/miniapp/ar.json",
+    "packages/shared/i18n/miniapp/en.json",
+    "packages/shared/i18n/miniapp/ur.json",
+    "tests/unit/partner-campaign.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/SYSTEM_STATE.md",
+    "docs/evidence/architecture/WR-47-partner-campaign-20261110.md",
+    "docs/roadmap/execution/STATUS.md"
+  ],
+  "decision": "toReferralPanel يعرضُ ثلاثةَ روابطَ (الموحَّد، والمباشر للعملاء ?start=، والمباشر للسائقين) ويُسقِطُ رابطَ الميني‌آبِ للعملاءِ ?startapp= لأنَّه يفتحُ بوتَ العميلِ نفسَه. مفتاحُ الترجمةِ driver.referrals.links.miniappCustomer حُذفَ من القواميسِ الثلاثةِ لأنَّه لم يعد يُستعمل. حقلُ links.miniappCustomer باقٍ في عقدِ الـAPI فلا يتغيّرُ الخادم.",
+  "tests": [
+    "tests/unit/partner-campaign.test.ts: اختبارٌ جديدٌ يُثبّتُ مفاتيحَ الروابطِ الثلاثةِ وغيابَ ?startapp=",
+    "bun run ci محلّيًا"
+  ],
+  "not_done": ["تجربةُ الشاشةِ على هاتفٍ حقيقيٍّ في تيليجرام — للمالك"]
+}

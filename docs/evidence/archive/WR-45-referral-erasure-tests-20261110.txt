@@ -1,0 +1,75 @@
+-- أثرُ اختبارِ محوِ وتنزيلِ بياناتِ الإحالةِ (F2-11 · WR-45)
+-- التاريخ: 2026-11-10 · القاعدة: wasla_mig_test المحلية بكلِّ الهجراتِ (347)
+-- الهجرةُ المُختبرةُ: 20261110120500_wr_45_referral_erasure.sql
+-- السيناريو: راكبٌ وسائقٌ بإحالةٍ ودفترِ عمولاتٍ → تصديرٌ ثمَّ محوٌّ ثمَّ تحقُّقٌ
+-- داخلَ معاملةٍ ثمَّ ROLLBACK (لا يبقى أثرٌ في القاعدةِ)
+-- النتيجةُ: تصديرُ أقسامِ الإحالةِ بلا PII، ومحوُ معرّفاتِ الزياراتِ وهُويّةِ
+-- المسوّقِ، وإبقاءُ الإسنادِ والدفترِ بأساسٍ مكتوبٍ في الإيصالِ.
+
+BEGIN
+INSERT 0 1
+INSERT 0 2
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 2
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+      t       |                          visits                          |                                                       attr                                                        
+--------------+----------------------------------------------------------+-------------------------------------------------------------------------------------------------------------------
+ EXPORT_RIDER | [                                                       +| {"code": "AAA001", "kind": "customer", "channel": "landing", "attributed_at": "2026-11-10T01:34:39.762402+00:00"}
+              |     {                                                   +| 
+              |         "code": "AAA001",                               +| 
+              |         "target": null,                                 +| 
+              |         "channel": "landing",                           +| 
+              |         "created_at": "2026-11-10T01:34:39.762402+00:00"+| 
+              |     },                                                  +| 
+              |     {                                                   +| 
+              |         "code": "AAA001",                               +| 
+              |         "target": null,                                 +| 
+              |         "channel": "bot_rider",                         +| 
+              |         "created_at": "2026-11-10T01:34:39.762402+00:00"+| 
+              |     }                                                   +| 
+              | ]                                                        | 
+(1 row)
+
+       t       |                                                                  mk                                                                   | comm_count 
+---------------+---------------------------------------------------------------------------------------------------------------------------------------+------------
+ EXPORT_DRIVER | {"code": "AAA002", "kind": "driver", "status": "active", "created_at": "2026-11-10T01:34:39.762402+00:00", "terms_accepted_at": null} |          1
+(1 row)
+
+      t      |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      erase_my_account                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       
+-------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ ERASE_RIDER | {"ok": true, "reason": "ERASED", "receipt": {"erased": {"savedPlaces": 0, "tripTrackingTokens": 0, "notificationsReceived": 0}, "retained": [{"rows": 0, "basis": "CONSENT_IS_COMPLIANCE_EVIDENCE", "section": "consents"}, {"rows": 0, "basis": "RATING_IS_TESTIMONY_FOR_THE_OTHER_PARTY", "section": "ratings"}, {"rows": 0, "basis": "SUPPORT_RECORD_MAY_BE_DISPUTED", "section": "supportTickets"}, {"rows": 0, "basis": "SAFETY_REPORT_MAY_BE_DISPUTED", "section": "safetyIncidents"}, {"rows": 0, "basis": "AUDIT_TRAIL_PROVES_THIS_ERASURE", "section": "auditTrail"}, {"rows": 1, "basis": "REFERRAL_IS_COMMISSION_PROVENANCE", "section": "referralAttribution"}, {"rows": 1, "basis": "BLOCK_AND_STANDING_SURVIVE_ERASURE", "section": "identityBar"}], "anonymized": {"orders": 0, "profile": 1, "riderProfile": 0, "referralVisits": 2, "broadcastsReceived": 0}, "mediaPurge": {"mode": "worker-after-commit", "pendingAttachments": 0}}, "user_id": "aaaaaaa1-0000-0000-0000-000000000001", "erased_at": "2026-11-10T01:34:39.762402+00:00"}
+(1 row)
+
+         t          | visits_with_telegram 
+--------------------+----------------------
+ AFTER_ERASE_VISITS |                    0
+(1 row)
+
+        t         | attr_remaining 
+------------------+----------------
+ AFTER_ERASE_ATTR |              1
+(1 row)
+
+      t       |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            erase_my_account                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             
+--------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ ERASE_DRIVER | {"ok": true, "reason": "ERASED", "receipt": {"erased": {"savedPlaces": 0, "driverDocuments": 0, "groupMemberships": 0, "trackingSessions": 0, "driverAvailability": 0, "driverCapabilities": 0, "tripTrackingTokens": 0, "driverLocationHistory": 0, "notificationsReceived": 0}, "retained": [{"rows": 0, "basis": "CONSENT_IS_COMPLIANCE_EVIDENCE", "section": "consents"}, {"rows": 0, "basis": "RATING_IS_TESTIMONY_FOR_THE_OTHER_PARTY", "section": "ratings"}, {"rows": 0, "basis": "SUPPORT_RECORD_MAY_BE_DISPUTED", "section": "supportTickets"}, {"rows": 0, "basis": "SAFETY_REPORT_MAY_BE_DISPUTED", "section": "safetyIncidents"}, {"rows": 0, "basis": "AUDIT_TRAIL_PROVES_THIS_ERASURE", "section": "auditTrail"}, {"rows": 0, "basis": "ATTENDANCE_PROVES_DRIVER_ENTITLEMENT", "section": "driverAttendance"}, {"rows": 0, "basis": "MONEY_RECORD_IS_ACCOUNTING_EVIDENCE", "section": "ledgerEntries"}, {"rows": 0, "basis": "MONEY_RECORD_IS_ACCOUNTING_EVIDENCE", "section": "paymentTransactions"}, {"rows": 0, "basis": "MONEY_RECORD_IS_ACCOUNTING_EVIDENCE", "section": "subscriptionInvoices"}, {"rows": 0, "basis": "MONEY_RECORD_IS_ACCOUNTING_EVIDENCE", "section": "subscriptionRefunds"}, {"rows": 0, "basis": "MONEY_RECORD_IS_ACCOUNTING_EVIDENCE", "section": "subscriptionWalletEntries"}, {"rows": 0, "basis": "MONEY_RECORD_IS_ACCOUNTING_EVIDENCE", "section": "subscriptionWallets"}, {"rows": 0, "basis": "MONEY_RECORD_IS_ACCOUNTING_EVIDENCE", "section": "subscriptions"}, {"rows": 0, "basis": "DISPATCH_DECISION_IS_EVIDENCE_FOR_THE_OTHER_PARTY", "section": "orderOffers"}, {"rows": 0, "basis": "DISPATCH_DECISION_IS_EVIDENCE_FOR_THE_OTHER_PARTY", "section": "unsubscribedClaims"}, {"rows": 1, "basis": "REFERRAL_IS_COMMISSION_PROVENANCE", "section": "referralAttribution"}, {"rows": 1, "basis": "MONEY_RECORD_IS_ACCOUNTING_EVIDENCE", "section": "referralCommissions"}, {"rows": 0, "basis": "MONEY_RECORD_IS_ACCOUNTING_EVIDENCE", "section": "referralPayouts"}, {"rows": 1, "basis": "BLOCK_AND_STANDING_SURVIVE_ERASURE", "section": "identityBar"}], "anonymized": {"profile": 1, "driverProfile": 1, "referralVisits": 0, "referralMarketer": 1, "broadcastsReceived": 0, "notificationOutbox": 0, "subscriptionNotices": 0}, "mediaPurge": {"mode": "worker-after-commit", "pendingAttachments": 0}}, "user_id": "aaaaaaa1-0000-0000-0000-000000000002", "erased_at": "2026-11-10T01:34:39.762402+00:00"}
+(1 row)
+
+         t          | full_name | telegram_id | email 
+--------------------+-----------+-------------+-------
+ AFTER_ERASE_DRIVER | —         |          -4 | 
+(1 row)
+
+             t             | ledger_remaining 
+---------------------------+------------------
+ AFTER_ERASE_DRIVER_LEDGER |                1
+(1 row)
+
+ROLLBACK

@@ -1,0 +1,72 @@
+{
+  "id": "wr-71-capability-bridge-20261201",
+  "goal": "المرحلة 6A: تبديلُ سطحِ التطبيقِ عبرَ القدراتِ بجسرٍ موحّدٍ للهويّةِ والقدرات — السطحُ يُقرأُ من الخادمِ وحدَه، والحمولةُ الناقصةُ أو التالفةُ أو غيرُ المتوافقةِ تُغلِقُ الواجهةَ بلا منحٍ افتراضيّ؛ بلا تاجرٍ ولا مقدّمِ خدمة، وبلا تكاملٍ حيٍّ جديد.",
+  "canonical_source": [
+    "docs/adr/0333-capability-bridge.md",
+    "packages/application/identity/viewer-capabilities.ts"
+  ],
+  "implementation": [
+    "packages/application/identity/viewer-capabilities.ts",
+    "packages/application/identity/resolve-viewer.ts",
+    "apps/gateway/src/routes/me.ts",
+    "apps/miniapp/src/identity/capability-bridge.ts",
+    "apps/miniapp/src/identity/viewer.ts",
+    "apps/miniapp/src/routing/role-route.ts",
+    "apps/miniapp/src/routing/RoleRouter.tsx",
+    "scripts/check-viewer-role-authority.ts",
+    "tests/unit/skip-audit.test.ts",
+    "scripts/lib/skip-registry.ts",
+    "apps/miniapp/src/identity/wr-71-capability-bridge.test.ts",
+    "tests/unit/wr-71-capability-surface.test.ts",
+    "tests/integration/wr-71-capability-bridge.test.ts",
+    "docs/evidence/ui/WR-71-capability-bridge-20261201.md",
+    "docs/evidence/ui/WR-71-01-rider-ar-360-light-20261201.png",
+    "docs/evidence/ui/WR-71-02-rider-en-390-dark-20261201.png",
+    "docs/evidence/ui/WR-71-03-driver-ur-360-dark-20261201.png",
+    "docs/evidence/ui/WR-71-04-bridge-corrupt-unavailable-390-dark-20261201.png",
+    "apps/miniapp/src/identity/boot-sequence.test.ts",
+    "apps/miniapp/src/identity/viewer.test.ts",
+    "apps/miniapp/src/routing/role-route.test.ts",
+    "apps/miniapp/src/routing/role-router-language.test.tsx",
+    "apps/miniapp/src/shell/no-welcome-flash.test.tsx",
+    "apps/miniapp/src/surfaces/shared/network/wr-62-network.test.tsx",
+    "tests/unit/check-viewer-role-authority.test.ts",
+    "tests/unit/me-route.test.ts",
+    "tests/unit/resolve-viewer.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/roadmap/execution/STATUS.md",
+    "docs/adr/0333-capability-bridge.md",
+    "docs/trust-network/HANDOFF_STATE.md",
+    "docs/evidence/ui/WR-71-capability-bridge-20261201.md",
+    "docs/evidence/ui/WR-71-01-rider-ar-360-light-20261201.png",
+    "docs/evidence/ui/WR-71-02-rider-en-390-dark-20261201.png",
+    "docs/evidence/ui/WR-71-03-driver-ur-360-dark-20261201.png",
+    "docs/evidence/ui/WR-71-04-bridge-corrupt-unavailable-390-dark-20261201.png"
+  ],
+  "decision": "(1) الاشتقاقُ يبقى في البوابة: activeSurfaceFor وcapabilitiesFor نُقِلَتا بلا تغييرٍ إلى viewer-capabilities.ts مع CAPABILITY_CONTRACT = 1، والسائقُ لا يُمنَحُ driver إلّا بـverification_status = 'verified' من استعلامِ القراءة. (2) GET /v1/me يُضيفُ capability_contract وحدَه — لا حذفَ ولا تغييرَ معنى. (3) readAppContext في الواجهةِ هو القارئُ الوحيدُ لحقولِ السطحِ والقدرات: الغيابُ أو النسخةُ الأخرى أو القيمةُ المجهولةُ أو السطحُ غيرُ المتّسقِ مع الدور ⇒ unavailable. (4) routeForViewer يتبعُ view.context.surface وحدَه بعدَ التسجيل، والقدراتُ في الواجهةِ للعرضِ لا للتفويض. (5) لا اسمَ بوتٍ ولا مدخلَ عميلٍ في الاشتقاق.",
+  "tests": [
+    "apps/miniapp/src/identity/wr-71-capability-bridge.test.ts",
+    "tests/unit/wr-71-capability-surface.test.ts",
+    "tests/integration/wr-71-capability-bridge.test.ts",
+    "tests/unit/check-viewer-role-authority.test.ts",
+    "tests/unit/resolve-viewer.test.ts",
+    "tests/unit/me-route.test.ts",
+    "apps/miniapp/src/identity/viewer.test.ts",
+    "apps/miniapp/src/routing/role-route.test.ts",
+    "bun run ci"
+  ],
+  "constraints": [
+    "لا قدرةَ merchant ولا service_provider",
+    "لا نقلَ لمصدرِ الحقيقةِ إلى wasla-core ولا تكاملَ حيًّا جديدًا",
+    "لا مساسَ بـQR والعلاقاتِ والحجبِ والدوائرِ وMove",
+    "الخيارُ A وعزلُ CSS وسقوفُ ride-soak كما هي",
+    "لا هجرة"
+  ],
+  "not_done": [
+    "لا نشر: الواجهةُ الجديدةُ تشترطُ بوابةً ترسلُ capability_contract — تُنشرانِ معًا أو البوابةُ أوّلًا",
+    "لا اختبارَ في Telegram WebView حقيقيّ بحسابَي راكبٍ وسائق: الفحصُ البصريُّ متصفّحٌ آليٌّ بخادمٍ محاكى"
+  ]
+}

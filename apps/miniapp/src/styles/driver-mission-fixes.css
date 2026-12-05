@@ -1,0 +1,118 @@
+/*
+ * `WR-61` (FX-01 · Wasla Trust 1A · المجموعة 1) — إصلاحاتُ شاشةِ مَهمّةِ السائق.
+ *
+ * ورقةٌ منفصلةٌ عن `global.css` القديمِ عن قصدٍ: لا يُزادُ فيه إلّا إصلاحُ قاعدةِ `ScreenFrame`
+ * البنيويّةِ القائمة. والأصنافُ هنا امتدادٌ لكتلةِ `djb` القائمةِ (لا بادئةَ جديدة، ولا `wn-*`
+ * ولا `--wn-*`: تلكَ لأسطحِ الشبكةِ داخلَ `[data-wasla-network]` وحدَها).
+ * CSS مسطّحٌ: لا @layer، لا تداخلٌ، لا !important. خصائصُ منطقيّةٌ لـRTL.
+ */
+
+/* توستُ النجاحِ في أعلى الشاشة — **داخلَ** غرفةِ المحادثةِ الملتصقةِ (`.djb__chat-dock`) وتحتَ شريطِها:
+   يلتصقُ معها في الأعلى أثناءَ النزولِ فيُرى، ويدفعُ ما تحتَه ولا يُغطّي المحادثةَ ولا شريطَ الاستغاثة
+   (مراجعةُ المالكِ لـ`WR-61`). والمنطقةُ الآمنةُ العلويّةُ يحملُها الالتصاقُ نفسُه (`--safe-top`). */
+.djb__toast {
+  max-inline-size: 34rem;
+  margin-block-start: 0.5rem;
+  margin-inline: auto;
+  box-shadow: var(--w-shadow);
+  border-radius: var(--r-md);
+  animation: djb-toast-in 160ms var(--w-ease) both;
+}
+
+@keyframes djb-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .djb__toast {
+    animation: none;
+  }
+}
+
+/* شريطُ الاستغاثةِ المستقلُّ في رأسِ المَهمّة — داكنٌ ثابتُ اللونِ في الوضعَين (FX-01: #0E241E).
+   والقيمُ الصريحةُ (#0e241e · #fff · #ffb4ab) باقيةٌ عن قصدٍ: لا رمزَ قائمٌ يساويها **في الوضعَين**
+   (`--ui-*-on` يتبدّلُ بينَ الفاتحِ والداكن)، والإحلالُ يُغيِّرُ المظهر (مراجعةُ المالكِ لـ`WR-61`). */
+.djb__sos--top {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0;
+  padding: 0.75rem;
+  border-top: 0;
+  border-radius: var(--r-lg);
+  background: #0e241e;
+  color: #fff;
+}
+
+.djb__sos--top .djb__sos-sent,
+.djb__sos--top .djb__sos-question {
+  margin: 0;
+  color: #fff;
+}
+
+.djb__sos--top .djb__sos-refusal,
+.djb__sos--top .djb__sos-failed {
+  margin: 0;
+  color: #ffb4ab;
+}
+
+.djb__sos-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.djb__sos-question {
+  font-size: var(--ui-size-label);
+  line-height: 1.5;
+}
+
+.djb__sos-cancel {
+  min-block-size: 44px;
+  padding: 0.5rem 1rem;
+  border: 1px solid rgb(255 255 255 / 0.5);
+  border-radius: var(--r-md);
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* لوحُ الاستثناءاتِ: بابٌ مطويٌّ يُفتَحُ عمداً، منفصلٌ عن شريطِ أفعالِ الطَور. */
+.djb__exceptions {
+  margin-top: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--ui-bad) 35%, var(--w-line));
+  border-radius: var(--r-lg);
+  background: var(--w-surface);
+}
+
+.djb__exceptions-toggle {
+  display: flex;
+  align-items: center;
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-radius: var(--r-lg);
+  background: transparent;
+  color: var(--tg-text-color);
+  font: inherit;
+  font-weight: 700;
+  text-align: start;
+  cursor: pointer;
+}
+
+.djb__exceptions-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0 1rem 1rem;
+}

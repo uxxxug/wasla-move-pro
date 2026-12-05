@@ -1,0 +1,17 @@
+{
+  "id": "wr-70-deps-engine-io-6-6-12-20261201",
+  "goal": "إغلاقُ نشرةٍ أمنيّةٍ جديدةٍ بشدّةِ «high» على engine.io 6.6.10 (GHSA-v775-f652-7rv6 — DoS بخطأِ ترقيةٍ غيرِ مُلتقَط، نُشِرَت 2026-12-01) أسقطَ بها حارسُ SEC-15 (`check-dependency-advisories`) وظيفةَ `verify` على main بعدَ دمجِ #805؛ الإصلاحُ في 6.6.12.",
+  "canonical_source": ["scripts/check-dependency-advisories.ts"],
+  "implementation": ["bun.lock", "package-lock.json"],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": ["docs/roadmap/execution/STATUS.md", "docs/trust-network/HANDOFF_STATE.md"],
+  "decision": "engine.io 6.6.10 ← 6.6.12 تبعيّةً انتقاليّةً لـsocket.io ^4.8.4 (المدى ~6.6.0 يقبلُها)، في bun.lock وpackage-lock.json وحدَهما؛ تبعيّاتُ 6.6.12 هي تبعيّاتُ 6.6.10 حرفًا. لا تغييرَ في package.json ولا في الشيفرة، ولا إقرارَ في سجلِّ النشرات.",
+  "tests": [
+    "bun run scripts/check-dependency-advisories.ts — خرقٌ واحدٌ على main (exit 1) ثمَّ 0 نشرةً على هذا الفرع (exit 0)",
+    "bun install --frozen-lockfile",
+    "bun run test · bun run ci — على هذا الفرع"
+  ],
+  "constraints": ["لا ترقيةَ رئيسيّة", "لا تغييرَ في الكودِ التنفيذيّ", "لا إقرارَ يُخفي النشرة"],
+  "limitations": "لم يُنشَر: النشرُ بموافقةِ المالكِ الصريحة."
+}

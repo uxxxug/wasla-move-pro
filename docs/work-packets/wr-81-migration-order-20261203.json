@@ -1,0 +1,26 @@
+{
+  "id": "wr-81-migration-order-20261203",
+  "goal": "منعُ هجرةٍ جديدةٍ يتخطّاها الإنتاجُ لأنّ طابعَها لا يتجاوزُ آخرَ مُطبَّق، وإثباتُ أصلِ الطابع 20261212120000.",
+  "canonical_source": [
+    "docs/evidence/architecture/WR-81-migration-order-20261203.md",
+    "docs/adr/0068-safe-migration-tooling.md"
+  ],
+  "implementation": [
+    "scripts/check-migration-order.ts",
+    ".github/workflows/ci.yml",
+    "package.json",
+    "tests/unit/check-migration-order.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/roadmap/execution/STATUS.md",
+    "docs/evidence/architecture/WR-81-migration-order-20261203.md"
+  ],
+  "decision": "حاجزٌ بالمدى لا سجلٌّ في القاعدة (سجلُّ الهجراتِ يحتاجُ قرارَ مالكٍ في القاعدة 0.4). لا تُعادُ تسميةُ أيِّ هجرةٍ قائمة: الأسماءُ المطبَّقةُ في الإنتاج ثابتة.",
+  "tests": ["tests/unit/check-migration-order.test.ts"],
+  "not_done": [
+    "فحصُ وجودِ كائناتِ الإضافاتِ التاريخيّةِ الـ14 على الإنتاج — عندَ أوّلِ وصولٍ جديد",
+    "طلبا دمجٍ متوازيان يُكشَفان في جريةِ push على main لا قبلَ الدمج (حدٌّ معلن)"
+  ]
+}

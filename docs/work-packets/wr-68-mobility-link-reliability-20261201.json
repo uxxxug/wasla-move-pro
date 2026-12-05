@@ -1,0 +1,36 @@
+{
+  "id": "wr-68-mobility-link-reliability-20261201",
+  "goal": "إغلاقُ موضعِ المتابعةِ في ربطِ طلبِ بديلِ Wasla Move باليوم: الربطُ كانَ «أطلِقْ وانسَ» بلا إعادةٍ ولا التقاطٍ للفشل، والخادمُ يرفضُ إعادةَ الطلبِ نفسِه فلا تكونُ الإعادةُ آمنة. الإصلاحُ: خادمٌ متساوي القوّة، وعميلٌ بإعادةٍ محدودة، مع إبقاءِ قرارِ ADR 0329 (فشلُ الربطِ لا يمسُّ الطلب).",
+  "canonical_source": [
+    "docs/adr/0330-mobility-link-idempotent.md",
+    "supabase/migrations/20261205120000_wr_68_mobility_link_idempotent.sql",
+    "apps/miniapp/src/surfaces/shared/network/mobility-api.ts"
+  ],
+  "implementation": [
+    "supabase/migrations/20261205120000_wr_68_mobility_link_idempotent.sql",
+    "apps/miniapp/src/surfaces/shared/network/mobility-api.ts",
+    "apps/miniapp/src/surfaces/rider/RiderRoot.tsx",
+    "scripts/lib/rollback-registry.ts",
+    "apps/miniapp/src/surfaces/shared/network/wr-68-move-link.test.ts",
+    "tests/integration/wr-66-mobility-routines.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/roadmap/execution/STATUS.md",
+    "docs/adr/0330-mobility-link-idempotent.md",
+    "docs/trust-network/HANDOFF_STATE.md"
+  ],
+  "decision": "(1) mobility_command يُعادُ تعريفُه حرفًا عن 20261203120000 ولا يتغيّرُ إلّا فرعُ day.link_move_order: يومٌ مربوطٌ بالطلبِ نفسِه ⇒ ok بلا كتابة، وطلبٌ آخرُ INVALID_TRANSITION، والقفلُ for update يُثبِّتُ طلبًا واحدًا عندَ التزامن. (2) linkMoveOrderReliably: محاولةٌ وثلاثُ إعاداتٍ (1s/3s/9s) للعطلِ العابرِ وحدَه، وتوقّفٌ عندَ الرفضِ النهائيّ، والمركِّبُ يلتقطُ رفضَ الوعد. (3) لا تخزينَ في المتصفّح (F1-04)، ولا ربطَ ضمنيَّ في الخادم.",
+  "tests": [
+    "tests/integration/wr-66-mobility-routines.test.ts",
+    "apps/miniapp/src/surfaces/shared/network/wr-68-move-link.test.ts",
+    "apps/miniapp/src/surfaces/shared/network/wr-67-routine-create.test.tsx",
+    "bun run ci"
+  ],
+  "not_done": [
+    "لا نشرَ ولا هجرةَ إنتاجيّة: الهجرةُ مضافةٌ إلى قائمةِ النشرِ في HANDOFF_STATE.md",
+    "إغلاقُ Mini App بينَ إنشاءِ الطلبِ ونجاحِ الربطِ يُسقِطُ الربطَ (حدٌّ معلَنٌ في ADR 0330، والحالةُ قابلةٌ للاسترداد)",
+    "لا اختبارَ في Telegram WebView حقيقيّ ولا على شبكةٍ ضعيفةٍ حقيقيّة"
+  ]
+}

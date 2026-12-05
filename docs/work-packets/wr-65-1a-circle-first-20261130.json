@@ -1,0 +1,61 @@
+{
+  "id": "wr-65-1a-circle-first-20261130",
+  "goal": "الدفعة 4 (WR-65 · PR 4 من المرحلة 1A · الشاشة 06) بتفويضِ المالكِ 2026-11-30: «اطلب من دائرتي أولًا» خيارًا اختياريًّا في QuoteScreen بعددٍ حيٍّ صادقٍ من الخادم، وجولةِ أولويّةٍ 0 بمهلةٍ ثابتةٍ 20 ثانيةً لا تُخصَمُ من حدِّ الجولات، وانتقالٍ سلسٍ إلى السوقِ العامّ، وصفرِ قراءاتٍ إضافيّةٍ على المسارِ العاديّ.",
+  "canonical_source": [
+    "docs/adr/0327-circle-first-priority-round.md",
+    "supabase/migrations/20261202120000_wr_65_circle_first_priority.sql",
+    "packages/application/network/circle-first.ts",
+    "apps/gateway/src/index.ts"
+  ],
+  "implementation": [
+    "supabase/migrations/20261202120000_wr_65_circle_first_priority.sql",
+    "packages/application/network/circle-first.ts",
+    "packages/infrastructure/network/circle-first-adapters.ts",
+    "packages/application/transport/ride-request-ports.ts",
+    "packages/application/transport/request-ride.ts",
+    "packages/infrastructure/dispatch/dispatch-adapters.ts",
+    "packages/infrastructure/db/schema-contract.ts",
+    "packages/shared/i18n/miniapp/ar.json",
+    "packages/shared/i18n/miniapp/en.json",
+    "packages/shared/i18n/miniapp/ur.json",
+    "apps/gateway/src/routes/trust-network.ts",
+    "apps/gateway/src/index.ts",
+    "apps/gateway/src/rate-limit/policy.ts",
+    "apps/miniapp/src/surfaces/rider/quote/circle-first-api.ts",
+    "apps/miniapp/src/surfaces/rider/quote/CircleFirstOption.tsx",
+    "apps/miniapp/src/surfaces/rider/quote/QuoteScreen.tsx",
+    "apps/miniapp/src/surfaces/rider/search/SearchScreen.tsx",
+    "apps/miniapp/src/surfaces/rider/search/request-by-service.ts",
+    "apps/miniapp/src/surfaces/rider/search/ride-api.ts",
+    "scripts/lib/rollback-registry.ts",
+    "scripts/lib/skip-registry.ts",
+    "scripts/lib/ui-surface-inventory.ts",
+    "apps/miniapp/src/surfaces/rider/quote/wr-65-circle-first.test.tsx",
+    "tests/integration/wr-65-circle-first.test.ts",
+    "tests/unit/wr-65-circle-first.test.ts",
+    "tests/unit/rate-limit-enforced.test.ts",
+    "tests/unit/skip-audit.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/roadmap/execution/STATUS.md",
+    "docs/adr/0327-circle-first-priority-round.md",
+    "docs/trust-network/HANDOFF_STATE.md"
+  ],
+  "decision": "(1) circle_first_drivers مصدرٌ واحدٌ للعدِّ الحيّ ولفتحِ الجولة، والحظرُ في أيِّ اتّجاهٍ يُسقِطُ بصمت (No Block Oracle). (2) open_circle_priority_round ذرّيّةٌ على صفِّ الطلب: عروضٌ round=0 تنتهي بعدَ 20 ثانيةً ثابتةً في القاعدة، وbroadcast_round لا يتغيّر فلا تُخصَمُ الجولةُ 0. (3) open_offer_round وfindSearching يمتنعانِ عن الجولة 1 ما دامَ circle_priority_until في المستقبل، والبوّابةُ تجدولُ الإسنادَ بعدَ النافذةِ والعاملُ الدوريُّ احتياط. (4) لا سائقَ أو عطلٌ ⇒ السوقُ العامُّ فورًا. (5) GET /v1/network/circle-first بحدٍّ واحدٍ 120/ساعة للجلسة (ROUTE_POLICY_COUNT 205 · LIMITED_ROUTE_COUNT 26). (6) المسارُ العاديُّ لا ينادي دالّةً جديدةً ولا يقرأ circles/circle_members؛ العمودُ في صفِّ الطلبِ نفسِه. (7) النقلُ وحدَه في 1A، وسقوفُ ride-soak بلا تعديل.",
+  "tests": [
+    "tests/integration/wr-65-circle-first.test.ts",
+    "tests/unit/wr-65-circle-first.test.ts",
+    "apps/miniapp/src/surfaces/rider/quote/wr-65-circle-first.test.tsx",
+    "tests/unit/skip-audit.test.ts",
+    "tests/e2e/ride-soak.test.ts",
+    "bun run ci"
+  ],
+  "not_done": [
+    "لا نشرَ ولا هجرةَ إنتاجيّة: الهجرةُ مضافةٌ إلى قائمةِ النشرِ في HANDOFF_STATE.md",
+    "لا اختبارَ في Telegram WebView حقيقيّ ولا طرفينِ على أجهزةٍ حقيقيّة",
+    "التوصيلُ خارجَ 1A: الخيارُ للنقلِ وحدَه",
+    "MobilityRoutineModule للدفعة 5"
+  ]
+}

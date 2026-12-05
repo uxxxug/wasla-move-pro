@@ -1,0 +1,68 @@
+# الغرض: مقطعُ خدماتِ البوابةِ في /opt/wasla/compose.yml لنسختَين خلفَ HAProxy (ADR 0292).
+# يحلُّ محلَّ الخدمةِ `gateway` الواحدة. الأسرارُ في ملفّاتِ البيئةِ على الخادمِ لا هنا:
+#   /etc/wasla/gateway.env (القائمُ) و/etc/wasla/signal.env (INTERNAL_SIGNAL_SECRET، 600)
+#   و/etc/wasla/public.env (MINIAPP_URL، يكتبُه wasla-tunnel-sync — ADR 0293) وهو آخرُ الملفّات
+#   فيغلبُ القيمةَ النائبةَ في gateway.env. و/etc/wasla/storage-client.env (600، ADR 0294):
+#   OBJECT_STORAGE_URL=http://lb:8090 وOBJECT_STORAGE_SECRET_KEY (مفتاحُ خدمةِ المخزنِ الذاتيّ).
+# `TAG` صورةُ البوابةِ المبنيّةُ من /opt/wasla/src.
+#
+# - العاملُ في gateway-1 وحدَها (RUN_WORKER_IN_GATEWAY)، والمصرِّفُ في الاثنتين (SKIP LOCKED).
+# - lb وحدَه منشورٌ: 127.0.0.1:8080 للمشغِّل (المنفذُ نفسُه الذي كانت تنشرُه البوابةُ الواحدة)،
+#   و0.0.0.0:8443 لـcloudflared (بابُ الإنترنت، ADR 0293/0295): يصلُه بعنوانِ الشبكةِ المحلّيّة،
+#   وHAProxy يرفضُ كلَّ مصدرٍ غيرِ المضيفِ نفسِه (`from_host`). و8080 يبقى على 127.0.0.1.
+# - miniapp: حزمةُ Mini App الساكنةُ المبنيّةُ من الالتزامِ نفسِه في /opt/wasla/miniapp/current.
+  gateway-1: &gateway
+    build: {context: /opt/wasla/src, dockerfile: docker/Dockerfile.gateway}
+    image: wasla/gateway:${TAG}
+    restart: unless-stopped
+    env_file: [/etc/wasla/gateway.env, /etc/wasla/signal.env, /etc/wasla/storage-client.env, /etc/wasla/public.env]
+    environment:
+      PROCESS_TOPOLOGY: multi-process
+      RUN_WORKER_IN_GATEWAY: "true"
+      SERVICE_INSTANCE_ID: casaos-gw-1
+      GATEWAY_INTERNAL_URL: http://gateway-1:8080,http://gateway-2:8080
+    depends_on:
+      db: {condition: service_healthy}
+      redis-rest: {condition: service_started}
+    networks: [internal, egress]
+    mem_limit: 1536m
+    cpus: 1.5
+    stop_grace_period: 30s
+    healthcheck: {test: ["CMD-SHELL", "bun -e \"fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""], interval: 30s, timeout: 10s, retries: 3, start_period: 60s}
+  gateway-2:
+    <<: *gateway
+    environment:
+      PROCESS_TOPOLOGY: multi-process
+      RUN_WORKER_IN_GATEWAY: "false"
+      SERVICE_INSTANCE_ID: casaos-gw-2
+      GATEWAY_INTERNAL_URL: http://gateway-1:8080,http://gateway-2:8080
+  lb:
+    image: haproxy:3.2-alpine
+    restart: unless-stopped
+    volumes: ["/opt/wasla/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"]
+    ports: ["127.0.0.1:8080:8080", "0.0.0.0:8443:8443", "0.0.0.0:8444:8444"]
+    depends_on: [gateway-1, gateway-2, miniapp]
+    # `internal` شبكةٌ داخليّةٌ لا يُنشَرُ منها منفذ؛ `egress` لنشرِ 127.0.0.1:8080 وحدَه.
+    networks: [internal, egress]
+    mem_limit: 128m
+    cpus: 0.5
+  miniapp:
+    image: nginx:1.29-alpine
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/var/cache/nginx, /var/run, /tmp]
+    volumes:
+      - "/opt/wasla/miniapp/current:/usr/share/nginx/html:ro"
+      - "/opt/wasla/miniapp-nginx.conf:/etc/nginx/conf.d/default.conf:ro"
+      - "/opt/wasla/start-media:/usr/share/nginx/start-media:ro"
+    networks: [internal]
+    mem_limit: 64m
+    cpus: 0.25
+    healthcheck: {test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/index.html"], interval: 30s, timeout: 5s, retries: 3}
+# ويُضافُ إلى قسمِ `networks:` الأعلى في compose.yml تثبيتُ النطاقَينِ — لتُطابِقَ «الشبكاتُ
+# الموثوقةُ» في haproxy.cfg شبكاتِ wasla وحدها (لا كلَّ جسورِ Docker على المضيف، ADR 0295):
+#   internal:
+#     ipam: {config: [{subnet: 172.21.0.0/16}]}
+#   egress:
+#     ipam: {config: [{subnet: 172.22.0.0/16}]}
+# (النطاقانِ هما الفعليّانِ على الخادمِ اليوم؛ التثبيتُ يجعلُ التطابقَ حتميًّا لا مصادفةَ تخصيص.)

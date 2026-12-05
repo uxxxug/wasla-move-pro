@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F5F8F6">
+<title>حسابي — AccountScreen | Wasla — مرجع بصري PR2</title>
+<link rel="stylesheet" href="network-reference.css">
+</head>
+<body style="margin:0;background:#F5F8F6">
+<section data-wasla-network>
+<div class="wn-page">
+<header class="wn-top">
+  <div class="wn-brand"><span class="wn-mark">و</span><span>وَصْلَة <span class="wn-eyebrow">/ WASLA</span></span></div>
+  <span class="wn-demo">نموذج بصري — بيانات تجريبية</span>
+</header>
+
+<div class="wn-stack">
+ <div><div class="wn-eyebrow">إعدادات الحساب</div><h1>حسابي</h1><p class="wn-muted">تحديثات تنقل بسيطة؛ الوجهة الأساسية للمفضّلين والعملاء تبقى «شبكتي».</p></div>
+ <div class="wn-row" role="group" aria-label="معاينة الدور">
+  <button class="wn-btn wn-btn-primary" id="rider-btn" type="button" onclick="setRole('rider')">معاينة الراكب</button>
+  <button class="wn-btn" id="driver-btn" type="button" onclick="setRole('driver')">معاينة السائق</button>
+ </div>
+ <div id="rider-view" class="wn-stack">
+  <div class="wn-card wn-stack" style="border-color:#B8DFD2">
+   <div class="wn-row"><div class="wn-avatar"><svg class="wn-icon" aria-hidden="true"><use href="../Assets/icons-sprite.svg#ic-lifebuoy"></use></svg></div><div><h2>الدعم والمفقودات</h2><p class="wn-muted">مدخل الدعم الأساسي في أعلى حساب الراكب.</p></div></div>
+   <button class="wn-btn wn-btn-primary" type="button" onclick="demo('يفتح SupportScreen فوق AccountScreen في التطبيق الفعلي.')">فتح الدعم والمفقودات</button>
+  </div>
+  <div class="wn-card wn-between">
+   <div><h2>المفضّلون</h2><p class="wn-muted">اختصار إلى قائمتك في «شبكتي»</p></div>
+   <a class="wn-btn wn-btn-soft" href="02-network-root-rider.html">الانتقال</a>
+  </div>
+  <div class="wn-note">هذا الصف لا يعيد إنشاء FavoritesScreen ولا يكرر البيانات؛ إنه توجيه فقط إلى موضعها الأساسي.</div>
+ </div>
+ <div id="driver-view" class="wn-stack" hidden>
+  <div class="wn-card wn-stack">
+   <div class="wn-between"><h2>حصيلتي</h2><span class="wn-chip wn-chip-success">تبقى في حسابي</span></div>
+   <p class="wn-muted">الأرباح والمستحقات الحالية للسائق لا تنتقل إلى «شبكتي».</p>
+   <button class="wn-btn" type="button" onclick="demo('تبقى وجهة الأرباح والمستحقات الحالية في حسابي.')">عرض الحصيلة</button>
+  </div>
+  <div class="wn-card wn-between">
+   <div><h2>عملائي</h2><p class="wn-muted">اختصار إلى القائمة الأساسية في «شبكتي»</p></div>
+   <a class="wn-btn wn-btn-soft" href="03-network-root-driver.html">الانتقال</a>
+  </div>
+  <div class="wn-note">هذا الصف لا يكرر ClientsScreen أو بيانات العملاء؛ إنه توجيه فقط إلى موضعها الأساسي.</div>
+ </div>
+ <div id="demo-toast" class="wn-note" hidden role="status" aria-live="polite"></div>
+ <div class="wn-note wn-warning"><strong>حدود التغيير:</strong> لا يُنشأ تبويب خامس، ولا تتكرر شاشات الشبكة في الحساب، ولا يُضاف زر مساعدة في كل رأس.</div>
+</div>
+<nav class="wn-bottom" aria-label="التنقل الرئيسي">
+ <a class="wn-tab" href="#"><svg class="wn-icon" aria-hidden="true"><use href="../Assets/icons-sprite.svg#ic-home"></use></svg><strong>الرئيسية</strong></a>
+ <a class="wn-tab" href="#"><svg class="wn-icon" aria-hidden="true"><use href="../Assets/icons-sprite.svg#ic-trips"></use></svg><strong>رحلاتي</strong></a>
+ <a class="wn-tab" href="02-network-root-rider.html"><svg class="wn-icon" aria-hidden="true"><use href="../Assets/icons-sprite.svg#ic-network"></use></svg><strong>شبكتي</strong></a>
+ <a class="wn-tab wn-tab-active" href="#"><svg class="wn-icon" aria-hidden="true"><use href="../Assets/icons-sprite.svg#ic-user"></use></svg><strong>حسابي</strong></a>
+</nav>
+<script>
+function setRole(role){
+ const rider=role==='rider';
+ document.getElementById('rider-view').hidden=!rider;
+ document.getElementById('driver-view').hidden=rider;
+ document.getElementById('rider-btn').classList.toggle('wn-btn-primary',rider);
+ document.getElementById('driver-btn').classList.toggle('wn-btn-primary',!rider);
+}
+function demo(m){const e=document.getElementById('demo-toast');e.hidden=false;e.textContent=m;}
+</script>
+
+<div class="wn-footer">هذا نموذج تصميم محلي وليس تطبيقًا متصلًا بالخادم. الأسماء والرموز والأرقام أمثلة توضيحية فقط. لا تستخدم هذه البيانات في الإنتاج.</div>
+</div></section>
+</body></html>

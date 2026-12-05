@@ -1,0 +1,106 @@
+# الغرض: اختبارٌ فعليٌّ لحقيبةِ اللابتوبِ (النسخةُ خارجَ الموقع، ADR 0298 · 0299 · 0300) على Windows في Git Bash،
+#   واختبارُ فصلِ المراحلِ الثلاثِ على Linux (offsite-stages-test.sh: السكربتاتُ الحقيقيّة، وDrive وOAuth مُحاكَيان).
+#   تُبنى الحقيبةُ على Linux (كما تُسلَّمُ للمالك) وتُفَكُّ بـExpand-Archive في مجلّدِ مستخدمٍ فيه مسافة،
+#   وage وrclone برامجُ Windows أصليّةٌ بالإصدارَين المعتمدَين (تجزئاتُها مثبَّتة). الخادمُ وGoogle مُحاكَيان.
+# ينتمي إلى: deploy/casaos/tests/offsite-kit-windows-test.sh · deploy/casaos/tests/offsite-stages-test.sh · deploy/casaos/tests/backup-media-exclusion-test.sh
+name: offsite-kit-windows
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - deploy/casaos/laptop/**
+      - deploy/casaos/OFFSITE-BACKUP.md
+      - deploy/casaos/tests/offsite-kit-*.sh
+      - deploy/casaos/tests/offsite-stages-test.sh
+      - deploy/casaos/offsite-*.sh
+      - deploy/casaos/offsite-tool.py
+      - deploy/casaos/backup.sh
+      - deploy/casaos/tests/backup-media-exclusion-test.sh
+      - deploy/casaos/storage-restore-drill.sh
+      - deploy/casaos/tests/mock-oauth.py
+      - .github/workflows/offsite-kit-windows.yml
+permissions:
+  contents: read
+jobs:
+  stages-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: age 1.3.2 + rclone 1.75.2 (pinned sha256)
+        run: |
+          curl -fsSL -o age.tgz https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-linux-amd64.tar.gz
+          curl -fsSL -o rclone.zip https://downloads.rclone.org/v1.75.2/rclone-v1.75.2-linux-amd64.zip
+          echo "cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10  age.tgz" | sha256sum -c
+          echo "349ac8fba6ff65d6247043f1750cdcb518ec5d500ef91463a10d37c0ccdf3702  rclone.zip" | sha256sum -c
+          tar -xzf age.tgz && python3 -c "import zipfile; zipfile.ZipFile('rclone.zip').extractall('.')"
+          chmod 755 rclone-v1.75.2-linux-amd64/rclone
+          echo "$PWD/age" >> "$GITHUB_PATH"; echo "$PWD/rclone-v1.75.2-linux-amd64" >> "$GITHUB_PATH"
+      - name: chat media backup exclusion test (WR-40 · ADR 0307)
+        run: bash deploy/casaos/tests/backup-media-exclusion-test.sh out-media-exclusion
+      - name: stage separation test (ADR 0300)
+        run: bash deploy/casaos/tests/offsite-stages-test.sh out-stages
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: offsite-stages-test
+          path: out-stages/
+          retention-days: 30
+  build-kit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: age 1.3.2
+        run: |
+          curl -fsSL -o age.tgz https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-linux-amd64.tar.gz
+          tar -xzf age.tgz && echo "$PWD/age" >> "$GITHUB_PATH"
+      - name: kit + fixtures
+        run: |
+          mkdir -p out
+          bash deploy/casaos/laptop/build-kit.sh out/wasla-offsite-laptop-kit.zip
+          sha256sum out/wasla-offsite-laptop-kit.zip | tee out/kit.sha256
+          bash deploy/casaos/tests/offsite-kit-fixtures.sh out/fx
+          cp deploy/casaos/tests/offsite-kit-windows-test.sh deploy/casaos/tests/mock-oauth.py out/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kit-windows-input
+          path: out/
+          retention-days: 3
+  windows-git-bash:
+    needs: build-kit
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: kit-windows-input
+          path: in
+      - name: Expand-Archive into a user folder with a space
+        shell: pwsh
+        run: |
+          $d = Join-Path $env:RUNNER_TEMP "Ahmed Ali\Downloads"
+          New-Item -ItemType Directory -Force $d | Out-Null
+          Expand-Archive -Path in\wasla-offsite-laptop-kit.zip -DestinationPath $d
+          Get-ChildItem (Join-Path $d "wasla-offsite-kit") | Format-Table Name, Length
+      - name: age 1.3.2 + rclone 1.75.2 (native Windows, pinned sha256)
+        shell: pwsh
+        run: |
+          $t = Join-Path $env:RUNNER_TEMP "tools"; New-Item -ItemType Directory -Force $t | Out-Null
+          Invoke-WebRequest https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-windows-amd64.zip -OutFile age.zip
+          Invoke-WebRequest https://downloads.rclone.org/v1.75.2/rclone-v1.75.2-windows-amd64.zip -OutFile rclone.zip
+          if ((Get-FileHash age.zip).Hash -ne "F48D8F8F9EBE903AB5027ED067652F2CC1DB94BC206976430133B905DCD8E8C7") { throw "age sha256" }
+          if ((Get-FileHash rclone.zip).Hash -ne "8A9DB2BAD1DC79A65B3348FD857069598E2AAB7CF4D118B77B1DF23055AFF818") { throw "rclone sha256" }
+          Expand-Archive age.zip -DestinationPath $t; Expand-Archive rclone.zip -DestinationPath $t
+          Add-Content $env:GITHUB_PATH (Join-Path $t "age")
+          Add-Content $env:GITHUB_PATH (Join-Path $t "rclone-v1.75.2-windows-amd64")
+      - name: kit test (Git Bash)
+        shell: bash
+        run: |
+          cat in/kit.sha256
+          export HOME="$(cygpath -u "$RUNNER_TEMP")/Ahmed Ali"
+          bash in/offsite-kit-windows-test.sh "$HOME/Downloads/wasla-offsite-kit" "$PWD/in/fx" "$(cygpath -w "$PWD/in/mock-oauth.py")" 2>&1 | tee windows-kit-test.txt
+          exit "${PIPESTATUS[0]}"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-kit-test
+          path: windows-kit-test.txt
+          retention-days: 30

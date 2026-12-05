@@ -1,0 +1,34 @@
+{
+  "id": "release-20261008-verify-deploy",
+  "goal": "إغلاقُ الحلقةِ التنفيذيةِ لإصدارِ 2026-10-08: حذفُ الفرعِ البعيدِ المخالفِ `v0/logistics-system-architecture-5cddfb85`، والتحقّقُ من أنّ هجراتِ `main` مطبَّقةٌ على قاعدةِ الإنتاجِ فعلاً، ونشرُ `waslah-gateway` إلى رأسِ `main` (`897dfd58`) بعدَ أن كانت متأخرةً برأسَين، والتحقّقُ الحيّ من `/ready` و`/health` و`/v1` (من أصلِ البوّابةِ وأصلِ التطبيقِ معًا) ودخانُ متصفّحٍ حقيقيٍّ على الإنتاجِ، وإنجازُ جزءِ الوكيلِ من PRD-106 (rebase ‏#405–#407 + CI)، وتصحيحُ صياغةِ الدليلِ (مسارٌ غيرُ موجودٍ استُشهِدَ به، وتوسيعُ قاعدةِ الهجراتِ إلى ما قِيسَ فعلًا) — بلا ادعاءِ Production Ready ما دامت بنودُ PRD-004…PRD-007 وPRD-008 وPRD-101…PRD-106 مانعةً",
+  "canonical_source": [
+    "docs/adr/0246-production-lifecycle-stages.md",
+    "docs/governance/PRODUCTION_READINESS_GATE.md"
+  ],
+  "implementation": [],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/evidence/production/PRD-002-deploy-20261008-followup.md",
+    "docs/work-packets/release-20261008-verify-deploy.json"
+  ],
+  "no_other_affected_docs_reason": "لا تغييرَ في الشيفرةِ إطلاقًا: الفحصُ قراءةٌ والنشرُ فعلُ مشغِّلٍ والوثيقةُ دليلٌ. حُذفَ فرعٌ بعيدٌ فقط (قرارُ مالكٍ موثَّقٌ في وثيقةِ الحالةِ هذا) ولا ملفَّ شيفرةٍ تأثّر. جولةُ التوثيقِ الثانيةُ (هذا الالتزامُ في فرعِ العملِ) تصحيحُ صياغةِ دليلٍ + ملاحقُ تحقّقٍ جديدةٌ، بلا أيِّ بايتٍ تنفيذيٍّ.",
+  "decision": "بأمرِ المالكِ 2026-10-08: «أكمل جميع الأعمال والتحقق منها»، وقرارُ المالكِ الصريحُ في هذه الجلسة: «حافظ على ملكية البيانات…»، و«كل الهجرات الجديدة الضرورية فقط» (فتحقّقتُ: لا هجرةً جديدةً لازمة)، و«احذفه الآن» (فرعُ v0)، و«انشر الآن» (بوّابة)",
+  "tests": [
+    "قاعدةُ CI الخضراءِ على `main` محفوظةٌ: 897dfd58 خضراءُ (run 37816621445)، و475400fe (توثيقٌ فوقَها) خضراءُ بعدَ إعادةِ حارسِ الأداءِ (9/9 success) — lint ✓ · typecheck ✓ · build ✓ · bun test 7166 pass · 0 fail",
+    "قاعدةُ الإنتاجِ قراءةً فقط: آثارُ آخرِ الهجراتِ موجودةٌ ومطابقةٌ (eta_observations · read_emergency_contact [بايتًا بدليلِ PRD-003] · request_ride_with_places · place_input_is_valid · pickup_link/dropoff_link) وmigrate.ts --dry-run لا يجدُ ما يُطبَّق (دليلٌ حيٌّ في docs/evidence/production/PRD-002-deploy-20261008-followup.md)",
+    "النشرُ الحيّ: `waslah-gateway` live على `897dfd58` · `/ready` = 200 ready · `/health` = 200 · `/v1/me` = 401 من أصلَي البوّابةِ والتطبيقِ (إعادةُ كتابةِ /v1 تعملُ) · `waslah-miniapp` live على `897dfd58` من قبل",
+    "دخانُ متصفّحٍ حقيقيٍّ: HTTP 200 · lang=ar dir=rtl · #root مُرسوم · صفرُ استثناءاتِ JS (§4ب من الدليل)",
+    "check-production-readiness-gate --require-ready يُفشِلُ (exit 1) بـ13 بندًا مانعًا — كما يجب"
+  ],
+  "evidence": "docs/evidence/production/PRD-002-deploy-20261008-followup.md",
+  "contract_gaps": [],
+  "constraints": [
+    "لا ادّعاءَ Production Ready — البوابةُ حمراءُ (13 بندًا مانعًا)",
+    "لا اختبارَ حيًّا لعميلِ تيليجرامَ حقيقيٍّ (PRD-008 Blocked — يحتاج أجهزةَ مالك)",
+    "لا تغييرَ في CSP/CSRF/authorization ولا في عقودِ API ولا في عددِ رسائلِ تيليجرام",
+    "رأسُ Cache-Control لـ/ على miniapp الحيّ لا يطابقُ render.yaml — بندُ PRD-004 يبقى مفتوحًا (لا أداةَ في موصلِ Render لتعديلِ رؤوسِ موقعٍ ثابتٍ — قرارُ مالكٍ في اللوحةِ)",
+    "هامشُ أداءِ surface-rendered (1960 من 2000) دونَ هامشِ PRD-009 المُشترطِ (100 ms) وسببُ تفاوتِ القياسِ لم يُحسم — بندٌ مفتوحٌ",
+    "PRD-106: #406 يحتاجُ biome migrate + إعادةَ تنسيقِ 4 ملفاتٍ — لم يُنفَّذ (خارجَ دورِ الوكيلِ)؛ والمراجعةُ الأمنيّةُ والدمجُ للمالكِ"
+  ]
+}

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F5F8F6">
+<title>شبكتي للسائق — DriverNetworkScreen | Wasla — مرجع بصري PR2</title>
+<link rel="stylesheet" href="network-reference.css">
+</head>
+<body style="margin:0;background:#F5F8F6">
+<section data-wasla-network>
+<div class="wn-page">
+<header class="wn-top">
+  <div class="wn-brand"><span class="wn-mark">و</span><span>وَصْلَة <span class="wn-eyebrow">/ WASLA</span></span></div>
+  <span class="wn-demo">نموذج بصري — بيانات تجريبية</span>
+</header>
+
+<div class="wn-stack">
+ <div><div class="wn-eyebrow">مساحة السائق</div><h1>شبكتي</h1><p class="wn-muted">هويتك، عملاؤك، والإحالات في موضع واحد.</p></div>
+ <div class="wn-dark-card wn-stack">
+  <div class="wn-between"><span class="wn-chip" style="background:rgba(255,255,255,.14);color:white">بطاقة هويتي</span><span class="wn-muted">هوية موحدة</span></div>
+  <div class="wn-between"><div><div class="wn-muted">معرّف وصلة</div><div class="wn-code" style="font-size:20px;margin-top:5px">WSL-4D8Q-2M7N-C</div></div><a class="wn-btn" href="01-my-wasla-card.html">بطاقتي</a></div>
+ </div>
+ <div class="wn-card wn-stack">
+  <div><h2>العثور على حساب وصلة</h2><p class="wn-muted">ابحث بالمعرّف النصي أو امسح رمز QR.</p></div>
+  <label class="wn-eyebrow" for="driver-code">معرّف وصلة</label>
+  <div class="wn-field"><input id="driver-code" class="wn-code" value="WSL-7K4M-9P2X-J" aria-label="معرّف وصلة تجريبي"><button class="wn-btn wn-btn-primary" type="button" onclick="showResult()">بحث</button></div>
+  <button class="wn-btn" type="button" style="width:100%" onclick="scanDemo()">مسح QR</button>
+  <div id="driver-result" class="wn-note" hidden role="status" aria-live="polite"></div>
+ </div>
+ <div class="wn-card wn-stack">
+  <div class="wn-between"><div><h2>اربح معنا</h2><p class="wn-muted">برنامج الإحالات الحالي</p></div><span class="wn-chip wn-chip-info">داخل شبكتي</span></div>
+  <p class="wn-muted">تُعرض هنا شاشة ReferralsScreen القائمة دون إعادة إنشاء منطق الإحالات أو تعديل قواعد الاستحقاق.</p>
+  <button class="wn-btn wn-btn-primary" type="button" onclick="demo('انتقال توضيحي إلى قسم الإحالات الحالي.')">فتح برنامج الإحالات</button>
+  <div class="wn-note wn-warning">لا تُعد إنشاء رابط ‎?startapp=‎، ولا تنقل الأرباح والمستحقات من «حسابي».</div>
+ </div>
+ <div class="wn-card wn-stack">
+  <div class="wn-between"><h2>عملائي</h2><span class="wn-chip wn-chip-neutral">القائمة الحالية</span></div>
+  <div class="wn-list">
+   <div class="wn-list-item"><div class="wn-list-main"><div class="wn-avatar">م</div><div><div class="wn-list-title">محمد — مثال واجهة</div><div class="wn-muted">عميل · بيانات توضيحية فقط</div></div></div><span class="wn-chip wn-chip-info">محادثة قائمة</span></div>
+  </div>
+  <p class="wn-muted">في التنفيذ، تُعرض ClientsScreen الحالية كما هي مع الحفاظ على المحادثة المباشرة ودون ترحيل بيانات.</p>
+ </div>
+ <div class="wn-note wn-warning"><strong>حدود PR2:</strong> لا دوائر ولا دعوات عضوية ولا إدارة علاقات أو تزكيات. «اربح معنا» و«عملائي» هما الواجهتان القائمتان داخل التبويب الجديد.</div>
+</div>
+<nav class="wn-bottom" aria-label="التنقل الرئيسي">
+ <a class="wn-tab" href="#"><svg class="wn-icon" aria-hidden="true"><use href="../Assets/icons-sprite.svg#ic-offers"></use></svg><strong>العروض</strong></a>
+ <a class="wn-tab" href="#"><svg class="wn-icon" aria-hidden="true"><use href="../Assets/icons-sprite.svg#ic-car"></use></svg><strong>مهمتي</strong></a>
+ <a class="wn-tab wn-tab-active" href="#"><svg class="wn-icon" aria-hidden="true"><use href="../Assets/icons-sprite.svg#ic-network"></use></svg><strong>شبكتي</strong></a>
+ <a class="wn-tab" href="09-account-screen.html"><svg class="wn-icon" aria-hidden="true"><use href="../Assets/icons-sprite.svg#ic-user"></use></svg><strong>حسابي</strong></a>
+</nav>
+<script>
+function showResult(){const e=document.getElementById('driver-result');e.hidden=false;e.textContent='معاينة قراءة فقط: الاسم الأول، شارة الدور، التوثيق، والمدينة فقط. هذه بيانات نموذجية وليست نتيجة API.';}
+function scanDemo(){const e=document.getElementById('driver-result');e.hidden=false;e.textContent='محاكاة فقط: استخدم scanQrOnce في التنفيذ، مع إخفاء/تعطيل الزر عند عدم دعم العميل.';}
+function demo(m){const e=document.getElementById('driver-result');e.hidden=false;e.textContent=m;}
+</script>
+
+<div class="wn-footer">هذا نموذج تصميم محلي وليس تطبيقًا متصلًا بالخادم. الأسماء والرموز والأرقام أمثلة توضيحية فقط. لا تستخدم هذه البيانات في الإنتاج.</div>
+</div></section>
+</body></html>

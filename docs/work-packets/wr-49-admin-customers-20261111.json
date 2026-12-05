@@ -1,0 +1,41 @@
+{
+  "id": "wr-49-admin-customers-20261111",
+  "goal": "تنفيذُ أمرِ المالكِ 2026-11-11 (WR-49): لوحةٌ خاصّةٌ بالعملاءِ في لوحةِ الإدارةِ بجوارِ «السائقون» — قائمةٌ بكلِّ العملاءِ وصفحةٌ لكلِّ عميلٍ بمعلوماتِه كاملةً، وتقييمِ السائقينَ له (driver_to_rider) وتقييمِه هو للسائقين (rider_to_driver)، وطلباتِه وتذاكرِه ومَن أحالَه.",
+  "canonical_source": [
+    "apps/gateway/src/admin/customer-queries.ts",
+    "apps/admin-dashboard/src/pages/customer-detail.ts",
+    "apps/admin-dashboard/src/pages/customers.ts"
+  ],
+  "implementation": [
+    "apps/admin-dashboard/src/index.ts",
+    "apps/admin-dashboard/src/layout.ts",
+    "apps/admin-dashboard/src/pages/customer-detail.ts",
+    "apps/admin-dashboard/src/pages/customers.ts",
+    "apps/gateway/src/admin/customer-queries.ts",
+    "apps/gateway/src/rate-limit/policy.ts",
+    "apps/gateway/src/routes/admin-ui.ts",
+    "packages/infrastructure/db/schema-contract.ts",
+    "scripts/lib/object-authorization-contract.ts",
+    "scripts/lib/ui-surface-inventory.ts",
+    "tests/integration/admin-dashboard.test.ts",
+    "tests/unit/admin-console-ui6.test.ts",
+    "tests/unit/admin-customers.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/api.md",
+    "docs/evidence/architecture/WR-49-admin-customers-20261111.md",
+    "docs/roadmap/execution/STATUS.md"
+  ],
+  "decision": "قراءةٌ محضةٌ بلا هجرة: العميلُ صفٌّ في riders، والتقييمانِ من ratings بالاتّجاهَينِ (ratee_user_id/rater_user_id)، والمتوسّطُ المعروضُ محسوبٌ الآنَ بلا المُعلَّمِ وبجوارِه المخزَّنُ في riders. استعلاماتٌ متوازيةٌ لا وصلاتٌ تضربُ الصفوف. والحظرُ منَ الصفحةِ بالمسارِ العامِّ القائمِ /admin/users/:id/blocked (دالّةٌ ذرّيّةٌ وتدقيق) فلا فعلَ كتابيَّ جديد.",
+  "tests": [
+    "tests/integration/admin-dashboard.test.ts: 48/48 على PostgreSQL 18 محلّيٍّ (منها ٣ لـWR-49: التقييمانِ والهروبُ والفلاتر · الحظرُ يعودُ للصفحةِ ويُدقَّق · 422/404/تحويلُ الدخول)",
+    "tests/unit/admin-customers.test.ts: 3/3",
+    "tests/unit/admin-console-ui6.test.ts و admin-dashboard.test.ts: تمرّان (التنقّلُ ١٥ قسماً)"
+  ],
+  "not_done": [
+    "مراجعةُ الصفحةِ على بياناتِ الإنتاجِ الحقيقيّةِ بعينِ المالك",
+    "تعديلُ بياناتِ العميلِ منَ اللوحةِ (خارجَ الأمر: العرضُ والحظرُ فقط)"
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "id": "wr-82-wasla-backup-pages-20261203",
+  "goal": "صفحتان عامّتان يشترطُهما Google OAuth Branding لتطبيقِ wasla-backup: رئيسيّةٌ وسياسةُ خصوصيّةٍ تطابقانِ عملَ النسخِ خارجَ الموقعِ فعلًا.",
+  "canonical_source": [
+    "docs/evidence/architecture/WR-82-wasla-backup-oauth-pages-20261203.md",
+    "deploy/casaos/OFFSITE-BACKUP.md"
+  ],
+  "implementation": [
+    "deploy/casaos/miniapp-nginx.conf",
+    "deploy/casaos/start-media/wasla-backup.html",
+    "deploy/casaos/start-media/wasla-backup-privacy.html",
+    "deploy/casaos/start-media/wasla-backup.css",
+    "tests/unit/wr-82-wasla-backup-pages.test.ts",
+    "scripts/check-system-state.ts",
+    "tests/unit/check-system-state.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/roadmap/execution/STATUS.md",
+    "docs/evidence/architecture/WR-82-wasla-backup-oauth-pages-20261203.md"
+  ],
+  "decision": "على نطاقِ app.waslareev.dpdns.org القائمِ (dpdns.org في قائمةِ اللواحقِ العامّة فـwaslareev.dpdns.org نطاقٌ خاصٌّ قابلٌ للتحقّق)؛ ملفّاتٌ في start-media الدائمِ لا في miniapp/current الذي يُستبدَلُ بكلِّ نشر؛ لا مساسَ بخدمةِ Waslah Publisher. وإصلاحُ check-system-state: يقرأُ سطرَ الجدولِ الذي يبدأُ بـ«| **آخر تحديث** |» كما يصفُ نفسَه، لا أوّلَ ذكرٍ عرَضيٍّ للعبارة (كانَ يُسقِطُ main بتاريخِ 2026-11-19).",
+  "tests": ["tests/unit/wr-82-wasla-backup-pages.test.ts", "tests/unit/check-system-state.test.ts"],
+  "not_done": [
+    "صفحةُ شروطِ الخدمةِ (تشترطُها Google لكلِّ تطبيقٍ خارجيٍّ إنتاجيّ)",
+    "تحقّقُ waslareev.dpdns.org في Search Console وإدخالُ Branding — بيدِ المالك",
+    "الشعار"
+  ]
+}

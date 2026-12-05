@@ -1,0 +1,45 @@
+{
+  "id": "wr-69-mobility-link-recovery-20261201",
+  "goal": "إغلاقُ فقدانِ ربطِ طلبِ بديلِ Wasla Move باليومِ بعدَ إغلاقِ التطبيقِ من جذوره في الخادم: السياقُ المعلَّقُ هو اليومُ نفسُه في القاعدة، وأمرُ استردادٍ صريحٌ بلا تخمينٍ ولا إنشاءِ طلب، ومنعُ ربطِ طلبٍ واحدٍ بيومين.",
+  "canonical_source": [
+    "docs/adr/0331-mobility-link-recovery.md",
+    "supabase/migrations/20261206120000_wr_69_mobility_link_recovery.sql",
+    "supabase/migrations/20261206120100_wr_69_uidx_mobility_routine_days_move_order.sql"
+  ],
+  "implementation": [
+    "supabase/migrations/20261206120000_wr_69_mobility_link_recovery.sql",
+    "supabase/migrations/20261206120100_wr_69_uidx_mobility_routine_days_move_order.sql",
+    "packages/application/network/mobility-routine.ts",
+    "apps/gateway/src/routes/trust-network.ts",
+    "apps/miniapp/src/surfaces/shared/network/mobility-api.ts",
+    "apps/miniapp/src/surfaces/shared/network/MobilityRoutinePanel.tsx",
+    "apps/miniapp/src/surfaces/rider/RiderRoot.tsx",
+    "packages/shared/i18n/miniapp/ar.json",
+    "packages/shared/i18n/miniapp/en.json",
+    "packages/shared/i18n/miniapp/ur.json",
+    "scripts/lib/rollback-registry.ts",
+    "apps/miniapp/src/surfaces/shared/network/wr-69-move-recovery.test.tsx",
+    "tests/unit/wr-66-mobility-routes.test.ts",
+    "tests/integration/wr-66-mobility-routines.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/roadmap/execution/STATUS.md",
+    "docs/adr/0331-mobility-link-recovery.md",
+    "docs/trust-network/HANDOFF_STATE.md"
+  ],
+  "decision": "(1) اليومُ HANDED_OFF_TO_MOVE بلا move_order_id هو السياقُ المعلَّق، والنظرةُ تُعلنُ move_order_linked. (2) day.recover_move_order: مربوطٌ ⇒ linked بلا كتابة؛ مرشَّحٌ واحدٌ ⇒ يُربَط؛ أكثرُ ⇒ choose بلا ربط؛ لا شيء ⇒ NO_MOVE_ORDER؛ ولا insert على orders. (3) day.link_move_order يرفضُ طلبَ غيري كالمعدوم، والملغى والفاشل، والمربوطَ بيومٍ آخر (ORDER_ALREADY_LINKED)، وفهرسٌ فريدٌ جزئيٌّ يحسمُ السباق. (4) الطبقةُ الوسطى تفحصُ الشكلَ مغلقًا وتقبلُ ردَّ الربطِ السابقِ للتوافق. (5) لا جدولَ ولا عمودَ ولا تخزينَ محلّيّ، ومسارُ الطلبِ العاديُّ لم يُلمَس.",
+  "tests": [
+    "tests/integration/wr-66-mobility-routines.test.ts",
+    "tests/unit/wr-66-mobility-routes.test.ts",
+    "apps/miniapp/src/surfaces/shared/network/wr-69-move-recovery.test.tsx",
+    "apps/miniapp/src/surfaces/shared/network/wr-67-routine-create.test.tsx",
+    "bun run ci"
+  ],
+  "not_done": [
+    "لا نشرَ ولا هجرةَ إنتاجيّة: الهجرتانِ مضافتانِ إلى قائمةِ النشرِ في HANDOFF_STATE.md",
+    "لا بيئةَ DOM في المستودع: النقرُ مقيسٌ بخطواتٍ صرفةٍ ورسمٍ ثابت",
+    "لا اختبارَ في Telegram WebView حقيقيّ"
+  ]
+}

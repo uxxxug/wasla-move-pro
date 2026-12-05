@@ -1,0 +1,40 @@
+{
+  "id": "wr-76-circle-first-all-declined-20261203",
+  "goal": "«اطلب من دائرتي أولًا» — انتقالٌ مبكّرٌ إلى السوقِ العامّ عندَ الرفضِ الصريحِ من جميعِ سائقي الدائرةِ الذينَ وصلَهم عرضُ الجولة 0، فورَ تسجيلِ آخرِ رفض؛ وصمتُ أيِّ سائقٍ يُبقي نافذةَ العشرينَ ثانيةً إلى نهايتِها.",
+  "canonical_source": [
+    "docs/adr/0338-circle-first-all-declined-early-handoff.md",
+    "docs/adr/0327-circle-first-priority-round.md",
+    "supabase/migrations/20261211120000_wr_76_circle_first_all_declined_handoff.sql"
+  ],
+  "implementation": [
+    "apps/gateway/src/container.ts",
+    "packages/infrastructure/db/schema-contract.ts",
+    "packages/infrastructure/dispatch/dispatch-adapters.ts",
+    "scripts/lib/skip-registry.ts",
+    "supabase/migrations/20261211120000_wr_76_circle_first_all_declined_handoff.sql",
+    "tests/integration/wr-76-circle-first-all-declined.test.ts",
+    "tests/unit/skip-audit.test.ts",
+    "tests/unit/wr-76-circle-first-all-declined.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/adr/0327-circle-first-priority-round.md",
+    "docs/adr/0338-circle-first-all-declined-early-handoff.md",
+    "docs/roadmap/execution/STATUS.md",
+    "docs/trust-network/HANDOFF_STATE.md"
+  ],
+  "decision": "قرارُ المالكِ (2026-12-03) بتعديلِ ADR 0327: الرفضُ الصريحُ من جميعِ المؤهَّلين ⇒ انتقالٌ فوريٌّ فورَ آخرِ رفض؛ وأيُّ سائقٍ بلا ردٍّ ⇒ النافذةُ إلى نهايتِها، والصمتُ ليسَ رفضًا. التنفيذ: دالّةُ release_circle_priority_if_all_declined تقفلُ صفَّ الطلبِ بنداءٍ منفصلٍ بعدَ ثباتِ الرفض (تفاديًا لترتيبِ أقفالٍ معاكسٍ لـclaim_ride)، ومنفذُ الرفضِ الواحدُ (F3-02) ينادِيها لعرضِ الجولة 0 وحدَه، والبوّابةُ تُطلِقُ dispatchNewOrder عندَ التحرير. الإخفاقُ يعودُ إلى السلوكِ السابق.",
+  "tests": [
+    "tests/integration/wr-76-circle-first-all-declined.test.ts",
+    "tests/integration/wr-65-circle-first.test.ts",
+    "tests/unit/wr-76-circle-first-all-declined.test.ts",
+    "tests/unit/driver-dialog.test.ts",
+    "bun run ci"
+  ],
+  "not_done": [
+    "لا نشرَ ولا هجرةَ إنتاجيّة: الهجرةُ مضافةٌ إلى قائمةِ النشرِ في HANDOFF_STATE.md (الهجرة ← gateway)",
+    "لا اختبارَ في Telegram WebView ولا على أجهزةٍ حقيقيّة",
+    "صياغةُ الراكبِ لم تتغيّر (العشرونَ حدٌّ أقصى)؛ تغييرُها قرارُ منتج"
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "id": "wr-47-partner-campaign-20261110",
+  "goal": "تنفيذُ أمرِ المالكِ 2026-11-10 (WR-47) في الشيفرة: إصلاحُ «تعذّر الوصول إلى الخدمة» في لوحةِ الشركاءِ داخلَ تيليجرامَ بنداءِ البوّابةِ من نفسِ الأصلِ (ومعه تسجيلُ زياراتِ /start?ref=)، وتتبّعُ حملاتِ استقطابِ الشركاءِ لكلِّ منصّةٍ (إنستغرام · فيسبوك · تيك‌توك) من الزيارةِ إلى إكمالِ التسجيلِ معَ بقاءِ المصدرِ عبرَ بوتِ الشركاءِ، بلا خلطٍ بكودِ المسوّقِ ولا مسٍّ لإسنادِ الإحالة، وصفحةُ هبوطٍ تعرضُ المكافأةَ وشروطَ التأهّل. بلا هجرةٍ ولا تغييرٍ في المكافآتِ أو التأهّلِ أو الصرف.",
+  "canonical_source": [
+    "docs/adr/0310-partner-campaign-tracking-same-origin.md",
+    "packages/application/referral/partner-campaign.ts",
+    "deploy/casaos/start-media/partner.js"
+  ],
+  "implementation": [
+    "apps/gateway/src/index.ts",
+    "apps/gateway/src/rate-limit/policy.ts",
+    "apps/gateway/src/routes/partners-webhook.ts",
+    "apps/gateway/src/routes/referral.ts",
+    "deploy/casaos/miniapp-nginx.conf",
+    "deploy/casaos/start-media/README.md",
+    "deploy/casaos/start-media/partner.css",
+    "deploy/casaos/start-media/partner.html",
+    "deploy/casaos/start-media/partner.js",
+    "deploy/casaos/start-media/referral.js",
+    "deploy/casaos/start-media/start.html",
+    "packages/application/bots/partners-bot.ts",
+    "packages/application/referral/partner-campaign.ts",
+    "packages/infrastructure/referral/partner-campaign-store.ts",
+    "tests/unit/partner-campaign.test.ts",
+    "tests/unit/rate-limit-enforced.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/SYSTEM_STATE.md",
+    "docs/adr/0310-partner-campaign-tracking-same-origin.md",
+    "docs/api.md",
+    "docs/evidence/architecture/WR-47-partner-campaign-20261110.md",
+    "docs/roadmap/execution/STATUS.md"
+  ],
+  "decision": "نفسُ الأصلِ (API_BASE فارغٌ وconnect-src 'self') بدلَ CORS؛ ومصدرُ الحملةِ مُعرَّفٌ مستقلٌّ عن كودِ المسوّقِ يُمرَّرُ عبرَ start=partner-<src>-<cmp> ثمّ ?src= في اللوحة؛ وستُّ مراحلَ مغلقةٌ تُعدُّ في Redis القائمِ بلا هويّةٍ (بصمةٌ يوميّةٌ متبدّلة)، والإكمالُ خادميٌّ بعدَ نجاحِ التسجيلِ الجديدِ وحدَه.",
+  "tests": [
+    "tests/unit/partner-campaign.test.ts: 18/18 (الترميز · البوت · bot_start · حدثُ المتصفّح · register_complete · العدّادات · نفسُ الأصل)",
+    "tests/unit/partners-bot.test.ts: 20/20 بلا تغيير",
+    "tests/integration/partners-bot-identity.test.ts: 4/4 على PostgreSQL محلّي"
+  ],
+  "not_done": [
+    "تجربةُ لوحةِ الشركاءِ على هاتفٍ حقيقيٍّ في تيليجرام — للمالك",
+    "أعدادُ الحملةِ الفعليّةُ تُقرأُ بعدَ النشرِ من waslah:pcamp:v1 ولا تُدَّعى قبلَه"
+  ]
+}

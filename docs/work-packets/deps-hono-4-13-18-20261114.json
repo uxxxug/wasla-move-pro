@@ -1,0 +1,24 @@
+{
+  "id": "deps-hono-4-13-18-20261114",
+  "goal": "إغلاقُ أربعِ نشراتٍ أمنيّةٍ جديدةٍ بشدّةِ «moderate» على hono 4.13.13 يُسقِطُ بها حارسُ SEC-15 (`check-dependency-advisories`) فحصَ `bun run ci` على main نفسِه: GHSA-4m76-xfj5-7975 · GHSA-h7mg-cq63-vhpq · GHSA-46wx-v44x-9hh2 · GHSA-4h7h-rv7c-7m2v (الإصلاحُ في 4.13.16).",
+  "canonical_source": ["scripts/check-dependency-advisories.ts"],
+  "implementation": [
+    "bun.lock",
+    "package-lock.json",
+    "package.json",
+    "tests/unit/load01-gap-probe-run2.test.ts",
+    "tests/unit/load01-gap-probe-run3.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [],
+  "no_other_affected_docs_reason": "ترقيةُ إصدارٍ ترقيعيٍّ (patch) متوافقة: لا endpoint ولا هجرة ولا تغييرَ سلوكٍ مقصود. والكودُ لا يستعملُ app.mount ولا csrf() ولا validator('form') ولا RegExpRouter صراحةً، فالأثرُ دفاعيٌّ.",
+  "decision": "hono ^4.13.18 (آخرُ إصدارٍ ترقيعيٍّ؛ يشملُ إصلاحاتِ 4.13.16). وpackage-lock.json يُحدَّثُ لمدخلِ hono وحدَه بلا مزامنةٍ لانحرافٍ سابقٍ لا يخصُّ هذا التغيير.",
+  "tests": [
+    "bun run scripts/check-dependency-advisories.ts — 0 نشرةً عندَ الحدِّ أو فوقَه",
+    "bun run lint · typecheck · bun test — على هذا الفرع",
+    "CI كامل على هذا PR"
+  ],
+  "constraints": ["لا ترقيةَ رئيسيّة", "لا تغييرَ في الكودِ التنفيذيّ"],
+  "limitations": "لم يُنشَر: النشرُ على CasaOS بموافقةِ المالك."
+}

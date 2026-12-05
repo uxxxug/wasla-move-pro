@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>مسبار DEC-06 — SSE</title>
+    <!--
+      مسبارُ DEC-06. صفحةٌ واحدةٌ مؤقَّتة، بلا اعتمادياتٍ وبلا بناء.
+      لا حالةَ عملٍ ولا مصادقةَ ولا نداءَ لواجهةِ الإنتاج. تُحذَف بحذفِ `probe/`.
+      سكربتُ تلغرام يُحمَّل لقراءةِ الوصفِ وحدَه (المنصّة، النسخة) ولا يُتحقَّق من
+      `initData` ولا يُرسَل إلى أيِّ خادم — فلا مصادقةَ هنا.
+    -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --ok: #1f9d55;
+        --bad: #d64545;
+        --warn: #c98a00;
+        --line: color-mix(in srgb, currentColor 18%, transparent);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 12px;
+        font: 14px/1.55 -apple-system, "SF Arabic", "Segoe UI", Roboto, system-ui, sans-serif;
+      }
+      h1 {
+        font-size: 16px;
+        margin: 0 0 10px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+      .card {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 8px;
+        text-align: center;
+      }
+      .card b {
+        display: block;
+        font-size: 20px;
+        font-variant-numeric: tabular-nums;
+      }
+      .card span {
+        font-size: 11px;
+        opacity: 0.7;
+      }
+      #state {
+        font-weight: 700;
+        padding: 8px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        margin-bottom: 10px;
+      }
+      .live {
+        color: var(--ok);
+      }
+      .down {
+        color: var(--bad);
+      }
+      .wait {
+        color: var(--warn);
+      }
+      button {
+        font: inherit;
+        padding: 9px 10px;
+        border-radius: 9px;
+        border: 1px solid var(--line);
+        background: transparent;
+        color: inherit;
+        cursor: pointer;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+      #marks button {
+        font-size: 12px;
+        padding: 7px 8px;
+      }
+      #log {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 8px;
+        height: 46vh;
+        overflow: auto;
+        font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+        white-space: pre-wrap;
+        direction: ltr;
+        text-align: left;
+      }
+      #log div {
+        border-bottom: 1px solid var(--line);
+        padding: 1px 0;
+      }
+      .t-gap,
+      .t-seq-reset,
+      .t-es-error,
+      .t-offline,
+      .t-stall {
+        color: var(--bad);
+      }
+      .t-es-open,
+      .t-online {
+        color: var(--ok);
+      }
+      .t-marker {
+        color: var(--warn);
+        font-weight: 700;
+      }
+      small {
+        opacity: 0.7;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>مسبار DEC-06 — SSE في حاوية تلغرام</h1>
+    <div id="state" class="wait">…</div>
+
+    <div class="grid">
+      <div class="card"><b id="m-seq">—</b><span>آخر تسلسل</span></div>
+      <div class="card"><b id="m-recv">0</b><span>نبضات مستلَمة</span></div>
+      <div class="card"><b id="m-missed">0</b><span>مفقودة (تسلسل)</span></div>
+      <div class="card"><b id="m-gaps">0</b><span>فجوات &gt; 7ث</span></div>
+      <div class="card"><b id="m-open">0</b><span>مرات الاتصال</span></div>
+      <div class="card"><b id="m-err">0</b><span>أخطاء</span></div>
+      <div class="card"><b id="m-since">—</b><span>منذ آخر نبضة</span></div>
+      <div class="card"><b id="m-sess">1</b><span>جلسات الصفحة</span></div>
+    </div>
+
+    <div class="row">
+      <button id="copy">نسخ السجل JSON</button>
+      <button id="download">تنزيل JSON</button>
+      <button id="clear">مسح السجل</button>
+    </div>
+
+    <div class="row" id="marks">
+      <button data-m="CASE-1 open+connect">١ فتح</button>
+      <button data-m="CASE-2 idle receive">٢ بقاء</button>
+      <button data-m="CASE-3 minimize">٣ تصغير</button>
+      <button data-m="CASE-4 reopen">٤ إعادة فتح</button>
+      <button data-m="CASE-5 network off">٥ قطع الشبكة</button>
+      <button data-m="CASE-5 network on">٥ عودة الشبكة</button>
+      <button data-m="CASE-6 wifi<->cellular">٦ تبديل الشبكة</button>
+      <button data-m="CASE-7 app kill+reopen">٧ إغلاق وفتح</button>
+    </div>
+
+    <div id="log"></div>
+    <p>
+      <small
+        >الوسمُ يُكتَب في السجلِّ قبلَ كلِّ حالةٍ وبعدَها. والسجلُّ محفوظٌ في
+        <code>localStorage</code> فيبقى بعد إغلاقِ التطبيق.</small
+      >
+    </p>
+
+    <script>
+      (() => {
+        "use strict";
+
+        var GAP_THRESHOLD_MS = 7000; // نبضةُ 5ث + هامش
+        var STALL_NOTICE_MS = 12000; // متى نُسجّل توقّفاً ملحوظاً
+        var MAX_RECORDS = 4000;
+        var LS_KEY = "dec06.probe.log.v1";
+        var LS_META = "dec06.probe.meta.v1";
+
+        var log = [];
+        var dropped = 0;
+        var sessionNo = 1;
+        var t0 = Date.now();
+
+        var recv = 0;
+        var missed = 0;
+        var gaps = 0;
+        var opens = 0;
+        var errors = 0;
+        var lastSeq = null;
+        var expectedNext = null;
+        var lastBeatAt = null;
+        var stallNoted = false;
+        var lastReadyState = null;
+
+        var el = function (id) {
+          return document.getElementById(id);
+        };
+        var logEl = el("log");
+
+        function loadPersisted() {
+          try {
+            var raw = localStorage.getItem(LS_KEY);
+            if (raw) {
+              var parsed = JSON.parse(raw);
+              if (parsed && Array.isArray(parsed.log)) {
+                log = parsed.log;
+                dropped = parsed.dropped || 0;
+              }
+            }
+            var meta = JSON.parse(localStorage.getItem(LS_META) || "{}");
+            sessionNo = (meta.sessionNo || 0) + 1;
+            localStorage.setItem(LS_META, JSON.stringify({ sessionNo: sessionNo }));
+          } catch (e) {
+            /* التخزينُ قد يكون ممنوعاً في الحاوية — السجلُّ يبقى في الذاكرة */
+          }
+        }
+
+        function persist() {
+          try {
+            localStorage.setItem(LS_KEY, JSON.stringify({ log: log, dropped: dropped }));
+          } catch (e) {
+            /* لا شيء: الفقدُ عند الإغلاق مقبولٌ ويُذكَر في التقرير */
+          }
+        }
+
+        function render(rec) {
+          var d = document.createElement("div");
+          d.className = "t-" + rec.type;
+          d.textContent =
+            rec.iso.slice(11, 23) +
+            "  +" +
+            String(rec.ms).padStart(7, " ") +
+            "  " +
+            rec.type +
+            (rec.detail === undefined ? "" : "  " + JSON.stringify(rec.detail));
+          logEl.appendChild(d);
+          logEl.scrollTop = logEl.scrollHeight;
+        }
+
+        function add(type, detail) {
+          var rec = {
+            iso: new Date().toISOString(),
+            epochMs: Date.now(),
+            ms: Date.now() - t0,
+            session: sessionNo,
+            type: type,
+          };
+          if (detail !== undefined) rec.detail = detail;
+          log.push(rec);
+          if (log.length > MAX_RECORDS) {
+            log.splice(0, log.length - MAX_RECORDS);
+            dropped += 1;
+          }
+          render(rec);
+          persist();
+        }
+
+        function setState(text, cls) {
+          var s = el("state");
+          s.textContent = text;
+          s.className = cls;
+        }
+
+        function refresh() {
+          el("m-seq").textContent = lastSeq === null ? "—" : String(lastSeq);
+          el("m-recv").textContent = String(recv);
+          el("m-missed").textContent = String(missed);
+          el("m-gaps").textContent = String(gaps);
+          el("m-open").textContent = String(opens);
+          el("m-err").textContent = String(errors);
+          el("m-sess").textContent = String(sessionNo);
+          el("m-since").textContent =
+            lastBeatAt === null ? "—" : Math.round((Date.now() - lastBeatAt) / 1000) + "ث";
+        }
+
+        loadPersisted();
+        for (var i = 0; i < log.length; i++) render(log[i]);
+
+        add("boot", {
+          session: sessionNo,
+          // لا يُكتَب location.href: في تلغرام يحمل tgWebAppData الخامَ كاملاً.
+          origin: location.origin,
+          path: location.pathname,
+          ua: navigator.userAgent,
+          online: navigator.onLine,
+          visibility: document.visibilityState,
+          restoredRecords: log.length,
+          droppedBatches: dropped,
+          tz: (Intl.DateTimeFormat().resolvedOptions() || {}).timeZone || null,
+          hasEventSource: typeof EventSource === "function",
+          hasLocalStorage: (function () {
+            try {
+              localStorage.setItem("dec06.t", "1");
+              localStorage.removeItem("dec06.t");
+              return true;
+            } catch (e) {
+              return false;
+            }
+          })(),
+        });
+
+        // وصفُ الحاوية — قراءةٌ فقط. لا تحقُّقَ من `initData` ولا إرسالَ له.
+        var tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+        if (tg) {
+          try {
+            tg.ready();
+            tg.expand();
+          } catch (e) {
+            /* نسخٌ قديمةٌ قد لا تدعم `expand` */
+          }
+          add("tg-meta", {
+            platform: tg.platform || null,
+            version: tg.version || null,
+            colorScheme: tg.colorScheme || null,
+            isExpanded: tg.isExpanded === undefined ? null : tg.isExpanded,
+            viewportHeight: tg.viewportHeight || null,
+            initDataPresent: Boolean(tg.initData),
+          });
+        } else {
+          add("tg-meta", { platform: null, note: "no-telegram-webapp-object" });
+        }
+
+        if (typeof EventSource !== "function") {
+          setState("لا EventSource في هذه الحاوية", "down");
+          add("es-unsupported", {});
+          refresh();
+          return;
+        }
+
+        var es = new EventSource("/sse");
+
+        // دلالةُ readyState في EventSource: 0 = CONNECTING · 1 = OPEN · 2 = CLOSED.
+        // ولا يُستنتَج من الرقمِ وحدَه حكمٌ على إعادةِ المحاولة؛ الحكمُ من السلوكِ
+        // المرصود: أوقعَ error؟ أعادَ إلى CONNECTING؟ أوقعَ open بعدَه بلا تدخُّل؟
+        // أم بقي CLOSED حتى أُعيد إنشاءُ EventSource أو حُمِّلت الصفحةُ من جديد؟
+        function rsName(v) {
+          if (v === 0) return "CONNECTING";
+          if (v === 1) return "OPEN";
+          if (v === 2) return "CLOSED";
+          return "UNKNOWN(" + String(v) + ")";
+        }
+
+        function noteReadyState(where) {
+          if (es.readyState !== lastReadyState) {
+            lastReadyState = es.readyState;
+            add("readyState", { value: es.readyState, name: rsName(es.readyState), at: where });
+          }
+        }
+
+        es.addEventListener("open", function () {
+          opens += 1;
+          stallNoted = false;
+          add("es-open", {
+            readyState: es.readyState,
+            readyStateName: rsName(es.readyState),
+            online: navigator.onLine,
+          });
+          noteReadyState("open");
+          setState("متصل — بانتظار النبضة", "wait");
+          refresh();
+        });
+
+        es.addEventListener("error", function () {
+          errors += 1;
+          add("es-error", {
+            readyState: es.readyState,
+            readyStateName: rsName(es.readyState),
+            online: navigator.onLine,
+            visibility: document.visibilityState,
+            msSinceLastBeat: lastBeatAt === null ? null : Date.now() - lastBeatAt,
+          });
+          noteReadyState("error");
+          setState(
+            es.readyState === 2
+              ? "خطأ — الحالة CLOSED · راقِب هل يعود open بلا تدخُّل"
+              : "خطأ — الحالة " + rsName(es.readyState),
+            "down",
+          );
+          refresh();
+        });
+
+        es.addEventListener("connected", function (ev) {
+          var d = {};
+          try {
+            d = JSON.parse(ev.data);
+          } catch (e) {
+            d = { parseError: String(ev.data).slice(0, 200) };
+          }
+          add("connected", d);
+          // استئنافٌ حقيقيٌّ يعني أنّ المتصفّحَ أرسل `Last-Event-ID` من تلقاءِ نفسِه.
+          if (d.resumedFrom) expectedNext = d.resumedFrom + 1;
+          refresh();
+        });
+
+        es.addEventListener("heartbeat", function (ev) {
+          var d = {};
+          try {
+            d = JSON.parse(ev.data);
+          } catch (e) {
+            add("parse-error", { raw: String(ev.data).slice(0, 200) });
+            return;
+          }
+          var now = Date.now();
+          var seq = d.seq;
+
+          if (lastBeatAt !== null) {
+            var gap = now - lastBeatAt;
+            if (gap > GAP_THRESHOLD_MS) {
+              gaps += 1;
+              add("gap", {
+                gapMs: gap,
+                approxBeatsMissedByTime: Math.max(0, Math.round(gap / 5000) - 1),
+                visibility: document.visibilityState,
+              });
+            }
+          }
+
+          if (expectedNext !== null) {
+            if (seq > expectedNext) {
+              var lost = seq - expectedNext;
+              missed += lost;
+              add("seq-missing", { expected: expectedNext, got: seq, lost: lost });
+            } else if (seq < expectedNext) {
+              // التسلسلُ رجعَ إلى الوراء: مجرىً جديدٌ بلا استئناف، أو خادمٌ أُعيد.
+              add("seq-reset", { expected: expectedNext, got: seq, streamNo: d.streamNo });
+            }
+          }
+
+          recv += 1;
+          lastSeq = seq;
+          expectedNext = seq + 1;
+          lastBeatAt = now;
+          stallNoted = false;
+          add("heartbeat", { seq: seq, streamNo: d.streamNo, lagFromServerMs: null });
+          setState("حيّ — تسلسل " + seq, "live");
+          refresh();
+        });
+
+        // مؤقّتٌ محليٌّ يكشف التوقّف. وهو نفسُه دليل: خنقُ المؤقّتاتِ في الخلفية
+        // يظهرُ في تباعدِ طوابعِ هذه السجلّات.
+        setInterval(function () {
+          noteReadyState("tick");
+          refresh();
+          if (lastBeatAt !== null && !stallNoted && Date.now() - lastBeatAt > STALL_NOTICE_MS) {
+            stallNoted = true;
+            add("stall", {
+              msSinceLastBeat: Date.now() - lastBeatAt,
+              readyState: es.readyState,
+              online: navigator.onLine,
+              visibility: document.visibilityState,
+            });
+          }
+        }, 1000);
+
+        document.addEventListener("visibilitychange", function () {
+          add("visibility", {
+            state: document.visibilityState,
+            readyState: es.readyState,
+            msSinceLastBeat: lastBeatAt === null ? null : Date.now() - lastBeatAt,
+          });
+        });
+        window.addEventListener("online", function () {
+          add("online", { readyState: es.readyState });
+        });
+        window.addEventListener("offline", function () {
+          add("offline", { readyState: es.readyState });
+        });
+        window.addEventListener("pagehide", function (ev) {
+          add("pagehide", { persisted: ev.persisted, readyState: es.readyState });
+        });
+        window.addEventListener("pageshow", function (ev) {
+          add("pageshow", { persisted: ev.persisted, readyState: es.readyState });
+        });
+        // دورةُ حياةِ الصفحة — أدقُّ ما يكشف تجميدَ iOS للحاوية في الخلفية.
+        document.addEventListener("freeze", function () {
+          add("freeze", { readyState: es.readyState });
+        });
+        document.addEventListener("resume", function () {
+          add("resume", { readyState: es.readyState });
+        });
+
+        function exportPayload() {
+          return JSON.stringify(
+            {
+              probe: "DEC-06-SSE",
+              exportedAtIso: new Date().toISOString(),
+              session: sessionNo,
+              summary: {
+                received: recv,
+                missedBySeq: missed,
+                gapsOver7s: gaps,
+                opens: opens,
+                errors: errors,
+                lastSeq: lastSeq,
+                droppedBatches: dropped,
+              },
+              env: { ua: navigator.userAgent, origin: location.origin, path: location.pathname },
+              log: log,
+            },
+            null,
+            1,
+          );
+        }
+
+        el("copy").addEventListener("click", function () {
+          add("marker", { note: "EXPORT copy" });
+          var payload = exportPayload();
+          var done = function (ok) {
+            el("copy").textContent = ok ? "نُسخ ✓" : "تعذّر النسخ — استخدم التنزيل";
+            setTimeout(function () {
+              el("copy").textContent = "نسخ السجل JSON";
+            }, 2500);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(payload).then(
+              function () {
+                done(true);
+              },
+              function () {
+                done(false);
+              },
+            );
+          } else {
+            done(false);
+          }
+        });
+
+        el("download").addEventListener("click", function () {
+          add("marker", { note: "EXPORT download" });
+          try {
+            var blob = new Blob([exportPayload()], { type: "application/json" });
+            var a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = "dec06-probe-" + Date.now() + ".json";
+            a.click();
+            setTimeout(function () {
+              URL.revokeObjectURL(a.href);
+            }, 4000);
+          } catch (e) {
+            add("export-error", { message: String(e) });
+          }
+        });
+
+        el("clear").addEventListener("click", function () {
+          log = [];
+          dropped = 0;
+          logEl.textContent = "";
+          persist();
+          add("marker", { note: "LOG CLEARED" });
+        });
+
+        var buttons = document.querySelectorAll("#marks button");
+        for (var b = 0; b < buttons.length; b++) {
+          buttons[b].addEventListener("click", function (ev) {
+            add("marker", { note: ev.currentTarget.getAttribute("data-m") });
+          });
+        }
+
+        refresh();
+      })();
+    </script>
+  </body>
+</html>

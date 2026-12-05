@@ -1,0 +1,26 @@
+{
+  "id": "wr-47-partner-panel-dedupe-20261110",
+  "goal": "ملاحظةُ المالكِ 2026-11-10 على WR-47: لوحةُ الشريكِ تعرضُ أربعةَ روابطَ، اثنانِ منها (المباشرُ للعملاءِ ‎?start=‎ ورابطُ الميني‌آبِ ‎?startapp=‎) يفتحانِ بوتَ العميلِ نفسَه؛ يُحذفُ المكرَّرُ من اللوحةِ وحدَها.",
+  "canonical_source": ["deploy/casaos/start-media/partner.js"],
+  "implementation": [
+    "deploy/casaos/start-media/partner.html",
+    "deploy/casaos/start-media/partner.js",
+    "tests/unit/partner-campaign.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/SYSTEM_STATE.md",
+    "docs/evidence/architecture/WR-47-partner-campaign-20261110.md",
+    "docs/roadmap/execution/STATUS.md"
+  ],
+  "decision": "يبقى «الرابطُ المباشرُ للعملاءِ» (‎?start=ref_CODE‎) لأنَّه المستعمَلُ في الدليلِ والرسائلِ الجاهزةِ وفيديو الحملة، ويُحذفُ «رابطُ الميني‌آبِ للعملاءِ» من اللوحة؛ حقلُ links.miniappCustomer باقٍ في الـAPI لشاشةِ السائقِ فلا يتغيّرُ عقد. partner.js?v=5 لكسرِ الذاكرةِ المؤقّتة.",
+  "tests": [
+    "tests/unit/partner-campaign.test.ts: 19/19 (جديدٌ: ثلاثةُ روابطَ بلا تكرارٍ لبوتِ العميل)",
+    "bun run ci محلّيًا: 8558 نجاحًا و0 فشلًا"
+  ],
+  "not_done": [
+    "تجربةُ اللوحةِ على هاتفٍ حقيقيٍّ في تيليجرام — للمالك",
+    "شاشةُ «اربح معنا» في ميني‌آبِ السائقِ ما زالت تعرضُ الرابطَين — خارجَ نطاقِ الملاحظة"
+  ]
+}

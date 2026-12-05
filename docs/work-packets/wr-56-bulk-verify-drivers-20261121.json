@@ -1,0 +1,42 @@
+{
+  "id": "wr-56-bulk-verify-drivers-20261121",
+  "goal": "تنفيذُ أمرِ المالكِ 2026-11-21 (WR-56): زرٌّ في صفحةِ السائقين بلوحةِ الإدارةِ يوثّقُ جميعَ السائقين «بانتظار التوثيق» دفعةً واحدة، فلو دخلَ سائقون كثيرون فجأةً وُثِّقوا بضغطةٍ واحدةٍ لا سائقاً سائقاً.",
+  "canonical_source": [
+    "supabase/migrations/20261121090000_wr_56_admin_verify_pending_drivers.sql",
+    "apps/gateway/src/admin/queries.ts",
+    "apps/gateway/src/routes/admin-ui.ts",
+    "apps/admin-dashboard/src/pages/drivers.ts"
+  ],
+  "implementation": [
+    "apps/admin-dashboard/src/index.ts",
+    "apps/admin-dashboard/src/pages/drivers.ts",
+    "apps/gateway/src/admin/queries.ts",
+    "apps/gateway/src/rate-limit/policy.ts",
+    "apps/gateway/src/routes/admin-ui.ts",
+    "packages/infrastructure/db/schema-contract.ts",
+    "scripts/lib/audit-actions-registry.ts",
+    "supabase/migrations/20261121090000_wr_56_admin_verify_pending_drivers.sql",
+    "tests/integration/wr-56-bulk-verify-drivers.test.ts",
+    "tests/unit/wr-56-bulk-verify-drivers.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/adr/0318-bulk-verify-pending-drivers.md",
+    "docs/evidence/ui/WR-56-bulk-verify-drivers-20261121.md",
+    "docs/evidence/ui/WR-56-01-bulk-verify-section-20261121.png",
+    "docs/evidence/ui/WR-56-02-bulk-verify-done-20261121.png",
+    "docs/roadmap/execution/STATUS.md"
+  ],
+  "decision": "الدفعةُ تشملُ «بانتظار التوثيق» (pending) غيرَ المحظورين وحدَهم، في المدينةِ المختارةِ في المرشِّحِ إن وُجدت وإلّا في كلِّ المدن؛ المرفوضُ والمعلَّقُ والمحظورُ لا يُمَسّون. كلُّ سائقٍ يمرُّ بـadmin_set_driver_verification نفسِها (حارسُ الوثائق، وسطرُ تدقيقٍ لكلٍّ، وبدءُ الشهرِ المجانيّ)، والصفوفُ تُقفَلُ قبلَ الحلقةِ بـfor update skip locked، وحدُّ الضغطةِ 500 والمتبقّي يُعرَض، وسطرُ تدقيقٍ جامعٌ admin.drivers_bulk_verified. والزرُّ بتأكيدٍ قبلَ التنفيذِ ورمزِ CSRF، ورابطُ الرجوعِ في أفعالِ السائقِ صارَ لا يقبلُ إلّا مساراتِ /admin/.",
+  "tests": [
+    "bun test tests/unit apps packages: 8693/0 (منها tests/unit/wr-56-bulk-verify-drivers.test.ts: 11)",
+    "tests/integration/wr-56-bulk-verify-drivers.test.ts + wr-35-no-docs-driver-cycle + driver-documents-approval-guard: 21/0 على حاويةِ PostGIS 17 مؤقّتةٍ معزولةٍ بعدَ تطبيقِ الهجراتِ الـ371 بـscripts/migrate.ts",
+    "lint · typecheck: نجحا",
+    "حواجزُ scripts/check-*.ts: نجحت (check-run-manifest يحتاجُ JOB_NAME في CI)"
+  ],
+  "not_done": [
+    "لم يُجرَّب الزرُّ على اللوحةِ الحيّةِ بسائقين منتظرين حقيقيّين — لا منتظرين في الإنتاجِ الآن",
+    "CI لم يعمل (فوترةُ GitHub)"
+  ]
+}

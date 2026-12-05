@@ -1,0 +1,40 @@
+{
+  "id": "fix-boot-prefer-preboot-exchange",
+  "goal": "إزالةُ الجلسةِ المزدوجةِ وثلاثةِ ذهابٍ وإيابٍ متسلسلةٍ (التجديد ← `/v1/me` ← `/v1/consents`) من إقلاعِ الراكبِ العائد، بإقامةِ التبادلِ المُقدَّمِ من `index.html` قبلَ التجديد.",
+  "canonical_source": [
+    "docs/adr/0259-boot-prefers-preboot-exchange.md",
+    "docs/evidence/production/PRD-009-boot-sequence-20261011.md",
+    "docs/adr/0210-session-exchange-embeds-boot-reads-to-drop-a-round-trip.md"
+  ],
+  "implementation": [
+    "apps/miniapp/src/identity/boot.ts",
+    "apps/miniapp/src/identity/preboot.ts",
+    "apps/miniapp/src/identity/boot.test.ts",
+    "apps/miniapp/src/identity/boot-sequence.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/adr/0259-boot-prefers-preboot-exchange.md",
+    "docs/evidence/production/PRD-009-boot-sequence-20261011.md"
+  ],
+  "decision": "ترتيبُ `establishSession`: الذاكرة ← التبادلُ المُقدَّم (إن نجحَ وصلاحيّتُه في المستقبل، ولا يطغى على جلسةٍ أُقيمَت في أثناءِ انتظاره) ← التجديد ← المبادلة. لا تغييرَ في الخادمِ ولا العقودِ ولا `index.html` ولا سياسةِ `SecureStorage` ولا مطابقةِ الرمز. ونداءانِ متزامنانِ يتشاركانِ إقلاعًا واحدًا، وإقامةُ جلسةِ التقديمِ خارجَ `try` (المراجعةُ المستقلّة).",
+  "tests": [
+    "apps/miniapp/src/identity/boot-sequence.test.ts: 7، منها تبديلُ الحساب (على main: 5 fail؛ بعد: 7 pass)",
+    "apps/miniapp/src/identity/boot.test.ts: 24 (على main: 5 fail؛ على 39eab3c3: 3 fail — التزامنُ وفشلُ الحفظ؛ بعد: 24 pass)",
+    "bun run test: 7289 pass / 0 fail / 1690 skip",
+    "قياسٌ محكومٌ Slow 4G × 7: العائدُ 3351 ⇒ 1626ms، وطلباتُ API 7 ⇒ 4؛ وأوّلُ فتحٍ بلا فرق (1624 ⇒ 1644)"
+  ],
+  "evidence": "docs/evidence/production/PRD-009-boot-sequence-20261011.md",
+  "constraints": [
+    "لا دمجَ ولا نشرَ بلا موافقةِ المالك",
+    "لا تخفيفَ لأيِّ تحقّق: HMAC و`auth_date` وحارسُ الإعادةِ على الخادمِ كما هي",
+    "لا استهلاكَ لقراءةٍ مُقدَّمةٍ تحتَ رمزٍ مخالفٍ أو بلا جلسة"
+  ],
+  "limitations": [
+    "القياسُ محلّيٌّ محكوم؛ زمنُ الخادمِ وجسرُ SecureStorage وفتحُ WebView في الإنتاجِ غيرُ مرصودة",
+    "`telegram-web-app.js` يحجزُ المدخلَ (+76/+108ms حدًّا أدنى) — مُثبَتٌ غيرُ مُعالَج",
+    "`secureStorageGet` و`secureStorageSet` بلا مهلة — خطرٌ غيرُ مرصودٍ غيرُ مُعالَج"
+  ],
+  "status": "مدموج #484 → a16f2873، ومنشورٌ dep-db5rqgnlot8c73fvqhlg (ثمَّ e449d019)؛ لم يُختبَر على عميلِ تيليجرامَ حقيقيّ"
+}

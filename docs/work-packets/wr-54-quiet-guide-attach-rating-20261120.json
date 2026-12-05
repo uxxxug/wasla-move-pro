@@ -1,0 +1,73 @@
+{
+  "id": "wr-54-quiet-guide-attach-rating-20261120",
+  "goal": "تنفيذُ أمرِ المالكِ 2026-11-20 (WR-54): ورقةُ مرفقاتٍ لا تُقَصُّ بكاميرا صورةٍ وفيديو ومعرضٍ وملفٍّ وموقع، ومحادثةٌ ظاهرةٌ بعدّادِ «رسالة جديدة»، ودليلٌ هادئٌ وسهمٌ خفيٌّ للراكبِ والسائق، ونسبةُ رضا السائقِ % بدلالةٍ للأخلاقِ والقيادةِ وحدَهما.",
+  "canonical_source": [
+    "apps/miniapp/src/surfaces/chat/OrderChat.tsx",
+    "apps/miniapp/src/system/ui/quiet-guide.ts",
+    "packages/domain/transport/driver-rating-profile.ts",
+    "supabase/migrations/20261120120000_wr_54_driver_rating_profile.sql"
+  ],
+  "implementation": [
+    "apps/admin-dashboard/src/pages/customer-detail.ts",
+    "apps/gateway/src/routes/rides.ts",
+    "apps/miniapp/src/shell/Shell.tsx",
+    "apps/miniapp/src/styles/global.css",
+    "apps/miniapp/src/surfaces/chat/ChatCamera.tsx",
+    "apps/miniapp/src/surfaces/chat/OrderChat.tsx",
+    "apps/miniapp/src/surfaces/chat/chat-camera.ts",
+    "apps/miniapp/src/surfaces/chat/chat-icons.tsx",
+    "apps/miniapp/src/surfaces/chat/chat-unread-peek.ts",
+    "apps/miniapp/src/surfaces/chat/order-chat.test.tsx",
+    "apps/miniapp/src/surfaces/chat/wr-54-attach-camera-unread.test.tsx",
+    "apps/miniapp/src/surfaces/driver/job/JobScreen.tsx",
+    "apps/miniapp/src/surfaces/driver/offers/OfferDetailScreen.tsx",
+    "apps/miniapp/src/surfaces/driver/offers/OffersScreen.tsx",
+    "apps/miniapp/src/surfaces/driver/summary/DriverRideSummaryScreen.tsx",
+    "apps/miniapp/src/surfaces/rider/active/ActiveRideScreen.tsx",
+    "apps/miniapp/src/surfaces/rider/active/DriverRatingProfile.tsx",
+    "apps/miniapp/src/surfaces/rider/active/active-ride-contract.ts",
+    "apps/miniapp/src/surfaces/rider/active/wr-54-driver-rating-profile.test.tsx",
+    "apps/miniapp/src/surfaces/rider/home/HomeScreen.tsx",
+    "apps/miniapp/src/surfaces/rider/quote/QuoteScreen.tsx",
+    "apps/miniapp/src/surfaces/rider/search/RideCandidateCard.tsx",
+    "apps/miniapp/src/surfaces/rider/summary/RideSummaryScreen.tsx",
+    "apps/miniapp/src/system/ui/QuietGuide.tsx",
+    "apps/miniapp/src/system/ui/quiet-guide.ts",
+    "apps/miniapp/src/system/ui/wr-54-quiet-guide.test.ts",
+    "packages/application/transport/active-ride-ports.ts",
+    "packages/domain/transport/driver-rating-profile.ts",
+    "packages/domain/transport/ride-summary.ts",
+    "packages/infrastructure/transport/active-ride-store.ts",
+    "packages/shared/i18n/miniapp/ar.json",
+    "packages/shared/i18n/miniapp/en.json",
+    "packages/shared/i18n/miniapp/ur.json",
+    "scripts/check-ride-summary-contract.ts",
+    "scripts/lib/css-class-coverage.ts",
+    "scripts/lib/ride-summary-contract.ts",
+    "scripts/lib/rollback-registry.ts",
+    "supabase/migrations/20261120120000_wr_54_driver_rating_profile.sql",
+    "tests/unit/active-ride-route.test.ts",
+    "tests/unit/ride-summary-domain.test.ts",
+    "tests/unit/ride-summary-view.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/adr/0316-quiet-guide-attach-rating.md",
+    "docs/evidence/ui/WR-54-quiet-guide-attach-rating-20261120.md",
+    "docs/evidence/ui/WR-54-01-attach-sheet-20261120.png",
+    "docs/evidence/ui/WR-54-02-driver-rating-percent-20261120.png",
+    "docs/roadmap/execution/STATUS.md"
+  ],
+  "decision": "القائمةُ كانت داخلَ .ocht__dock (overflow-y: auto) فقُصَّت؛ صارت طبقةً في الغرفةِ بستّةِ خياراتٍ وكاميرا داخلَ التطبيق وبديلِ capture. المحادثةُ لاصقةٌ بالأعلى بنقطةٍ وعدّاد، والرئيسةُ تسألُ عن غيرِ المقروءِ كلَّ 20 ثانية. QuietGuide يقرأُ data-nudge ويُشيرُ بعدَ خمولٍ ويسكتُ بعدَ ثلاث. driver_rating_profile: (النجوم−1)/4 على آخرِ 200، والدلالةُ في النطاق: الأخلاقُ والقيادةُ <40 أصفر <20 أحمر، والسيارةُ محايدة؛ ووسمُ vehicle_condition.",
+  "tests": [
+    "bun test apps/miniapp/src: 1081/0 (منها wr-54-attach-camera-unread · wr-54-quiet-guide · wr-54-driver-rating-profile)",
+    "tests/unit: active-ride-route · rollback-audit · check-css-class-coverage · ride-summary-domain · ride-summary-view",
+    "تكاملٌ على PostgreSQL في CI: active-ride · ride-summary · mutual-rating"
+  ],
+  "not_done": [
+    "لم يُجرَّب على هاتفٍ حقيقيٍّ داخلَ تيليجرام",
+    "الهجرةُ 20261120120000 تُطبَّقُ يدويّاً في الإنتاج",
+    "النسبةُ تُحسَبُ عندَ كلِّ لقطةٍ لا مُخزَّنة"
+  ]
+}

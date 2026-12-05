@@ -1,0 +1,60 @@
+{
+  "id": "wr-77-miniapp-ui-audit-20261203",
+  "goal": "تدقيقُ واجهاتِ التطبيقِ المصغَّرِ الفعليّة (الهويّة · الشبكةُ والدوائر · المحادثةُ المباشرة · البطاقاتُ التنفيذيّة · Wasla Move) عبرَ ar/en/ur وRTL/LTR والسمتَين و360/390، وإصلاحُ العيوبِ المرئيّةِ بحرّاسِ اختبارٍ يمنعونَ عودتَها — بلا تغييرٍ لمنطقِ الأعمالِ أو الصلاحيّاتِ أو العقود.",
+  "canonical_source": [
+    "docs/evidence/ui/WR-77-miniapp-ui-audit-20261203.md",
+    "docs/adr/0323-isolated-network-design-tokens.md"
+  ],
+  "implementation": [
+    "apps/miniapp/src/styles/global-css.test.ts",
+    "apps/miniapp/src/styles/global.css",
+    "apps/miniapp/src/styles/wasla-network/network.css",
+    "apps/miniapp/src/styles/wasla-network/wasla-network-css.test.ts",
+    "apps/miniapp/src/surfaces/direct/DirectThreadCards.tsx",
+    "apps/miniapp/src/surfaces/direct/direct-view.ts",
+    "apps/miniapp/src/surfaces/driver/referrals/ReferralsScreen.tsx",
+    "apps/miniapp/src/surfaces/onboarding/OnboardingRoot.tsx",
+    "apps/miniapp/src/surfaces/rider/settings/ticket-thread.ts",
+    "apps/miniapp/src/surfaces/rider/welcome/WelcomeScreen.tsx",
+    "apps/miniapp/src/surfaces/rider/welcome/wr-32-rider-notice.test.ts",
+    "apps/miniapp/src/surfaces/shared/network/MobilityRoutinePanel.tsx",
+    "apps/miniapp/src/surfaces/shared/network/MyWaslaCard.tsx",
+    "apps/miniapp/src/surfaces/shared/network/NetworkResolve.tsx",
+    "apps/miniapp/src/surfaces/shared/network/RoutineCreateForm.tsx",
+    "apps/miniapp/src/surfaces/shared/network/TrustNetworkPanel.tsx",
+    "apps/miniapp/src/surfaces/shared/network/wr-64-trust-network.test.tsx",
+    "apps/miniapp/src/surfaces/support/ticket-view.ts",
+    "apps/miniapp/src/surfaces/wr-77-ui-remaining.test.tsx",
+    "apps/miniapp/src/system/latin-digits.test.ts",
+    "apps/miniapp/src/system/latin-digits.ts",
+    "packages/shared/i18n/miniapp/ar.json",
+    "packages/shared/i18n/miniapp/en.json",
+    "packages/shared/i18n/miniapp/ur.json"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/evidence/ui/WR-77-01-routine-form-ar-360-light-20261203.png",
+    "docs/evidence/ui/WR-77-02-direct-cards-ar-360-light-20261203.png",
+    "docs/evidence/ui/WR-77-03-direct-cards-ur-360-dark-20261203.png",
+    "docs/evidence/ui/WR-77-04-onboarding-ar-360-dark-20261203.png",
+    "docs/evidence/ui/WR-77-miniapp-ui-audit-20261203.md",
+    "docs/roadmap/execution/STATUS.md"
+  ],
+  "decision": "أمرُ المالك (2026-12-03): تدقيقُ واجهاتِ Mini App وإصلاحُها بدلَ التقرير، بلا تغييرٍ لمنطقِ الأعمالِ أو الصلاحيّاتِ أو العقودِ المعتمدة، وبلا دمجٍ ولا نشر. السمةُ الداكنةُ لشبكةِ وصلة تعيدُ تسميةَ رموزِ الحزمةِ 2.1.0 القائمةِ ولا تمسُّ tokens.json (ADR 0323)؛ واللوحُ الداكنُ الرسميُّ قرارُ مالكٍ مفتوح. ونصُّ الراكب «نبحث في دائرتك أولًا لمدة 20 ثانية، ثم نوسّع البحث للجميع» معتمَدٌ من المالك (2026-12-03)؛ والحزمةُ مكدَّسةٌ على PR #815 وتُدمَجُ بعدَه.",
+  "tests": [
+    "apps/miniapp/src/system/latin-digits.test.ts",
+    "apps/miniapp/src/styles/global-css.test.ts",
+    "apps/miniapp/src/styles/wasla-network/wasla-network-css.test.ts",
+    "apps/miniapp/src/surfaces/shared/network/wr-64-trust-network.test.tsx",
+    "apps/miniapp/src/surfaces/wr-77-ui-remaining.test.tsx",
+    "apps/miniapp/src/surfaces/rider/welcome/wr-32-rider-notice.test.ts",
+    "bun run ci"
+  ],
+  "not_done": [
+    "لا نشرَ ولا دمج",
+    "لا اختبارَ في Telegram WebView ولا على أجهزةٍ حقيقيّة؛ اللقطاتُ من Chromium على الواجهةِ المبنيّةِ فعليًّا",
+    "قرارُ مالك: لوحٌ داكنٌ رسميٌّ لحزمةِ التصميم",
+    "65 حدًّا جانبيًّا و2 تخفيفًا ارتداديًّا سابقةٌ في أسطرِ global.css غيرِ الممسوسة"
+  ]
+}

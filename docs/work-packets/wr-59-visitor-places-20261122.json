@@ -1,0 +1,40 @@
+{
+  "id": "wr-59-visitor-places-20261122",
+  "goal": "تنفيذُ أمرِ المالكِ 2026-11-22 (WR-59): مكانُ زوّارِ الموقعِ مُجمَّعاً في صفحةِ «الزوار» — عددُهم لكلِّ دولةٍ ومدينة (مثلاً: السعوديّة 10، جدّة 5؛ مصر، القاهرة) لكلِّ شهر.",
+  "canonical_source": [
+    "packages/application/visits/visitor-counts.ts",
+    "packages/infrastructure/visits/visit-counter-store.ts",
+    "apps/gateway/src/routes/internal-site-visit.ts",
+    "apps/admin-dashboard/src/pages/visitors.ts",
+    "deploy/casaos/miniapp-nginx.conf"
+  ],
+  "implementation": [
+    "packages/application/visits/visitor-counts.ts",
+    "packages/infrastructure/visits/visit-counter-store.ts",
+    "apps/gateway/src/routes/internal-site-visit.ts",
+    "apps/admin-dashboard/src/pages/visitors.ts",
+    "apps/admin-dashboard/src/layout.ts",
+    "deploy/casaos/miniapp-nginx.conf",
+    "tests/unit/wr-59-visitor-places.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/adr/0321-visitor-places.md",
+    "docs/evidence/ui/WR-59-visitor-places-20261122.md",
+    "docs/evidence/ui/WR-59-01-visitor-places-desktop-20261122.png",
+    "docs/evidence/ui/WR-59-02-visitor-places-mobile-20261122.png",
+    "docs/roadmap/execution/STATUS.md"
+  ],
+  "decision": "ترويستا حافّةِ Cloudflare CF-IPCountry وCF-IPCity (تحويلُ «Add visitor location headers» المُدارُ مُفعَّلٌ للنطاق) تنقلُهما مرآةُ nginx، وتُعَدّانِ لزوّارِ الموقعِ وحدَهم بـHyperLogLog لكلِّ (شهرٍ، دولةٍ) و(شهرٍ، دولةٍ|مدينةٍ) بسقفِ 2000 مكانٍ في الشهر، بلا مكانٍ لزائرٍ بعينِه. وقسمُ «من أين زارونا» في /admin/visitors.",
+  "tests": [
+    "tests/unit/wr-59-visitor-places.test.ts: 11",
+    "bun test tests/unit apps packages · lint · typecheck · الحواجز"
+  ],
+  "not_done": [
+    "لا مكانَ قبلَ النشر (سجلُّ nginx بلا مكان)",
+    "البوتاتُ بلا مكان: تيليجرامُ لا يرسلُه",
+    "مدينةُ العنوانِ تقديرُ الحافّة وقد تخطئُ لشبكاتِ الجوّال",
+    "CI لم يعمل (فوترةُ GitHub)"
+  ]
+}

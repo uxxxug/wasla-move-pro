@@ -1,0 +1,243 @@
+bun test v1.4.2 (744846f84)
+
+tests/integration/wr-72-direct-chat-block.test.ts:
+(pass) WR-72 — المحادثةُ المباشرةُ تخضعُ للحظر > قواعدُ العلاقةِ القائمةُ كما هي: الراكبُ يبدأ، والسائقُ من طلبٍ أُسنِد، ونوافذُ الردِّ والطريقِ والإتاحة [36.26ms]
+353 |   const countBefore = await messageCount(thread);
+354 | 
+355 |   expect(await block(blocker, blocked)).toMatchObject({ ok: true });
+356 | 
+357 |   // الحضورُ («متّصل»/«يكتب…») يُمحى في معاملةِ الحظر.
+358 |   expect(await presenceOf(thread)).toEqual({ rider: null, driver: null });
+                                         ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "driver": null,
+-   "rider": null,
++   "driver": 2026-12-01T07:46:48.512Z,
++   "rider": 2026-12-01T07:46:48.511Z,
+  }
+
+- Expected  - 2
++ Received  + 2
+
+      at blockScenario (/tmp/ceezr/tests/integration/wr-72-direct-chat-block.test.ts:358:36)
+      at async <anonymous> (/tmp/ceezr/tests/integration/wr-72-direct-chat-block.test.ts:457:11)
+(fail) WR-72 — المحادثةُ المباشرةُ تخضعُ للحظر > حظرُ الراكبةِ للسائق: لا قراءةَ ولا كتابةَ ولا حذفَ ولا مقروءَ ولا حضورَ ولا مكالمة، والغرفةُ كالمعدومة [27.65ms]
+353 |   const countBefore = await messageCount(thread);
+354 | 
+355 |   expect(await block(blocker, blocked)).toMatchObject({ ok: true });
+356 | 
+357 |   // الحضورُ («متّصل»/«يكتب…») يُمحى في معاملةِ الحظر.
+358 |   expect(await presenceOf(thread)).toEqual({ rider: null, driver: null });
+                                         ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "driver": null,
+-   "rider": null,
++   "driver": 2026-12-01T07:46:48.534Z,
++   "rider": 2026-12-01T07:46:48.533Z,
+  }
+
+- Expected  - 2
++ Received  + 2
+
+      at blockScenario (/tmp/ceezr/tests/integration/wr-72-direct-chat-block.test.ts:358:36)
+      at async <anonymous> (/tmp/ceezr/tests/integration/wr-72-direct-chat-block.test.ts:461:11)
+(fail) WR-72 — المحادثةُ المباشرةُ تخضعُ للحظر > حظرُ السائقِ للراكبة: الأثرُ نفسُه في الاتّجاهِ الآخر [14.57ms]
+489 |         throw new Error("rollback");
+490 |       })
+491 |       .catch((e: Error) => {
+492 |         if (e.message !== "rollback") throw e;
+493 |       });
+494 |     expect(inside?.calls).toEqual([{ id: callId, state: "ended", outcome: "missed" }]);
+                                ^
+error: expect(received).toEqual(expected)
+
+  [
+    {
+      "id": "91d5d774-2160-45ea-b5f1-4972fc19c6a6",
+-     "outcome": "missed",
+-     "state": "ended",
++     "outcome": null,
++     "state": "ringing",
+    },
+  ]
+
+- Expected  - 2
++ Received  + 2
+
+      at <anonymous> (/tmp/ceezr/tests/integration/wr-72-direct-chat-block.test.ts:494:27)
+(fail) WR-72 — المحادثةُ المباشرةُ تخضعُ للحظر > الحظرُ يُنهي المكالمةَ ويُلغي الإشعاراتِ المعلّقةَ داخلَ معاملتِه، ولا إشعارَ جديدٌ بعدَه [13.91ms]
+542 |     expect(page.ok).toBe(true);
+543 |     const seqs = (page.messages as Json[]).map((m) => m.seq);
+544 |     // ما قبلَ الحظرِ كلُّه، وسطرُ المكالمةِ المنتهيةِ بعدَه.
+545 |     expect(seqs.slice(0, seqsBefore.length)).toEqual(seqsBefore);
+546 |     expect(await D.page("fahd", thread)).toMatchObject({ ok: true });
+547 |     expect(await D.callGet("reem", thread)).toMatchObject({ ok: true, call: null });
+                                                  ^
+error: expect(received).toMatchObject(expected)
+
+  {
+-   "call": null,
++   "call": {
++     "answered_at": null,
++     "caller_role": "rider",
++     "created_at": "2026-12-01T07:46:03.558206+00:00",
++     "ended_at": null,
++     "id": "b8cef0a0-cd56-4673-b931-ebb34982f00d",
++     "outcome": null,
++     "outgoing": true,
++     "ring_seconds": 45,
++     "state": "ringing",
++   },
++   "my_role": "rider",
+    "ok": true,
+  }
+
+- Expected  - 1
++ Received  + 12
+
+      at <anonymous> (/tmp/ceezr/tests/integration/wr-72-direct-chat-block.test.ts:547:45)
+(fail) WR-72 — المحادثةُ المباشرةُ تخضعُ للحظر > رفعُ الحظر يُعيدُ الرسائلَ السابقةَ بقواعدِها، بلا مكالمةٍ ولا إشعاراتٍ ملغاة [14.23ms]
+563 | 
+564 |   it("الحسابُ المحجوبُ على المنصّةِ لا يصلُ غرفتَه ولا قائمتَه من القاعدةِ أيضًا", async () => {
+565 |     await reset();
+566 |     const { thread } = await startedThread("reem");
+567 |     await sql`update users set is_blocked = true where id = ${ids.reem}::uuid`;
+568 |     expect(await D.page("reem", thread)).toEqual({ ok: false, error: "CHAT_NOT_FOUND" });
+                                               ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "error": "CHAT_NOT_FOUND",
+-   "ok": false,
++   "counterpart": {
++     "active": false,
++     "first_name": "فهد",
++     "language": "ar",
++     "role": "driver",
++   },
++   "counterpart_last_read_seq": 194,
++   "delete_window_seconds": 86400,
++   "deleted_seqs": [],
++   "direct": {
++     "driver_accepts_offline": true,
++     "driver_available": true,
++     "driver_can_write_until": null,
++     "favorite": true,
++     "last_message_at": "2026-12-01T07:46:03.571282+00:00",
++     "last_seq": 194,
++     "my_role": "rider",
++     "on_the_way_until": null,
++     "reason": null,
++     "rider_allows_driver_anytime": true,
++     "started": true,
++     "thread_id": "6b59993d-2139-4335-b082-2b3ca829cd9e",
++     "unread": 1,
++     "writable": true,
++   },
++   "has_older": false,
++   "last_seq": 194,
++   "messages": [
++     {
++       "attachment": null,
++       "body": "مرحبا من reem",
++       "client_message_id": "a7f0d3ed-f7df-4a80-ae20-ee218dcfcd5a",
++       "created_at": "2026-12-01T07:46:03.570155+00:00",
++       "deleted": false,
++       "id": "6ad404a0-5e8f-41e0-b2ab-b41ef8239443",
++       "kind": "text",
++       "mine": true,
++       "payload": null,
++       "reply_to": null,
++       "sender_role": "rider",
++       "seq": 193,
++     },
++     {
++       "attachment": null,
++       "body": "أهلا reem",
++       "client_message_id": null,
++       "created_at": "2026-12-01T07:46:03.571282+00:00",
++       "deleted": false,
++       "id": "632f9ecc-86b0-4175-8f75-584af0481e7a",
++       "kind": "text",
++       "mine": false,
++       "payload": null,
++       "reply_to": null,
++       "sender_role": "driver",
++       "seq": 194,
++     },
++   ],
++   "my_language": "ar",
++   "my_last_read_seq": 193,
++   "my_role": "rider",
++   "ok": true,
++   "order": {
++     "id": "6b59993d-2139-4335-b082-2b3ca829cd9e",
++     "service": "transport",
++     "status": "direct",
++     "writable": true,
++   },
++   "unread": 1,
+  }
+
+- Expected  - 2
++ Received  + 68
+
+      at <anonymous> (/tmp/ceezr/tests/integration/wr-72-direct-chat-block.test.ts:568:42)
+(fail) WR-72 — المحادثةُ المباشرةُ تخضعُ للحظر > الحسابُ المحجوبُ على المنصّةِ لا يصلُ غرفتَه ولا قائمتَه من القاعدةِ أيضًا [6.58ms]
+581 |       ["fahd", "أهلا reem", "مرحبا من reem"],
+582 |     ] as const) {
+583 |       const [row] = await sql<{ r: Json }[]>`select export_my_data(${TG[who]}) as r`;
+584 |       const sections = (row?.r.sections ?? {}) as Json;
+585 |       const direct = sections.directMessages as Json | undefined;
+586 |       expect(direct).toBeDefined();
+                           ^
+error: expect(received).toBeDefined()
+
+Received: undefined
+
+      at <anonymous> (/tmp/ceezr/tests/integration/wr-72-direct-chat-block.test.ts:586:22)
+(fail) WR-72 — المحادثةُ المباشرةُ تخضعُ للحظر > التنزيلُ يحملُ رسائلَ صاحبِه المباشرةَ وحدَها، بلا رسائلِ الطرفِ الآخرِ ولا معرّفاتِه [20.21ms]
+628 |     ]);
+629 |     expect(settled).toBe("waiting");
+630 |     release();
+631 |     await blocking;
+632 |     const results = await Promise.all(racers);
+633 |     for (const r of results) expect(r).toEqual({ ok: false, error: "CHAT_NOT_FOUND" });
+                                             ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "error": "CHAT_NOT_FOUND",
+-   "ok": false,
++   "message": {
++     "attachment": null,
++     "body": "سباق",
++     "client_message_id": "3ca9e3c5-3061-4b1c-91e2-7d7eb91aa9c9",
++     "created_at": "2026-12-01T07:46:03.617725+00:00",
++     "deleted": false,
++     "id": "3b0ae33b-d5bb-434e-8a4d-7d238ecb2a2e",
++     "kind": "text",
++     "mine": true,
++     "payload": null,
++     "reply_to": null,
++     "sender_role": "rider",
++     "seq": 199,
++   },
++   "ok": true,
++   "status": "added",
+  }
+
+- Expected  - 2
++ Received  + 16
+
+      at <anonymous> (/tmp/ceezr/tests/integration/wr-72-direct-chat-block.test.ts:633:40)
+(fail) WR-72 — المحادثةُ المباشرةُ تخضعُ للحظر > التزامن: الحظرُ قبلَ الإرسالِ وبدءِ المكالمةِ والحضور يغلبُها، والإرسالُ قبلَه يُلغى إشعارُه [426.32ms]
+
+ 1 pass
+ 7 fail
+ 45 expect() calls
+Ran 8 tests across 1 file. [724.00ms]

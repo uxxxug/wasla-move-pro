@@ -1,0 +1,43 @@
+{
+  "id": "wr-17-fewer-steps-20261114",
+  "goal": "أمرُ المالكِ 2026-11-14: تقليلُ الخطواتِ التي يقومُ بها الراكبُ أو طالبُ الخدمةِ عندَ طلبِ خدمةٍ دونَ حذفِ أيٍّ من الأساسيّاتِ إلّا المكرَّر — تجربةٌ بسيطةٌ وممتعة.",
+  "canonical_source": [
+    "docs/evidence/ui/WR-17-fewer-steps-20261114.md",
+    "docs/roadmap/execution/STATUS.md"
+  ],
+  "implementation": [
+    ".github/workflows/gateway-keep-alive.yml",
+    "apps/miniapp/src/styles/global.css",
+    "apps/miniapp/src/surfaces/rider/RiderRoot.tsx",
+    "apps/miniapp/src/surfaces/rider/destination/DestinationScreen.tsx",
+    "apps/miniapp/src/surfaces/rider/quote/PrepayWarningGate.tsx",
+    "apps/miniapp/src/surfaces/rider/quote/QuoteScreen.tsx",
+    "apps/miniapp/src/surfaces/rider/rider-flow.ts",
+    "apps/miniapp/src/surfaces/rider/wr-17-fewer-steps.test.tsx",
+    "apps/miniapp/src/surfaces/rider/wr-17-single-request-form.test.tsx",
+    "apps/miniapp/src/surfaces/rider/wr-33-prepay-warning.test.tsx",
+    "packages/shared/i18n/miniapp/ar.json",
+    "packages/shared/i18n/miniapp/en.json",
+    "packages/shared/i18n/miniapp/ur.json",
+    "scripts/check-quote-contract.ts",
+    "scripts/lib/css-class-coverage.ts",
+    "tests/unit/load01-gap-probe-run2.test.ts",
+    "tests/unit/load01-gap-probe-run3.test.ts",
+    "tests/unit/wr-22-scheduler-gap.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/roadmap/execution/STATUS.md",
+    "docs/evidence/ui/WR-17-fewer-steps-20261114.md",
+    "docs/evidence/ui/WR-17-fewer-steps-destination-collapsed-fields-20261114.png",
+    "docs/evidence/ui/WR-17-fewer-steps-pickup-auto-located-20261114.png",
+    "docs/evidence/ui/WR-17-fewer-steps-request-form-inline-warning-20261114.png"
+  ],
+  "decision": "خمسةُ تغييراتٍ بلا حذفِ أساس: (1) مكانٌ محفوظٌ أو وجهةٌ سابقةٌ تُعتمَدُ بعدَ مصادقتِها بلا ضغطةٍ ثانيةٍ إن قُبِلَت بلا مانع، و«رجوع» إلى الرئيسيّة؛ (2) الالتقاطُ في المشوارِ يقرأُ موقعَ الجهازِ عندَ الفتحِ الأوّلِ والراكبُ يؤكِّدُه بنفسِه (لا اعتمادَ صامت)؛ (3) الرابطُ والاسمُ والملاحظاتُ مطويّةٌ تحتَ سطرٍ اختياريّ؛ (4) تنبيهُ WR-33 فوقَ زرِّ الإرسالِ والزرُّ إقرارُه «فهمت — أرسل الطلب» بدلَ ضغطتَينِ متتاليتَينِ للنيّةِ نفسِها، والإقرارُ وحارسُ الخادمِ بلا تغيير؛ (5) نقطةُ الجهازِ بلا اسمٍ تُعرَضُ «موقعك الحالي». ومعه: إيقافُ جدولةِ نبضِ Render الميّتِ (الإنتاجُ على CasaOS) الذي يفشلُ كلَّ 5 دقائق.",
+  "tests": [
+    "bun test apps/miniapp/src/surfaces/rider/ — كلُّها تمرّ (منها wr-17-fewer-steps 11/11 جديدة)",
+    "Chromium على الحزمةِ المبنيّة: مشوارٌ بالبحثِ 9 ← 6 أفعال، وإلى مكانٍ محفوظٍ 6 ← 3، وجسمُ POST يحملُ prepay-warning-v1"
+  ],
+  "not_done": ["النشرُ على CasaOS (ينتظرُ موافقةَ المالك)", "الفتحُ على هاتفٍ في تيليجرامَ الفعليّ"]
+}

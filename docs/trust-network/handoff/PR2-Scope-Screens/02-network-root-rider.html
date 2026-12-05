@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F5F8F6">
+<title>شبكتي للراكب — NetworkRootScreen | Wasla — مرجع بصري PR2</title>
+<link rel="stylesheet" href="network-reference.css">
+</head>
+<body style="margin:0;background:#F5F8F6">
+<section data-wasla-network>
+<div class="wn-page">
+<header class="wn-top">
+  <div class="wn-brand"><span class="wn-mark">و</span><span>وَصْلَة <span class="wn-eyebrow">/ WASLA</span></span></div>
+  <span class="wn-demo">نموذج بصري — بيانات تجريبية</span>
+</header>
+
+<div class="wn-stack">
+ <div>
+  <div class="wn-eyebrow">مساحة الراكب</div><h1>شبكتي</h1>
+  <p class="wn-muted">بطاقتك، البحث عن حساب وصلة، والأشخاص الذين تحفظهم بالفعل.</p>
+ </div>
+ <div class="wn-card wn-stack">
+  <div class="wn-between"><div><div class="wn-eyebrow">بطاقة هويتي</div><div class="wn-code" style="font-size:18px;margin-top:5px">WSL-7K4M-9P2X-J</div></div><a class="wn-btn wn-btn-soft" href="01-my-wasla-card.html">عرض البطاقة</a></div>
+  <p class="wn-muted">معرّف توضيحي — البطاقة الفعلية مصدرها الخادم.</p>
+ </div>
+ <div class="wn-card wn-stack">
+  <div><h2>العثور على حساب وصلة</h2><p class="wn-muted">ابحث بالمعرّف النصي أو امسح رمز QR.</p></div>
+  <label class="wn-eyebrow" for="wasla-code">معرّف وصلة</label>
+  <div class="wn-field"><input id="wasla-code" class="wn-code" value="WSL-4D8Q-2M7N-C" aria-label="معرّف وصلة تجريبي"><button class="wn-btn wn-btn-primary" type="button" onclick="showResult()">بحث</button></div>
+  <button class="wn-btn" type="button" style="width:100%" onclick="scanDemo()">مسح QR</button>
+  <p class="wn-muted">إذا لم يدعم عميل تيليجرام المسح، يبقى البحث النصي متاحًا.</p>
+  <div id="result" class="wn-note" hidden role="status" aria-live="polite"></div>
+ </div>
+ <div class="wn-section-title"><h2>المفضّلون</h2><span class="wn-chip wn-chip-neutral">القائمة الحالية</span></div>
+ <div class="wn-card wn-list">
+  <div class="wn-list-item">
+   <div class="wn-list-main"><div class="wn-avatar">أ</div><div><div class="wn-list-title">أحمد — مثال واجهة</div><div class="wn-muted">سائق · بيانات العرض غير حقيقية</div></div></div>
+   <span class="wn-chip wn-chip-info">محادثة قائمة</span>
+  </div>
+  <div class="wn-list-item">
+   <div class="wn-list-main"><div class="wn-avatar">س</div><div><div class="wn-list-title">سارة — مثال واجهة</div><div class="wn-muted">جهة محفوظة · لا تمنح صلاحيات إضافية</div></div></div>
+   <span class="wn-chip wn-chip-neutral">محفوظ</span>
+  </div>
+  <p class="wn-muted" style="padding-top:12px">في التنفيذ، تُعرض قائمة FavoritesScreen الحالية كما هي، مع الحفاظ على فتح المحادثة المباشرة وعدم ترحيل بيانات WR-55.</p>
+ </div>
+ <div class="wn-note wn-warning"><strong>حدود PR2:</strong> لا دوائر، ولا طلبات تواصل معلّقة، ولا إدارة مستويات علاقات، ولا تزكيات. معاينة نتيجة البحث للقراءة فقط.</div>
+</div>
+<nav class="wn-bottom" aria-label="التنقل الرئيسي">
+ <a class="wn-tab" href="#"><svg class="wn-icon" aria-hidden="true"><use href="../Assets/icons-sprite.svg#ic-home"></use></svg><strong>الرئيسية</strong></a>
+ <a class="wn-tab" href="#"><svg class="wn-icon" aria-hidden="true"><use href="../Assets/icons-sprite.svg#ic-trips"></use></svg><strong>رحلاتي</strong></a>
+ <a class="wn-tab wn-tab-active" href="#"><svg class="wn-icon" aria-hidden="true"><use href="../Assets/icons-sprite.svg#ic-network"></use></svg><strong>شبكتي</strong></a>
+ <a class="wn-tab" href="09-account-screen.html"><svg class="wn-icon" aria-hidden="true"><use href="../Assets/icons-sprite.svg#ic-user"></use></svg><strong>حسابي</strong></a>
+</nav>
+<script>
+function showResult(){const e=document.getElementById('result');e.hidden=false;e.textContent='لم يُعثر على حساب بهذا الرمز — نتيجة نموذجية محايدة. في التطبيق الحقيقي تُعرض فقط الحقول المسموحة من الخادم.';}
+function scanDemo(){const e=document.getElementById('result');e.hidden=false;e.textContent='محاكاة فقط: مسح QR غير متصل بعميل Telegram. في التنفيذ استخدم scanQrOnce مع تعطيل آمن عند عدم الدعم.';}
+</script>
+
+<div class="wn-footer">هذا نموذج تصميم محلي وليس تطبيقًا متصلًا بالخادم. الأسماء والرموز والأرقام أمثلة توضيحية فقط. لا تستخدم هذه البيانات في الإنتاج.</div>
+</div></section>
+</body></html>

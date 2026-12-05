@@ -1,0 +1,18 @@
+{
+  "id": "sec-15-deps-ws-8-23-20261202",
+  "goal": "إغلاقُ نشرةٍ أمنيّةٍ جديدةٍ بشدّةِ «high» على ws < 8.23.0 (GHSA-37g9-w4hg-h9qr — استنزافُ ذاكرةٍ بردودِ pong غيرِ المحدودة، أُدرِجَت 2026-12-01) أسقطَ بها حارسُ SEC-15 (`check-dependency-advisories`) سلسلةَ `bun run ci` على main دونَ تغييرٍ في الشيفرة؛ الإصلاحُ في 8.23.0.",
+  "canonical_source": ["scripts/check-dependency-advisories.ts"],
+  "implementation": ["package.json", "bun.lock", "package-lock.json"],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": ["docs/roadmap/execution/STATUS.md"],
+  "decision": "engine.io 6.6.12 ← 6.6.13 وsocket.io-adapter 2.5.8 ← 2.5.9 تبعيّتَينِ انتقاليّتَينِ لـsocket.io ^4.8.4 (تطلبانِ ws ^8.23.0)، وengine.io-client 6.6.8 (آخرُ نسخة) ما زالَ يقيّدُ ws ~8.21.0 فأُضيفَ `overrides: { ws: ^8.23.1 }` في package.json لتبقى نسخةٌ واحدةٌ مُصلَحةٌ في الشجرة (8.23 ترقيةٌ ثانويّةٌ متوافقةُ الواجهة). في package-lock.json سطرُ ws وحدَه. لا تغييرَ في الشيفرة، ولا إقرارَ في سجلِّ النشرات.",
+  "tests": [
+    "bun run scripts/check-dependency-advisories.ts — خرقٌ واحدٌ على main (exit 1) ثمَّ 0 نشرةً على هذا الفرع (exit 0)",
+    "bun audit — No vulnerabilities found",
+    "biome check · tsc",
+    "ride-channel · ride-channel-client · offers-channel-client · wr-72-direct-chat-block (وحدة) · delivery-realtime (تكامل على PostgreSQL حقيقيّ) — 40/40"
+  ],
+  "constraints": ["لا ترقيةَ رئيسيّة", "لا تغييرَ في الكودِ التنفيذيّ", "لا إقرارَ يُخفي النشرة"],
+  "limitations": "لم يُنشَر: النشرُ بموافقةِ المالكِ الصريحة. وpackage-lock.json كانَ منحرفًا قبلَ هذا التغييرِ عن package.json (preact في apps/miniapp) — الانحرافُ قائمٌ ولم يُوسَّع النطاقُ لإصلاحِه."
+}

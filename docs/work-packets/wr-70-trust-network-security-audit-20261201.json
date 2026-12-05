@@ -1,0 +1,36 @@
+{
+  "id": "wr-70-trust-network-security-audit-20261201",
+  "goal": "تدقيقٌ أمنيٌّ حقيقيٌّ لشبكةِ الثقةِ ورحلاتِ الدائرة (WR-64…WR-69) باختبارِ تكاملٍ على PostgreSQL حقيقيّ يُثبِتُ الثغراتِ حمراءَ ثمَّ يُغلقُها: IDOR، والحالاتُ المشتقّة، والحظرُ في الاتّجاهين، وسقوطُ الوصولِ فورًا، وNo Block Oracle، والتصديرُ والمحو.",
+  "canonical_source": [
+    "docs/adr/0332-trust-network-security-audit.md",
+    "supabase/migrations/20261207120000_wr_70_trust_network_audit_fixes.sql"
+  ],
+  "implementation": [
+    "supabase/migrations/20261207120000_wr_70_trust_network_audit_fixes.sql",
+    "scripts/lib/rollback-registry.ts",
+    "scripts/lib/skip-registry.ts",
+    "tests/integration/wr-70-trust-network-security-audit.test.ts",
+    "tests/unit/skip-audit.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/roadmap/execution/STATUS.md",
+    "docs/adr/0332-trust-network-security-audit.md",
+    "docs/trust-network/HANDOFF_STATE.md"
+  ],
+  "decision": "(1) network_overview تَعُدُّ الأعضاءَ والدعواتِ بمرشِّحِ قائمةِ network_circle نفسِه فلا يكشفُ العددُ حظرًا. (2) viewer.grant يرفضُ NOT_ELIGIBLE حظرًا بينَ المشاهدِ وأيِّ راكبٍ بحسابٍ في الجدول، وmobility_on_block يسحبُ المنحةَ القائمةَ عندَه. (3) مُطلِّقانِ على network_relationships وcircle_members يُلغيانِ عروضَ الجولة 0 القائمةَ فورًا عندَ الحظرِ في أيِّ اتّجاهٍ أو خروجِ السائقِ من آخرِ دائرةٍ للراكب. (4) لا جدولَ ولا عمودَ ولا صلاحيّة، ومسارُ الطلبِ والإسنادِ لم يُلمَس.",
+  "tests": [
+    "tests/integration/wr-70-trust-network-security-audit.test.ts",
+    "tests/integration/wr-64-trust-network.test.ts",
+    "tests/integration/wr-65-circle-first.test.ts",
+    "tests/integration/wr-66-mobility-routines.test.ts",
+    "tests/integration/wr-67-mobility-apology-notice.test.ts",
+    "bun run ci"
+  ],
+  "not_done": [
+    "لا نشرَ ولا هجرةَ إنتاجيّة: الهجرةُ مضافةٌ إلى قائمةِ النشرِ في HANDOFF_STATE.md",
+    "لا اختبارَ اختراقٍ يدويًّا ولا تجربةَ في Telegram WebView حقيقيّ",
+    "باقٍ مقبول: مالكُ جدولٍ ثالثٌ قد يستنتجُ حظرًا بينَ راكبَينِ من PASSENGER_NOT_ELIGIBLE (Fail-Closed)"
+  ]
+}

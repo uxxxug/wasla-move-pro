@@ -1,0 +1,502 @@
+/*
+ * الغرض: أصنافُ «شبكتي» (WR-62 · ADR 0325) — بطاقةُ وصلة، والتحقّقُ من هويّة، وأقسامُ الشبكة.
+ * الحالة: منفّذ فعلياً.
+ * ينتمي إلى: apps/miniapp/src/styles/wasla-network
+ * يُستخدم من: `surfaces/rider/network/NetworkRootScreen.tsx` و`surfaces/driver/network/DriverNetworkScreen.tsx`
+ *   وحدَهما (حزمةُ `wasla-network` المؤجَّلة) — لا من `main.tsx` ولا من `global.css`.
+ *
+ * قواعدُ العزلِ (يفرضُها `wasla-network-css.test.ts`):
+ * - كلُّ مُحدِّدٍ يبدأُ بحاويةِ `[data-wasla-network]` — لا `:root` ولا محدِّدٌ شاملٌ ولا `body`/`html`.
+ * - لا `@import` ولا `@layer` ولا `!important` ولا `url(`.
+ * - خصائصُ منطقيّةٌ (`inline`/`block`) فيصلحُ الاتّجاهانِ بلا نسخةٍ ثانية.
+ * - أهدافُ اللمسِ لا تقلُّ عن `44px`؛ والقيمُ من رموزِ `tokens.css` (`--wn-*`).
+ * - الأقسامُ المضمِّنةُ لشاشاتٍ قائمةٍ (المفضّلون · الإحالات · العملاء) **بلا خلفيّةٍ ولا لونِ نصٍّ**:
+ *   تلكَ الشاشاتُ تتبعُ ألوانَ سمةِ تيليجرام، ولونٌ فاتحٌ تحتَها يُفقِدُ نصَّها التباينَ في السمةِ الداكنة.
+ */
+
+[data-wasla-network].wn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wn-spacing-4);
+  padding-block-end: var(--wn-spacing-6);
+}
+
+[data-wasla-network] .wn__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wn-spacing-3);
+}
+
+[data-wasla-network] .wn__section--card {
+  padding: var(--wn-spacing-4);
+  border: 1px solid var(--wn-color-neutral-border);
+  border-radius: var(--wn-radius-lg);
+  background: var(--wn-color-neutral-surface);
+  color: var(--wn-color-neutral-ink-primary);
+}
+
+[data-wasla-network] .wn__title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+[data-wasla-network] .wn__hint {
+  margin: 0;
+  color: var(--wn-color-neutral-ink-secondary);
+  font-size: 0.92rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+[data-wasla-network] .wn__meta {
+  margin: 0;
+  color: var(--wn-color-neutral-ink-muted);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+[data-wasla-network] .wn__live {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+[data-wasla-network] .wn__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wn-spacing-2);
+}
+
+/* WR-77: الأساسُ `8rem` يخصُّ صفَّ الأزرارِ وحدَه. كانَ على `.wn__btn` كلِّه، فصارَ في الحاوياتِ العموديّةِ
+   (`.wn__field` و`.wn__group`) **ارتفاعًا** — زرُّ «إنشاء دائرة» و«جدولٌ جديد» بارتفاعِ 128px. */
+[data-wasla-network] .wn__btn {
+  flex: 0 0 auto;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  padding-block: var(--wn-spacing-2);
+  padding-inline: var(--wn-spacing-4);
+  border: 1px solid var(--wn-color-brand-primary-border);
+  border-radius: var(--wn-radius-md);
+  background: var(--wn-color-brand-primary-soft);
+  color: var(--wn-color-brand-primary-hover);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+[data-wasla-network] .wn__actions > .wn__btn {
+  flex: 1 1 8rem;
+}
+
+[data-wasla-network] .wn__row:not(.wn__row--stack) > .wn__btn:not(.wn__btn--link) {
+  flex: 1 1 8rem;
+}
+
+[data-wasla-network] .wn__btn--primary {
+  border-color: var(--wn-color-brand-primary);
+  background: var(--wn-color-brand-primary);
+  color: var(--wn-color-neutral-ink-inverse);
+}
+
+[data-wasla-network] .wn__btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+[data-wasla-network] .wn__btn:focus-visible,
+[data-wasla-network] .wn__input:focus-visible {
+  outline: 2px solid var(--wn-color-semantic-info);
+  outline-offset: 2px;
+}
+
+[data-wasla-network] .wn__notice {
+  margin: 0;
+  padding: var(--wn-spacing-3);
+  border-radius: var(--wn-radius-md);
+  background: var(--wn-color-neutral-surface-muted);
+  color: var(--wn-color-neutral-ink-primary);
+  font-size: 0.92rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+[data-wasla-network] .wn__notice--warn {
+  background: var(--wn-color-semantic-warning-soft);
+  color: var(--wn-color-neutral-ink-primary);
+}
+
+[data-wasla-network] .wn__notice--ok {
+  background: var(--wn-color-semantic-success-soft);
+  color: var(--wn-color-neutral-ink-primary);
+}
+
+[data-wasla-network] .wn__confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wn-spacing-3);
+  padding: var(--wn-spacing-3);
+  border: 1px solid var(--wn-color-semantic-warning);
+  border-radius: var(--wn-radius-md);
+  background: var(--wn-color-semantic-warning-soft);
+}
+
+[data-wasla-network] .wn__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wn-spacing-2);
+}
+
+[data-wasla-network] .wn__label {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* WR-77: الوسمُ الذي يضمُّ حقلَه عمودٌ: النصُّ فوقَ الحقلِ بفاصلٍ ثابت، والحقلُ بعرضِ السطر. */
+[data-wasla-network] label.wn__label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wn-spacing-2);
+}
+
+/* WR-77: مجموعاتُ نموذجِ الجدولِ (الالتقاط · الوجهة · الأيام · الركّاب) كانت إطارَ المتصفّحِ المحفورَ (`groove`)
+   ووسمُها يقطعُ حدَّه. إطارٌ بحدِّ الحزمةِ وزواياها، والوسمُ يطفو عنوانًا داخلَه. */
+[data-wasla-network] fieldset.wn__field {
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--wn-spacing-3);
+  border: 1px solid var(--wn-color-neutral-border);
+  border-radius: var(--wn-radius-md);
+}
+
+[data-wasla-network] fieldset.wn__field > legend {
+  float: inline-start;
+  inline-size: 100%;
+  padding: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+/* WR-77: حقلا «وقت الالتقاط» و«مدّة النافذة» في صفٍّ واحدٍ يتقاسمانِه، لا بعرضِ محتواهما. */
+[data-wasla-network] .wn__actions > label.wn__label {
+  flex: 1 1 8rem;
+}
+
+[data-wasla-network] fieldset.wn__field > :not(legend) {
+  clear: both;
+}
+
+/* WR-77: أيّامُ الأسبوعِ شبكةٌ بأعمدةٍ متساوية — كانت تلتفُّ بأعراضِ أسمائِها فتتعرّجُ الصفوف. */
+[data-wasla-network] [data-routine-days] > .wn__actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: var(--wn-spacing-1) var(--wn-spacing-2);
+}
+
+[data-wasla-network] input[type="checkbox"] {
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  margin: 0;
+  accent-color: var(--wn-color-brand-primary);
+}
+
+[data-wasla-network] .wn__input {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding-inline: var(--wn-spacing-3);
+  border: 1px solid var(--wn-color-neutral-border-strong);
+  border-radius: var(--wn-radius-md);
+  background: var(--wn-color-neutral-surface);
+  color: var(--wn-color-neutral-ink-primary);
+  font: inherit;
+  text-align: start;
+  unicode-bidi: isolate;
+}
+
+/* WR-77: الخطُّ الثابتُ والتباعدُ لحقلِ **رمزِ وصلة** وحدَه. كانا على كلِّ `.wn__input`، والتباعدُ بينَ الحروفِ
+   يفكُّ وصلَ العربيّة: «اختر دائرة» و«اسم الجدول» و«اسم المكان» تُكتَبُ حروفًا منفصلة. */
+[data-wasla-network] .wn__input--code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: 0.04em;
+}
+
+/* WR-67 (ADR 0329): قاعدةُ `global.css` للحقولِ (`input:not([type="checkbox"]):not([type="radio"])`
+   تُلوِّنُ النصَّ بـ`--tg-text-color`) أرجحُ وزنًا (0,2,1) من `.wn__input` (0,2,0)، فيصيرُ نصُّ الحقلِ
+   فاتحًا على خلفيّةٍ بيضاءَ في سمةِ تيليجرامَ الداكنة. الحاويةُ نفسُها (`.wn`) ترفعُ الوزنَ إلى (0,3,0)
+   فيتبعُ لونُ الحبرِ خلفيّةَ الحقل في السمتَين، بلا مساسٍ بـ`global.css`. */
+[data-wasla-network].wn .wn__input {
+  color: var(--wn-color-neutral-ink-primary);
+}
+
+[data-wasla-network] .wn__preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wn-spacing-2);
+  padding: var(--wn-spacing-3);
+  border: 1px solid var(--wn-color-neutral-border);
+  border-radius: var(--wn-radius-md);
+  background: var(--wn-color-neutral-canvas);
+}
+
+[data-wasla-network] .wn__name {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+[data-wasla-network] .wn__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wn-spacing-2);
+}
+
+[data-wasla-network] .wn__badge {
+  padding-block: var(--wn-spacing-1);
+  padding-inline: var(--wn-spacing-3);
+  border-radius: var(--wn-radius-pill);
+  background: var(--wn-color-trust-layers-server-track-record-bg);
+  color: var(--wn-color-trust-layers-server-track-record-fg);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+[data-wasla-network] .wn__badge--verified {
+  background: var(--wn-color-trust-layers-official-verification-bg);
+  color: var(--wn-color-trust-layers-official-verification-fg);
+}
+
+[data-wasla-network] .wn__qr {
+  align-self: center;
+  inline-size: min(100%, 15rem);
+  padding: var(--wn-spacing-3);
+  border: 1px solid var(--wn-color-neutral-border);
+  border-radius: var(--wn-radius-lg);
+  background: #FFFFFF;
+}
+
+[data-wasla-network] .wn__qr-svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 1;
+}
+
+[data-wasla-network] .wn__code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wn-spacing-2);
+  padding: var(--wn-spacing-3);
+  border: 1px dashed var(--wn-color-brand-primary-border);
+  border-radius: var(--wn-radius-md);
+  background: var(--wn-color-brand-primary-soft);
+}
+
+[data-wasla-network] .wn__code-label {
+  color: var(--wn-color-neutral-ink-secondary);
+  font-size: 0.85rem;
+}
+
+[data-wasla-network] .wn__code-value {
+  direction: ltr;
+  unicode-bidi: isolate;
+  color: var(--wn-color-neutral-ink-primary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  /* WR-63: نقرةٌ واحدةٌ تحدِّدُ المعرّفَ كاملًا للنسخِ اليدويِّ حينَ ترفضُ الحافظة. */
+  user-select: all;
+  -webkit-user-select: all;
+}
+
+/* WR-64 (ADR 0326): بطاقةُ الثقةِ بطبقاتِها الثلاث، ولوحةُ الدوائرِ والجهاتِ والتزكيات — داخلَ البطاقة. */
+
+[data-wasla-network] .wn__group,
+[data-wasla-network] .wn__layers,
+[data-wasla-network] .wn__circle {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wn-spacing-2);
+}
+
+[data-wasla-network] .wn__group {
+  padding-block-start: var(--wn-spacing-3);
+  border-block-start: 1px solid var(--wn-color-neutral-border);
+}
+
+[data-wasla-network] .wn__layer {
+  padding: var(--wn-spacing-3);
+  border-radius: var(--wn-radius-md);
+}
+
+[data-wasla-network] .wn__layer[data-trust-layer="official"] {
+  background: var(--wn-color-trust-layers-official-verification-bg);
+  color: var(--wn-color-trust-layers-official-verification-fg);
+}
+
+[data-wasla-network] .wn__layer[data-trust-layer="track"] {
+  background: var(--wn-color-trust-layers-server-track-record-bg);
+  color: var(--wn-color-trust-layers-server-track-record-fg);
+}
+
+[data-wasla-network] .wn__layer[data-trust-layer="endorsement"] {
+  background: var(--wn-color-trust-layers-opt-in-endorsement-bg);
+  color: var(--wn-color-trust-layers-opt-in-endorsement-fg);
+}
+
+[data-wasla-network] .wn__layer .wn__meta {
+  color: inherit;
+}
+
+[data-wasla-network] .wn__layer-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+[data-wasla-network] .wn__disclaimer {
+  margin: 0;
+  font-size: 0.82rem;
+  font-style: normal;
+  color: var(--wn-color-neutral-ink-secondary);
+}
+
+[data-wasla-network] .wn__layer .wn__disclaimer {
+  color: inherit;
+}
+
+[data-wasla-network] .wn__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wn-spacing-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-wasla-network] .wn__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wn-spacing-2);
+  min-block-size: 44px;
+}
+
+[data-wasla-network] .wn__row--stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+[data-wasla-network] .wn__btn--danger {
+  border-color: var(--wn-color-semantic-danger);
+  background: var(--wn-color-semantic-danger-soft);
+  color: var(--wn-color-neutral-ink-primary);
+}
+
+[data-wasla-network] .wn__btn--link {
+  flex: 0 1 auto;
+  /* WR-77: الرابطُ على حافّةِ النصِّ الذي تحتَه (اسمُ الدائرةِ كانَ مُزاحًا 16px عن عددِ أعضائها). */
+  padding-inline: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--wn-color-brand-primary);
+  text-align: start;
+  font-weight: 600;
+}
+
+/*
+ * WR-77: السمةُ الداكنة. كانت بطاقاتُ «شبكتي» بيضاءَ في سمةِ تيليجرامَ الداكنة (لوحٌ أبيضُ على صفحةٍ سوداء)،
+ * لأنَّ `tokens.json` (الحزمةُ 2.1.0، نسخةٌ حرفيّةٌ · ADR 0323) لا يحملُ لوحًا داكنًا. فلا يُعدَّلُ الملفُّ ولا يُعرَّفُ
+ * متغيّرٌ هنا: تُعادُ تسميةُ **رموزِ الحزمةِ نفسِها** — السطحُ `brand.driverHeader` والحبرُ `neutral.inkInverse`
+ * و`neutral.surfaceMuted`، والثانويُّ `neutral.borderStrong`، والحدودُ `neutral.inkSecondary`/`inkMuted`.
+ * والمحدِّدُ يقرأُ `data-tg-scheme` الذي تكتبُه `tg/theme.ts` على جذرِ الوثيقة، فيبدأُ بحاويةِ الشبكة كما يشترطُ
+ * حاجزُ العزل. وطبقاتُ الثقةِ والتنبيهاتُ الملوّنةُ تبقى رقاقاتٍ فاتحةً بحبرٍ داكنٍ: تباينُها قائمٌ في السمتَين.
+ */
+[data-wasla-network]:is([data-tg-scheme="dark"] [data-wasla-network]) .wn__section--card {
+  border-color: var(--wn-color-neutral-ink-secondary);
+  background: var(--wn-color-brand-driver-header);
+  color: var(--wn-color-neutral-surface-muted);
+}
+
+[data-wasla-network]:is([data-tg-scheme="dark"] [data-wasla-network]) .wn__hint,
+[data-wasla-network]:is([data-tg-scheme="dark"] [data-wasla-network]) .wn__meta,
+[data-wasla-network]:is([data-tg-scheme="dark"] [data-wasla-network]) .wn__code-label,
+[data-wasla-network]:is([data-tg-scheme="dark"] [data-wasla-network]) .wn__disclaimer {
+  color: var(--wn-color-neutral-border-strong);
+}
+
+[data-wasla-network]:is([data-tg-scheme="dark"] [data-wasla-network]) fieldset.wn__field {
+  border-color: var(--wn-color-neutral-ink-secondary);
+}
+
+[data-wasla-network]:is([data-tg-scheme="dark"] [data-wasla-network]) .wn__group {
+  border-block-start-color: var(--wn-color-neutral-ink-secondary);
+}
+
+[data-wasla-network]:is([data-tg-scheme="dark"] [data-wasla-network]) .wn__btn {
+  border-color: var(--wn-color-brand-primary);
+  background: var(--wn-color-brand-primary-hover);
+  color: var(--wn-color-neutral-ink-inverse);
+}
+
+[data-wasla-network]:is([data-tg-scheme="dark"] [data-wasla-network]) .wn__btn--primary {
+  border-color: var(--wn-color-brand-primary-border);
+  background: var(--wn-color-brand-primary);
+}
+
+[data-wasla-network]:is([data-tg-scheme="dark"] [data-wasla-network]) .wn__btn--danger {
+  border-color: var(--wn-color-semantic-danger);
+  background: var(--wn-color-semantic-danger-soft);
+  color: var(--wn-color-neutral-ink-primary);
+}
+
+[data-wasla-network]:is([data-tg-scheme="dark"] [data-wasla-network]) .wn__btn--link {
+  border-color: transparent;
+  background: transparent;
+  color: var(--wn-color-brand-primary-border);
+}
+
+[data-wasla-network]:is([data-tg-scheme="dark"] [data-wasla-network]) .wn__notice {
+  background: var(--wn-color-neutral-ink-primary);
+  color: var(--wn-color-neutral-surface-muted);
+}
+
+[data-wasla-network]:is([data-tg-scheme="dark"] [data-wasla-network]) .wn__notice--warn {
+  background: var(--wn-color-semantic-warning-soft);
+  color: var(--wn-color-neutral-ink-primary);
+}
+
+[data-wasla-network]:is([data-tg-scheme="dark"] [data-wasla-network]) .wn__notice--ok {
+  background: var(--wn-color-semantic-success-soft);
+  color: var(--wn-color-neutral-ink-primary);
+}
+
+[data-wasla-network]:is([data-tg-scheme="dark"] [data-wasla-network]) .wn__input,
+[data-wasla-network]:is([data-tg-scheme="dark"] [data-wasla-network]).wn .wn__input {
+  border-color: var(--wn-color-neutral-ink-muted);
+  background: var(--wn-color-neutral-ink-primary);
+  color: var(--wn-color-neutral-surface-muted);
+}
+
+[data-wasla-network]:is([data-tg-scheme="dark"] [data-wasla-network]) .wn__preview {
+  border-color: var(--wn-color-neutral-ink-secondary);
+  background: var(--wn-color-neutral-ink-primary);
+}
+
+[data-wasla-network]:is([data-tg-scheme="dark"] [data-wasla-network]) .wn__code {
+  border-color: var(--wn-color-brand-primary);
+  background: var(--wn-color-neutral-ink-primary);
+}
+
+[data-wasla-network]:is([data-tg-scheme="dark"] [data-wasla-network]) .wn__code-value {
+  color: var(--wn-color-neutral-ink-inverse);
+}

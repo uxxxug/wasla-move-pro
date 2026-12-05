@@ -1,0 +1,31 @@
+{
+  "id": "wr-43-start-tutorial-video-20261109",
+  "goal": "تنفيذُ طلبِ المالكِ 2026-11-09: فيديو تعليميٌّ للراكبِ (التسجيلُ وطلبُ مشوارٍ أو توصيلٍ) وآخرُ للكابتنِ (التسجيلُ والاستخدامُ) يُرسَلُ مع ترحيبِ /start في البوتَينِ، ويُعرَضُ في قسمٍ جديدٍ بصفحةِ /start.",
+  "canonical_source": ["deploy/casaos/start-media/README.md"],
+  "implementation": [
+    "apps/gateway/src/bots/shared/reply-delivery.ts",
+    "apps/gateway/src/container.ts",
+    "packages/application/bots/miniapp-surface.ts",
+    "packages/application/bots/types.ts",
+    "packages/infrastructure/notification/rate-aware-telegram-sender.ts",
+    "packages/infrastructure/notification/telegram-api-sender.ts",
+    "packages/shared/config/index.ts",
+    "packages/shared/i18n/ar.json",
+    "packages/shared/i18n/en.json",
+    "packages/shared/i18n/ur.json",
+    "tests/unit/start-tutorial-video.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": ["docs/roadmap/execution/STATUS.md", "deploy/casaos/start-media/README.md"],
+  "decision": "الفيديو يحلُّ محلَّ رسالةِ open_prompt نفسِها (التعليقُ = نصُّ الدرسِ + open_prompt مع لوحةِ «افتح وَصْلَة») فلا تزيدُ دفعةُ /start عن ثلاثِ رسائلَ ولا يُكسَرُ حدُّ المعدّل؛ والإرسالُ عبرَ محدِّدِ المعدّلِ كعمليةِ sendVideo. ورابطا الفيديو اختياريّانِ عبرَ TUTORIAL_VIDEO_RIDER_URL/TUTORIAL_VIDEO_DRIVER_URL (https فقط)؛ غيابُهما = السلوكُ القديمُ حرفيًّا. وفشلُ sendVideo يرجعُ إلى نصٍّ مع الرابطِ لا إلى صمت. وصفحةُ /start صارت ملفًّا ساكنًا مُركَّبًا للقراءةِ فقط لأنَّ إعدادَ الإنتاجِ تجاوزَ حدَّ 4KB لمعاملِ return في nginx.",
+  "tests": [
+    "tests/unit/start-tutorial-video.test.ts 8/8 (26 expect)",
+    "CI على #747: Lint · Typecheck · Test · التكاملُ على PostgreSQL وRedis حقيقيَّين · المتصفّحُ الحقيقيُّ — خضراء",
+    "تجربةُ nginx معزولةٌ على الخادمِ: nginx -t سليم، /start 200، الوسائطُ video/mp4، والملفُّ المفقودُ 404"
+  ],
+  "not_done": [
+    "لم يُنشَر: النشرُ بموافقةِ المالكِ الصريحةِ فقط",
+    "لم يُختبَر /start في البوتَينِ على تيليجرامَ الحقيقيِّ بعد"
+  ]
+}
