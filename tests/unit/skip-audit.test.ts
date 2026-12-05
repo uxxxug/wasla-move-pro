@@ -1099,7 +1099,9 @@ describe("السجلُّ الحقيقيُّ — أرقامٌ مقيسةٌ مُث
     // ملفّا `wr-75-direct-chat-cards.test.ts` و`wr-75-direct-chat-cards-multi-instance.test.ts`.
     // زيادةٌ (WR-76 · الانتقالُ المبكّرُ عندَ رفضِ جميعِ سائقي الدائرة · 2026-12-03 · حزمةُ `wr-76-circle-first-all-declined-20261203`): 247 —
     // ملفُّ `wr-76-circle-first-all-declined.test.ts`.
-    expect(SKIP_REGISTRY).toHaveLength(247);
+    // زيادةٌ (WR-NONE · جسرُ الهويّةِ `move.identity.linked` · 2026-12-04 · حزمةُ `wr-none-p1-identity-link-20261204`): 248 —
+    // ملفُّ `deferred/core-integration/tests/move-identity-linked.test.ts` (إحدى عشرةَ حالةً على PostgreSQL حقيقيٍّ).
+    expect(SKIP_REGISTRY).toHaveLength(248);
     // زيادةٌ (WR-39 · المحوُ الفوريُّ للوسائطِ · 2026-11-04): 227 —
     // `wr-39-erasure-media-purge.test.ts` (ستُّ حالاتٍ على PostgreSQL حقيقيٍّ
     // في وظيفةِ التكاملِ).
@@ -1150,7 +1152,8 @@ describe("السجلُّ الحقيقيُّ — أرقامٌ مقيسةٌ مُث
     // زيادةٌ (WR-73 · 2026-12-02): 1984 — حالاتُ `wr-73-direct-chat-media.test.ts` الأربعَ عشرة.
     // زيادةٌ (WR-75 · 2026-12-03): 2002 — حالاتُ `wr-75-direct-chat-cards.test.ts` الأربعَ عشرةَ و`wr-75-direct-chat-cards-multi-instance.test.ts` الأربع.
     // زيادةٌ (WR-76 · 2026-12-03): 2009 — حالاتُ `wr-76-circle-first-all-declined.test.ts` السبع.
-    expect(SKIP_REGISTRY.reduce((sum, entry) => sum + entry.skipped, 0)).toBe(2009);
+    // زيادةٌ (WR-NONE · 2026-12-04): 2020 — حالاتُ `move-identity-linked.test.ts` الإحدى عشرةَ.
+    expect(SKIP_REGISTRY.reduce((sum, entry) => sum + entry.skipped, 0)).toBe(2020);
     // زيادةٌ (WR-42 · التدخّلُ الإداريُّ · 2026-11-04): 1834 — حالاتُ
     // `wr-42-admin-order-intervention.test.ts` الثماني، ثمَّ 1836 بعدَ ملاحظتَي
     // المراجعةِ: حالتا `NULL` و`scheduled`.
@@ -1164,8 +1167,11 @@ describe("السجلُّ الحقيقيُّ — أرقامٌ مقيسةٌ مُث
     // (ADR 0095) فنُقِلَ اختباراهُ إلى `deferred/core-integration/tests/`،
     // ولا خطوةَ تُشغِّلُ مؤجَّلاً. والصدقُ أن يُعلَنَ ذلكَ بياناً لا أن يُزعَمَ
     // لهما مُشغِّلٌ. والرقمُ السابقُ يبقى مذكوراً ههنا لا ممحوّاً (`ح-8`).
-    expect(unrun).toHaveLength(3);
+    // وصارَ أربعةً يومَ 2026-12-04: أُضيفَ ملفُّ جسرِ الهويّةِ إلى المنطقةِ المؤجَّلةِ
+    // نفسِها، فبيانُ عدمِ التشغيلِ أصدقُ من مُشغِّلٍ مزعومٍ.
+    expect(unrun).toHaveLength(4);
     expect(unrun.map((entry) => entry.file).sort()).toEqual([
+      "deferred/core-integration/tests/move-identity-linked.test.ts",
       "deferred/core-integration/tests/wasla-core-transport.test.ts",
       "deferred/core-integration/tests/wasla-fulfillment-lifecycle.test.ts",
       // نُقِلَ يومَ 2026-09-13 إلى منطقةِ التأجيلِ (`S-4` · ADR 0097): تجربةٌ

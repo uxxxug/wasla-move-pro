@@ -784,6 +784,17 @@ export const ROLLBACK_DECLARATIONS: readonly RollbackDeclaration[] = [
     documentedIn: null,
   },
   {
+    migration: "20261213120000_i1_move_identity_linked.sql",
+    change: "drop_function:enqueue_move_event(6)",
+    why: "I1 (ربطُ الهويّةِ، `P-1`) — البابُ الواحدُ `enqueue_move_event` اتّسعَ بوسيطٍ سابعٍ `p_entity_type text default 'fulfillment'` ليُودِعَ حدثاً كيانُه `identity` لا `fulfillment`، و`create or replace` لا تُبدِّلُ التحميلَ القديمَ بل تُنشئُ ثانياً فيصيرُ النداءُ بستّةِ وسائطَ مُبهَماً (`function is not unique`) — فحُذِفَ الستّةُ صريحةً. ولا فقدَ عقدٍ: البديلُ السبعيُّ يقبلُ النداءَ الستّيَّ بالضبطِ (الافتراضيُّ `'fulfillment'` هوَ ما كانَت الستّةُ تكتبُه حرفاً في العمودِ نفسِه)، والصلاحياتُ تُسحَبُ من التحميلِ الجديدِ كما كانت للقديمِ. والعودةُ إعادةُ تطبيقِ نصِّ التحميلِ الستّيِّ من `20260911100100_w5_core_inbox_move_outbox.sql` — تراجعٌ سلوكيٌّ (فقدُ إمكانِ إيداعِ كيانٍ غيرِ `fulfillment`) لا فقدُ عقدٍ ولا تضييقُ صلاحياتٍ جديد. وقد قِيسَ الغموضُ فعلاً: ٢٩ اختبارَ تأجيلٍ سقطَت قبلَ الحذفِ وعادَت بعدَه.",
+    breaksPreviousRelease: false,
+    rollbackPath: "code-only",
+    coupledDeploy: false,
+    owner: "منفّذ المستودع",
+    criticalPath: null,
+    documentedIn: null,
+  },
+  {
     migration: "20260918040000_f12_05_mutual_rating_driver_summary.sql",
     change: "revoke_function:completed_ride_summary(2)",
     why: "الهجرةُ تُعيدُ تعريفَ `completed_ride_summary` بـ`create or replace` **بالتوقيعِ والمردِّ نفسِها** (F12-05): تُوسِّعُ المنظورَ من راكبٍ وحده إلى راكبٍ **أو** سائقٍ مُسنَدٍ — والاتّجاهُ يُستنتَجُ من علاقةِ الطلبِ لا من دورٍ مُسبَقٍ. والسحبُ إعادةُ قفلِ السطحِ كما كانَ، و`create or replace` تُعيدُ المنحَ المبدئيَّ لـ`public` فلا يُترَكُ ذلكَ لحُسنِ الظنِّ. **ولا كسرَ لنسخةٍ سابقةٍ**: عقدُ الراكبِ القائمُ محفوظٌ حرفاً (`driver` و`rating` كما كانَا)، والزيادةُ `rider` و`direction` حقولٌ جديدةٌ لا تُقرأُها شيفرةُ الأمسِ. والعودةُ إعادةُ تطبيقِ النسخةِ السابقةِ من `20260914010000` وحدَها.",

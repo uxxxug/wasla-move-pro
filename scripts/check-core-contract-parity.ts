@@ -36,6 +36,11 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  CORE_IDENTITY_CHANNELS,
+  identityLinkDedupKey,
+  MOVE_IDENTITY_LINKED_EVENT_TYPE,
+} from "../packages/domain/identity/core-link.ts";
+import {
   ENVELOPE_SPEC,
   type FieldSpec,
   type ObjectSpec,
@@ -65,6 +70,9 @@ const CONTRACTS_DIR = "docs/contracts/core";
 const W4_MIGRATION = "deferred/core-integration/migrations/20260911100000_w4_operational_jobs.sql";
 const W5_MIGRATION =
   "deferred/core-integration/migrations/20260911100100_w5_core_inbox_move_outbox.sql";
+// هجرةُ ربطِ الهويّةِ (`ADR-W09`) — في المنطقةِ المؤجَّلةِ كأخواتِها، ومُقابِلُها يقرؤها.
+const I1_MIGRATION =
+  "deferred/core-integration/migrations/20261213120000_i1_move_identity_linked.sql";
 const CORE_OPENAPI = join(CONTRACTS_DIR, "transport/core-v1.yaml");
 const CORE_OUTBOUND_DOC = join(CONTRACTS_DIR, "transport/outbound-delivery.md");
 
@@ -235,6 +243,68 @@ export function compareStateMachine(w4: string, w5: string): readonly Breach[] {
 }
 
 /**
+ * مقابلةُ عقدِ ربطِ الهويّةِ بهجرتِه (`ADR-W09`).
+ *
+ * الحاجزُ هنا لأنّ النوعَ **ليسَ في** `MOVE_EVENT_TYPES`: لو حُرِسَ بقائمةِ
+ * أحداثِ المهمّةِ لَما حُرِسَ ألبتّةَ، ولو أُضيفَ إليها لَطالَبَهُ الحاجزُ السادسُ
+ * بانتقالٍ في `TRANSITIONS` لا وجودَ له. فله حراستُه المستقلّةُ، وتقرأُ:
+ *   (١) نوعَ الحدثِ ومفتاحَ منعِ التكرارِ — حرفاً كما في الشيفرةِ.
+ *   (٢) مفرداتَ القنواتِ — كلُّ قناةٍ في الشيفرةِ مذكورةٌ في القيدِ، **ولا
+ *       قناةَ في القيدِ ليست في الشيفرةِ** (اتّجاهانِ: قيدٌ أوسعُ يمرِّرُ ما
+ *       نُعلِنُ رفضَه، وقيدٌ أضيقُ يرفضُ ما نُرسِلُه).
+ *   (٣) الدالّتَينِ — البابَ المختبَرَ ودالّةَ الملءِ — موجودتانِ تعريفاً.
+ */
+export function compareIdentityLink(migration: string): readonly Breach[] {
+  const breaches: Breach[] = [];
+
+  if (!migration.includes(`'${MOVE_IDENTITY_LINKED_EVENT_TYPE}'`)) {
+    breaches.push({
+      where: I1_MIGRATION,
+      why: `نوعُ الحدثِ \`${MOVE_IDENTITY_LINKED_EVENT_TYPE}\` مُعلَنٌ في الشيفرةِ ولا يُقبَلُ في قيدِ الطابورِ`,
+    });
+  }
+
+  const dedupPrefix = identityLinkDedupKey("");
+  if (!migration.includes(`'${dedupPrefix}'`)) {
+    breaches.push({
+      where: I1_MIGRATION,
+      why: `مفتاحُ منعِ التكرارِ \`${dedupPrefix}<legacy_id>\` في الشيفرةِ لا تبنيه الهجرةُ`,
+    });
+  }
+
+  const checkClause = migration.slice(migration.indexOf("p_channel_type not in"));
+  const clause = checkClause.slice(0, checkClause.indexOf(")"));
+  for (const channel of CORE_IDENTITY_CHANNELS) {
+    if (!clause.includes(`'${channel}'`)) {
+      breaches.push({
+        where: I1_MIGRATION,
+        why: `القناةُ \`${channel}\` في الشيفرةِ ليست في قيدِ الهجرةِ — فيُرفَضُ ما نُرسِلُه`,
+      });
+    }
+  }
+  for (const quoted of clause.matchAll(/'([a-z_]+)'/g)) {
+    const channel = quoted[1] as string;
+    if (!(CORE_IDENTITY_CHANNELS as readonly string[]).includes(channel)) {
+      breaches.push({
+        where: I1_MIGRATION,
+        why: `القناةُ \`${channel}\` في قيدِ الهجرةِ ليست في الشيفرةِ — فيُقبَلُ ما لا نُعلِنُه`,
+      });
+    }
+  }
+
+  for (const fn of ["enqueue_move_identity_linked", "link_wasla_identity_to_core"]) {
+    if (!migration.includes(`function ${fn}(`)) {
+      breaches.push({
+        where: I1_MIGRATION,
+        why: `الدالّةُ \`${fn}\` مُعلَنةٌ في الشيفرةِ ولا تعريفَ لها`,
+      });
+    }
+  }
+
+  return breaches;
+}
+
+/**
  * صفٌّ من جدولِ تصنيفِ الردودِ في `outbound-delivery.md`: نصُّ الردِّ، ثمَّ الحكمُ.
  * والجدولُ يُقرأُ من الوثيقةِ لا يُكتَبُ ههنا: لو نُسِخَ لَصارَ للحكمِ مصدرانِ.
  */
@@ -379,6 +449,7 @@ function main(): void {
     ...compareContracts(readSchemas()),
     ...compareStateMachine(readFileSync(W4_MIGRATION, "utf8"), readFileSync(W5_MIGRATION, "utf8")),
     ...compareTransport(),
+    ...compareIdentityLink(readFileSync(I1_MIGRATION, "utf8")),
   ];
 
   if (breaches.length > 0) {
@@ -391,7 +462,7 @@ function main(): void {
   }
 
   console.log(
-    `✓ عقودُ CORE مُطابَقةٌ: مغلَّفٌ + ${Object.keys(PAYLOAD_SPECS).length} حمولةً · آلةُ الحالاتِ مُطابِقةٌ للهجرتَينِ (${OPERATIONAL_JOB_STATES.length} حالاتٍ · ${Object.keys(TRANSITIONS).length} انتقالاتٍ) · ثوابتُ الناقلِ مُطابِقةٌ لعقدِ النقلِ المنقولِ`,
+    `✓ عقودُ CORE مُطابَقةٌ: مغلَّفٌ + ${Object.keys(PAYLOAD_SPECS).length} حمولةً · آلةُ الحالاتِ مُطابِقةٌ للهجرتَينِ (${OPERATIONAL_JOB_STATES.length} حالاتٍ · ${Object.keys(TRANSITIONS).length} انتقالاتٍ) · ثوابتُ الناقلِ مُطابِقةٌ لعقدِ النقلِ المنقولِ · ربطُ الهويّةِ مُطابِقٌ لهجرتِه (${CORE_IDENTITY_CHANNELS.length} قنواتٍ)`,
   );
 }
 
