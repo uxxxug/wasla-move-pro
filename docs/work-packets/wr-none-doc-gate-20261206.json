@@ -1,0 +1,29 @@
+{
+  "id": "wr-none-doc-gate-20261206",
+  "goal": "تثبيتُ بوابةِ التوثيقِ المصنِّفةِ doc-gate (Core ADR 0023) في MOVE Pro: لا يُدمَجُ طلبٌ لا يحدّثُ وثائقَ نوعِ تغييرِه في الطلبِ نفسِه.",
+  "canonical_source": [
+    "tools/doc-gate/README.md",
+    "CONTRIBUTING.md"
+  ],
+  "implementation": [
+    ".github/workflows/doc-gate.yml"
+  ],
+  "state": [
+    "docs/SYSTEM_STATE.md"
+  ],
+  "roadmap": [
+    "ROADMAP.md"
+  ],
+  "affected_docs": [],
+  "no_other_affected_docs_reason": "الوثائقُ المتأثّرةُ كلُّها خارجَ docs/ (AGENTS.md وCONTRIBUTING.md وtools/doc-gate/README.md) إلّا سجلَّ الاستثناءِ الجديدَ docs/governance/DOC_GATE_OVERRIDES.md المذكورَ هنا.",
+  "decision": "المحرّكُ مشتركٌ حرفيّاً مع Core وMarket (بصمة 64ded758…)؛ السياسةُ محلّيّة. تُضافُ البوابةُ ولا تحلُّ محلَّ check-execution-roadmap ولا check-state-sync. التفعيلُ الإلزاميُّ بـRuleset بعدَ الدمج.",
+  "tests": [
+    "tools/doc-gate/doc-gate.test.mjs"
+  ],
+  "evidence": [
+    {
+      "command": "node --test tools/doc-gate/",
+      "result": "31/31 محلّيّاً"
+    }
+  ]
+}

@@ -25,6 +25,7 @@
 | هل الإنتاجُ جاهز؟ وما المحجوبُ ولماذا؟ | `docs/governance/PRODUCTION_READINESS_GATE.md` | **الحالاتُ تتغيّرُ هنا وحدَه، وبدليلٍ يستوفي شرطَ البند** |
 | أسئلةٌ تنتظرُ قرارَ المالك | `docs/governance/OWNER-QUESTIONS-20261009.md` | |
 | ما الحالةُ الراهنةُ لكلِّ بندٍ هندسيّ، وسجلُّ ما نُفِّذ | `docs/SYSTEM_STATE.md` | سجلٌّ تراكميّ: الأحدثُ قربَ الأعلى |
+| **قاعدةُ التوثيقِ في الدفعةِ نفسِها** (ما الوثيقةُ الواجبُ تحديثُها لكلِّ نوعِ تغيير) | `tools/doc-gate/README.md` · `tools/doc-gate/policy.json` · [`wasla-core/docs/governance/DOCUMENTATION_RULE.md`](https://github.com/uxxxug/wasla-core/blob/main/docs/governance/DOCUMENTATION_RULE.md) | **Core ADR 0023: الحالةُ `doc-gate` تُسقِطُ كلَّ طلبٍ لا يحدّثُ وثيقةَ تصنيفِه تحديثاً حقيقياً؛ الاستثناءُ الطارئُ في `docs/governance/DOC_GATE_OVERRIDES.md`** |
 | **خارطةُ التنفيذِ الحاكمة وحالةُ بنودِها** | `docs/roadmap/execution/ORDER-20261012.md` · `docs/roadmap/execution/STATUS.md` | **`DEC-25`: ملزمةٌ لكلِّ عمل؛ الحالةُ تتغيّرُ في PR التنفيذِ نفسِه ويفرضُها `check-execution-roadmap.ts` (ADR 0262)** |
 | خارطةُ البنودِ السابقةِ ومعاييرُ قبولِها | `docs/ROADMAP-MASTER.md` · `docs/ROADMAP-PRODUCT-DEBT.md` (زيادةٌ لها) | سارية؛ وعندَ التداخلِ يحكمُ أمرُ المالكِ الأحدث (`DEC-25`) |
 | سجلُّ التنفيذِ المرتبطُ بالتغييرات | `ROADMAP.md` | يفرضُه `check-roadmap.mjs` على كلِّ تغييرٍ في الكود |
