@@ -1,0 +1,17 @@
+{
+  "id": "wr-none-doc-gate-pull-request-20261206",
+  "goal": "نقلُ بوابةِ التوثيقِ doc-gate من pull_request_target (محجوبٌ افتراضياً في المستودعاتِ العامّةِ منذُ 2026-12-02) إلى pull_request بمحرّكِ الفرعِ الأساسيّ، بتصميمٍ واحدٍ مع Core وMarket.",
+  "canonical_source": ["tools/doc-gate/README.md"],
+  "implementation": [".github/workflows/doc-gate.yml"],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": ["CONTRIBUTING.md"],
+  "decision": "لا استثناءَ لسياسةِ أحداثِ Actions. الوظيفةُ doc-gate على pull_request بقراءةٍ فقط وبلا أسرار، والمحرّكُ والسياسةُ من الفرعِ الأساسيِّ بـgit show، وهي الفحصُ المطلوبُ في Ruleset 28844745. الخطرُ المتبقّي: طلبٌ يعدّلُ سيرَ العملِ يُشغِّلُ نسختَه — يُصنَّفُ gates ويظهرُ في المراجعة.",
+  "tests": ["tools/doc-gate/doc-gate.test.mjs"],
+  "evidence": [
+    {
+      "command": "node --test tools/doc-gate/",
+      "result": "31/31 محلّيّاً"
+    }
+  ]
+}
