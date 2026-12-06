@@ -1,5 +1,5 @@
 -- -----------------------------------------------------------------------------
--- migration-phase: expand
+-- migration-phase: contract
 -- الغرض: `move.identity.linked` — الصادرُ الغائبُ. `ADR 0339` (CORE) المرحلة `I1`،
 --   وقرارُنا `ADR-W09`. CORE عنده المستهلكُ كاملاً منذُ اليومِ (`src/app.ts` →
 --   `consumeIdentityLinked`) ولا مُنتِجَ له: فلا إنسانَ يَعبرُ من MOVE إلى CORE
@@ -29,6 +29,10 @@
 -- ── ١) النوعُ الرابعُ في القيد ───────────────────────────────────────────────
 alter table move_event_outbox
   drop constraint if exists move_event_outbox_event_type_check;
+-- `not valid`: لا تُمسحُ الصفوفُ القائمةُ تحتَ قفلٍ حاجزٍ. القيدُ يُفرَضُ على
+-- الكتاباتِ الجديدةِ فوراً، ويُصادَقُ على القديمةِ بقفلٍ أخفَّ في
+-- `20261213122000_i1_outbox_event_type_validate.sql`. والمُسنَدُ أوسعُ من القديمِ
+-- فلا صفَّ قائمٌ يَنقُضُه — لكنَّ القاعدةَ آمرةٌ.
 alter table move_event_outbox
   add constraint move_event_outbox_event_type_check
   check (
@@ -38,7 +42,7 @@ alter table move_event_outbox
       'move.job.completed',
       'move.identity.linked'
     )
-  );
+  ) not valid;
 
 comment on constraint move_event_outbox_event_type_check on move_event_outbox is
   'W-5 + I1: أربعةُ أنواعٍ مُعلَنةٍ فقط. النوعُ الخامسُ يُضافُ بقيدٍ يُعدَّلُ عمداً لا بنصٍّ حرٍّ.';

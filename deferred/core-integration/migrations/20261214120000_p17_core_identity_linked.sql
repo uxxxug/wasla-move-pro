@@ -1,5 +1,5 @@
 -- -----------------------------------------------------------------------------
--- migration-phase: expand
+-- migration-phase: contract
 -- الغرض: `P-1.7` — نصفُ العودةِ من ربطِ الهويّة: `core.identity.linked` v1 من
 --   CORE إلى MOVE (قرارُ المالك D-2 = أ، 2026-12-06؛ ADR 0024 في wasla-core؛
 --   ADR-W10 هنا). CORE يُصدِرُه في معاملةِ الربطِ نفسِها، وMOVE يملأُ به
@@ -34,6 +34,8 @@
 -- ── ١) النوعُ الثالثُ في قيدِ الوارد ───────────────────────────────────────────
 alter table core_event_inbox
   drop constraint if exists core_event_inbox_event_type_check;
+-- `not valid` ثمَّ `validate` في ملفٍّ آخرَ: القيدُ يُفرَضُ على الجديدِ فوراً،
+-- والقديمُ يُصادَقُ بقفلٍ أخفَّ (`20261214122000_p17_core_event_inbox_validate.sql`).
 alter table core_event_inbox
   add constraint core_event_inbox_event_type_check
   check (
@@ -42,15 +44,14 @@ alter table core_event_inbox
       'core.fulfillment.cancelled',
       'core.identity.linked'
     )
-  );
+  ) not valid;
 
 comment on constraint core_event_inbox_event_type_check on core_event_inbox is
   'W-5 + P-1.7: ثلاثةُ أنواعٍ مستهلَكةٍ فقط. الرابعُ يُضافُ بقيدٍ يُعدَّلُ عمداً.';
 
--- هويّةُ CORE الواحدةُ لا تُربَطُ بمستخدمَينِ عندَ MOVE (لا دمجَ صامتاً، B-2): الدالّةُ
--- تفحصُ ذلكَ تحتَ قفلٍ، والفهرسُ يجعلُه قيداً لا عادةً. وكلُّ القيمِ اليومَ فارغة.
-create unique index if not exists wasla_identities_core_identity_id_key
-  on wasla_identities (core_identity_id) where core_identity_id is not null;
+-- الفهرسُ الفريدُ الذي يجعلُ «هويّةُ CORE الواحدةُ لا تُربَطُ بمستخدمَين» قيداً لا
+-- عادةً (B-2) انتقلَ إلى `20261214122500_p17_core_identity_id_unique_index.sql`
+-- لأنّ `create index concurrently` لا تُقبَلُ داخلَ معاملةٍ فلا تُجمَعُ مع غيرِها (CAP-007).
 
 -- ── ٢) تطبيقُ `core.identity.linked` ─────────────────────────────────────────
 create or replace function apply_core_identity_linked(p_event_id uuid)

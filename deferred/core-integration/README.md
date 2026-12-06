@@ -44,6 +44,18 @@
 وأُضيفَت الهجرةُ `20261214120000_p17_core_identity_linked.sql` (مستهلِكُ
 `core.identity.linked` والمصالحة — [ADR-W10](../../docs/wasla-pro/11-adr.md)).
 
+**زيادةٌ 2026-12-06 — المنطقةُ تُطبَّقُ بالمُطبِّقِ الآمنِ لا بحلقةِ `psql`:** صارَت
+الخطوةُ `bun run scripts/migrate.ts --dir deferred/core-integration/migrations`.
+والمُطبِّقُ يقرأُ طورَ كلِّ ملفٍّ فيحكمُ عليه بحكمِ السلسلةِ الرئيسةِ نفسِه، فكشَفَ
+على المنطقةِ ثلاثةَ مخالفاتٍ حقيقيّةٍ كانت حلقةُ `psql --single-transaction` تُخفيها:
+`create index` بلا `concurrently` على جدولٍ حارٍّ، وإسقاطُ قيدٍ خارجَ طورِ `contract`،
+وقيدٌ يُضافُ بلا `not valid`. وأُصلِحَت بالنصِّ لا بالاستثناءِ:
+`20261213122000_i1_outbox_event_type_validate.sql` و
+`20261214122000_p17_core_event_inbox_validate.sql` (طورُ `validate`) و
+`20261214122500_p17_core_identity_id_unique_index.sql` (طورُ `index`، فهرسٌ
+متزامنٌ في ملفِّه وحدَه)، والقيدانِ يُضافانِ الآنَ `not valid`. والحكمُ الكاملُ في
+[`docs/governance/MIGRATION-RUNNER.md`](../../docs/governance/MIGRATION-RUNNER.md).
+
 ## ما يحرسُ هذا المجلَّد
 
 `scripts/check-deferred-area.ts` — لا استيرادَ من `deferred/` في الشجرةِ الحيّةِ،
