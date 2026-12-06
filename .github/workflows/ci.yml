@@ -1677,6 +1677,81 @@ jobs:
   # وحدُّها المُعلَنُ: طلبُ دمجٍ من نسخةٍ متشعّبةٍ لا يُمنَح أسرارَ المستودعِ في
   # GitHub Actions أصلاً، فتُتخطّى الوظيفةُ هناك — ولا يُتخطّى شيءٌ في الدفعِ إلى
   # `main` ولا في طلبِ دمجٍ من المستودعِ نفسِه، وهو مسارُ هذا المستودعِ الفعليّ.
+  # P-1.7 (D-2 = أ): ربطُ الهويّةِ ذهاباً وإياباً على PostgreSQL حقيقيّ. قاعدةٌ مستقلّةٌ
+  # تُطبَّقُ عليها هجراتُ التطبيقِ بالمُطبِّقِ الآمنِ ثمَّ **فوقَها** هجراتُ
+  # `deferred/core-integration` — وهيَ مؤجَّلةٌ عن قاعدةِ المنتجِ (O-7 · ADR 0095 ·
+  # ADR-W04)، فلا تُطبَّقُ في وظيفةِ `integration` ولا في النشر. وكانَت اختباراتُ
+  # المنطقةِ المؤجَّلةِ قبلَ هذا لا تجري في CI أصلاً (`runsIn: null`).
+  deferred-core-integration:
+    name: تكامل CORE المؤجَّل على PostgreSQL حقيقي (P-1.7)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: waslah
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      - name: أدوار Supabase التي تفترضها الهجرات
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d waslah -v ON_ERROR_STOP=1 <<'SQL'
+          do $$ begin
+            if not exists (select 1 from pg_roles where rolname = 'anon') then
+              create role anon nologin noinherit;
+            end if;
+            if not exists (select 1 from pg_roles where rolname = 'authenticated') then
+              create role authenticated nologin noinherit;
+            end if;
+            if not exists (select 1 from pg_roles where rolname = 'service_role') then
+              create role service_role nologin noinherit bypassrls;
+            end if;
+          end $$;
+          SQL
+
+      - name: تطبيق هجرات التطبيق بالمُطبِّقِ الآمن
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/waslah
+        run: bun run scripts/migrate.ts
+
+      # المؤجَّلُ فوقَ المُطبَّقِ، بالترتيبِ، وكلُّ ملفٍّ في معاملةٍ واحدةٍ تسقطُ كاملةً.
+      - name: تطبيق هجرات deferred/core-integration فوقها (قاعدة اختبار فقط)
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set -euo pipefail
+          for f in $(ls deferred/core-integration/migrations/*.sql | sort); do
+            echo "→ $f"
+            psql -h localhost -U postgres -d waslah -v ON_ERROR_STOP=1 --single-transaction -q -f "$f"
+          done
+
+      - name: اختبارات deferred/core-integration (ربط الهويّة ذهاباً وإياباً · W-5)
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/waslah
+        run: |
+          set -euo pipefail
+          bun test deferred/core-integration/tests/ 2>&1 | tee /tmp/deferred-tests.log
+
+      # الحاجزُ نفسُه الذي يحرسُ وظيفةَ التكامل: كلُّ ملفٍّ هنا مُعلَنٌ مُشغَّلاً
+      # (`runsIn`)، فأيُّ تخطٍّ فيه إخفاقٌ لا خُضرة.
+      - name: منع تخطّي اختبارات deferred/core-integration صامتاً
+        run: bun run scripts/check-no-skipped-tests.ts /tmp/deferred-tests.log
+
   real-redis:
     name: تكامل على Redis حقيقي
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository

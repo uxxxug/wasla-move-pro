@@ -72,6 +72,8 @@ export type MoveEventType = (typeof MOVE_EVENT_TYPES)[number];
 export const CONSUMED_CORE_EVENT_TYPES = [
   "core.fulfillment.created",
   "core.fulfillment.cancelled",
+  // P-1.7 (D-2 = أ): جوابُ CORE على ربطِ الهويّة — مُناديه `apply_core_identity_linked`.
+  "core.identity.linked",
 ] as const;
 export type ConsumedCoreEventType = (typeof CONSUMED_CORE_EVENT_TYPES)[number];
 

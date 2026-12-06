@@ -81,6 +81,22 @@ $ bun run live:core-identity-link
 والنداءاتُ الستّةُ غامضةٌ — ففشلَت **٢٩** حالةً من الاختباراتِ المؤجَّلةِ القائمة.
 أُصلِحَ بـ`drop function if exists` قبلَ الإنشاء، وعادَ العددُ إلى ٥٦/٠.
 
+## ٣-ج. ربطُ الهويّةِ ذهاباً وإياباً (`P-1.7` · 2026-12-06) — ١٧ اختبارَ تكاملٍ و٩ خطواتٍ حيّة
+
+```
+$ TEST_DATABASE_URL=… bun test deferred/core-integration/tests
+  →  73 pass, 0 fail   (56 قائمة + 17 جديدة)   892 expect()
+$ bun test deferred/core-integration/tests          # بلا قاعدة
+  →  0 pass, 77 skip, 0 fail   (بوابةُ المخطَّطِ تُعلِنُ السبب)
+$ bun run live:core-identity-roundtrip
+  →  9 خطوات, 0 فشل, exit 0   (الرحلةُ كاملةً 1735ms)
+```
+
+وفي CI وظيفةٌ جديدةٌ `deferred-core-integration` تُشغِّلُ الملفّاتِ الأربعةَ على
+PostgreSQL حقيقيٍّ، وحاجزُ «منع التخطّي» يُسقِطُها إن تُخطِّيَ شيء. **الإخفاقُ
+المُدوَّن:** التشغيلُ الحيُّ الأوّلُ ٨/٩ (سباقُ قراءةٍ في السكربت) — التفصيلُ في
+[١٩](19-identity-link.md).
+
 ## ٤. الدليلُ الحيّ: MARKET→CORE→MOVE→CORE
 
 `bun run live:core-interop` — **١٠ خطوات، ٠ فشل**، التفصيلُ في

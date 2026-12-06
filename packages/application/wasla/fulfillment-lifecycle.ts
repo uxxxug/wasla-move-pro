@@ -85,6 +85,11 @@ export interface FulfillmentLifecycleStore {
   ingestCoreEvent(envelope: EventEnvelope): Promise<Result<IngestOutcome, PortFailureError>>;
   applyFulfillmentCreated(eventId: string): Promise<Result<ApplyOutcome, PortFailureError>>;
   applyFulfillmentCancelled(eventId: string): Promise<Result<ApplyOutcome, PortFailureError>>;
+  /**
+   * P-1.7: يُثبِّتُ `core_identity_id` من `core.identity.linked` مرّةً واحدة. لا مهمّةَ
+   * له، فـ`jobId` و`state` في حصيلتِه `null`، و`note` سببُ التجاهلِ إن تُجوهِل.
+   */
+  applyIdentityLinked(eventId: string): Promise<Result<ApplyOutcome, PortFailureError>>;
   accept(
     fulfillmentId: string,
     correlationId: string,
@@ -201,7 +206,9 @@ export function createFulfillmentLifecycle(store: FulfillmentLifecycleStore): Fu
     const applied =
       eventType === "core.fulfillment.created"
         ? await store.applyFulfillmentCreated(eventId)
-        : await store.applyFulfillmentCancelled(eventId);
+        : eventType === "core.fulfillment.cancelled"
+          ? await store.applyFulfillmentCancelled(eventId)
+          : await store.applyIdentityLinked(eventId);
     return isErr(applied) ? err(portFailure(applied.error)) : ok(applied.value);
   }
 

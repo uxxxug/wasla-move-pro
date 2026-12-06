@@ -42,7 +42,8 @@ describe("منطقةُ التأجيلِ — الحاجزُ أخضرُ على ا�
   test("المُدخلُ الحقيقيُّ يقرأُ شجرةً حيّةً غيرَ فارغةٍ — وإلّا فالأخضرُ كاذبٌ", () => {
     const inputs = defaultInputs();
     expect(inputs.sources.length).toBeGreaterThan(500);
-    expect(inputs.deferredMigrations.length).toBe(7);
+    // ثمانٍ منذُ 2026-12-06 (`P-1.7`): هجرةُ `20261214120000_p17_core_identity_linked.sql`.
+    expect(inputs.deferredMigrations.length).toBe(8);
     // مجلّدانِ مؤجَّلانِ منذُ `S-4`: `core-integration` و`field-experiments`.
     expect(inputs.readmes.length).toBe(2);
   });

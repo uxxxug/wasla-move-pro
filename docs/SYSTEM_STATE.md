@@ -7718,3 +7718,30 @@ Slow 4G: FCP 4,108 · LCP 4,692 · السطحُ المرسومُ 4,692 ms — غ
 **ما لا يُدَّعى:** لا مُناديَ للدالّةِ من مسارِ التطبيقِ بعد (`R-13`)، ولا حدثَ عودةٍ يُملأُ به
 `core_identity_id`، والهجرةُ باقيةٌ في منطقةِ التأجيل، ولا نشرَ ولا قياسَ على نطاقٍ حقيقيّ —
 المقيسُ `localhost`. والتفصيلُ وحدودُه في [١٩](wasla-pro/19-identity-link.md).
+
+## زيادةٌ 2026-12-06 — `WR-NONE`: ربطُ الهويّةِ ذهاباً وإياباً (البند `P-1.7`) — الحزمة `wr-none-p17-identity-roundtrip-20261206`
+
+قرارُ المالكِ D-2 = أ (2026-12-06): CORE يُصدِرُ `core.identity.linked` v1 بعدَ أن يُثبِّتَ
+الربط (wasla-core#68، دمجُ `5bf32b3`، ADR 0024 عندَه). وفي MOVE Pro:
+
+- **موضعُ النداء** (`O-8` · `ADR-W10`): تسجيلُ العميلِ والسائقِ في
+  `packages/infrastructure/identity/directories.ts` يُودِعُ `move.identity.linked` في
+  معاملتِه نفسِها عبرَ `packages/infrastructure/identity/core-identity-link.ts`، مُعلَّقاً على
+  `CORE_IDENTITY_LINK_ENABLED=true` (غيرُ مضبوطٍ في أيِّ نشر؛ بلا ضبطٍ لا تغيُّرَ في التسجيل).
+- **المستهلِك**: `core.identity.linked` في `CONSUMED_CORE_EVENT_TYPES` وفي جدولِ الحمولات،
+  و`apply_core_identity_linked` تملأُ `wasla_identities.core_identity_id` مرّةً واحدة —
+  والمخالفُ يُتجاهَلُ بملحوظةٍ بلا كتابة.
+- **المصالحة**: `reconcile_core_identity_links` وأمرُ `bun run reconcile:core-identity-links`.
+- **هجرةٌ مؤجَّلة** `deferred/core-integration/migrations/20261214120000_p17_core_identity_linked.sql`
+  وعقدٌ منقولٌ `docs/contracts/core/core.identity.linked.v1.schema.json` (مثبَّتٌ على `5bf32b3`).
+- **CI**: وظيفةُ `deferred-core-integration` تُشغِّلُ اختباراتِ المنطقةِ المؤجَّلةِ على
+  PostgreSQL حقيقيّ؛ و`runsIn` لملفّاتِها الأربعةِ صارَ خطوتَها.
+
+**الأرقام:** `bun test` **9493 ناجحاً · 2362 متخطّى · 0 فاشل** (923 ملفّاً) · المؤجَّلةُ على
+قاعدةٍ **73/0** (منها 17 جديدة) · `live:core-identity-roundtrip` **9/9** والرحلةُ كاملةً
+**1735ms** · lint/typecheck نظيفان.
+
+**ما لا يُدَّعى:** لا نشرَ ولا تفعيلَ في الإنتاج (الهجراتُ مؤجَّلةٌ والعلَمُ مُطفأ)، ولا ربطَ
+للمستخدمين القدامى، ولا مسارَ 409 حيّاً، ولا جدولةَ للمصالحة. والتفصيلُ في
+[١٩](wasla-pro/19-identity-link.md).
+

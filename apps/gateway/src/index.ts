@@ -881,7 +881,7 @@ const onboarding =
     : {
         onboarding: {
           viewer: me.viewer,
-          riders: createRiderDirectory(container.sql),
+          riders: createRiderDirectory(container.sql, container.coreIdentityLink),
           cities: onboardingCities,
           driverPhoneProofs,
           referrals: referralStore,
@@ -890,7 +890,7 @@ const onboarding =
         // `PRD-105` — تسجيلُ السائقِ: الرقمُ من إثباتِ بوتِه في جلستِه، والكتابةُ بمنفذِ الحوارِ نفسِه.
         driverOnboarding: {
           viewer: me.viewer,
-          drivers: createDriverDirectory(container.sql),
+          drivers: createDriverDirectory(container.sql, container.coreIdentityLink),
           cities: onboardingCities,
           phoneProofs: driverPhoneProofs,
           referrals: referralStore,
@@ -1975,7 +1975,7 @@ const driverSubscription =
                   createMiniAppSessionReader(config.miniappSessionSecret),
                   sessionRevocationStore,
                 ),
-                drivers: createDriverDirectory(container.sql),
+                drivers: createDriverDirectory(container.sql, container.coreIdentityLink),
                 payments: createPaymentRepository(container.sql, async (driverId) => {
                   const rows = await container.sql<{ city_id: string }[]>`
                     select city_id from drivers where id = ${driverId}::uuid
