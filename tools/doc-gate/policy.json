@@ -1,0 +1,307 @@
+{
+  "engineVersion": "1.0.0",
+  "repository": "uxxxug/wasla-move-pro",
+  "documentation": ["**/*.md"],
+  "notDocumentation": [],
+  "ignore": [],
+  "minimumWords": 8,
+  "rationaleMinimumWords": 6,
+  "defaultCategory": "code",
+  "ledger": {
+    "label": "حالة التنفيذ (STATUS/SYSTEM_STATE/ROADMAP)",
+    "paths": [
+      "docs/roadmap/execution/STATUS.md",
+      "docs/SYSTEM_STATE.md",
+      "ROADMAP.md",
+      "docs/wasla-pro/13-roadmap.md"
+    ],
+    "skipWhenExempt": true
+  },
+  "exemption": {
+    "minimumWords": 12,
+    "maxFiles": 10,
+    "maxLines": 300
+  },
+  "override": {
+    "label": "doc-gate-override",
+    "approvers": ["uxxxug"],
+    "ledger": "docs/governance/DOC_GATE_OVERRIDES.md"
+  },
+  "categories": [
+    {
+      "id": "contract-api",
+      "title": "تغيير واجهة أو عقد HTTP",
+      "paths": ["apps/gateway/src/routes/**", "apps/gateway/src/admin/**"],
+      "resolvesTo": ["contract-api", "product-behavior", "internal"],
+      "requires": [
+        {
+          "label": "وثائق الواجهة",
+          "paths": ["docs/api.md", "docs/contracts/**", "docs/wasla-pro/09-integrations.md"]
+        }
+      ]
+    },
+    {
+      "id": "contract-event",
+      "title": "تغيير حدث أو عقد مع Core",
+      "paths": [
+        "docs/contracts/**",
+        "packages/domain/wasla/**",
+        "packages/infrastructure/wasla/**",
+        "deferred/core-integration/**"
+      ],
+      "requires": [
+        {
+          "label": "وثائق التكامل مع Core",
+          "paths": [
+            "docs/wasla-pro/09-integrations.md",
+            "docs/wasla-pro/17-live-interop.md",
+            "docs/wasla-pro/19-identity-link.md",
+            "docs/contracts/**",
+            "deferred/core-integration/*.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "data-migration",
+      "title": "تغيير بيانات أو migrations",
+      "paths": ["supabase/**"],
+      "requires": [
+        {
+          "label": "نموذج البيانات",
+          "paths": [
+            "docs/wasla-pro/10-data.md",
+            "docs/migration/**",
+            "docs/runbook.md",
+            "docs/rollback.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "security",
+      "title": "تغيير أمان أو صلاحيات",
+      "paths": [
+        "packages/domain/identity/**",
+        "apps/gateway/src/**/auth*",
+        "packages/infrastructure/**/auth*",
+        "packages/application/consent/**"
+      ],
+      "resolvesTo": ["security", "contract-event", "internal"],
+      "requires": [
+        {
+          "label": "وثائق الأمان والهوية",
+          "paths": [
+            "docs/wasla-pro/18-security.md",
+            "docs/wasla-pro/08-identity-trust.md",
+            "docs/wasla-pro/19-identity-link.md",
+            "docs/governance/**",
+            "docs/adr/**"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "architecture",
+      "title": "تغيير بنية أو ملكية",
+      "paths": ["apps/workers/src/container.ts", "apps/gateway/src/container.ts"],
+      "resolvesTo": ["architecture", "contract-event", "product-behavior", "internal"],
+      "requires": [
+        {
+          "label": "البنية أو ADR",
+          "paths": [
+            "docs/wasla-pro/07-architecture.md",
+            "docs/wasla-pro/01-system-map.md",
+            "docs/wasla-pro/11-adr.md",
+            "docs/adr/**"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ops-deploy",
+      "title": "تغيير تشغيل ونشر",
+      "paths": ["deploy/**", "docker/**", "render.yaml", "docker-compose*.yml", "runtime_agent/**"],
+      "requires": [
+        {
+          "label": "دليل التشغيل",
+          "paths": [
+            "docs/runbook.md",
+            "docs/rollback.md",
+            "docs/wasla-pro/15-runbook.md",
+            "docs/ops/**",
+            "docs/render-deployment-vars.md",
+            "deploy/**/*.md",
+            "docs/runtime-prerequisites.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dependencies",
+      "title": "تغيير اعتماديات",
+      "paths": ["package.json", "bun.lock", "package-lock.json", "**/package.json", "patches/**"],
+      "resolvesTo": ["dependencies", "gates"],
+      "requires": [
+        {
+          "label": "سجل الأمان أو الدين التقني",
+          "paths": ["docs/wasla-pro/18-security.md", "docs/technical-debt/**", "docs/governance/**"]
+        }
+      ]
+    },
+    {
+      "id": "gates",
+      "title": "تغيير اختبارات أو بوابات CI",
+      "paths": [
+        ".github/**",
+        "scripts/**",
+        "tools/**",
+        "biome.json",
+        "bunfig.toml",
+        "tsconfig.json"
+      ],
+      "requires": [
+        {
+          "label": "وثائق الحوكمة أو البوابات",
+          "paths": [
+            "docs/governance/**",
+            "tools/doc-gate/README.md",
+            "docs/roadmap/execution/README.md",
+            "CONTRIBUTING.md",
+            "AGENTS.md",
+            "docs/wasla-pro/14-test-log.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tests",
+      "title": "إضافة أو تعديل اختبارات",
+      "paths": ["tests/**", "**/*.test.ts", "**/*.test.tsx"],
+      "resolvesTo": [
+        "tests",
+        "product-behavior",
+        "contract-api",
+        "contract-event",
+        "security",
+        "data-migration",
+        "internal"
+      ],
+      "exemptable": true,
+      "requires": [
+        {
+          "label": "سجل الاختبار أو سياسته",
+          "paths": ["docs/wasla-pro/14-test-log.md", "docs/governance/**"]
+        }
+      ]
+    },
+    {
+      "id": "code",
+      "title": "شيفرة تنفيذية (يجب إعلان طبيعتها)",
+      "paths": ["apps/**", "packages/**"],
+      "declarable": false,
+      "resolvesTo": [
+        "product-behavior",
+        "contract-api",
+        "contract-event",
+        "data-migration",
+        "security",
+        "architecture",
+        "ops-deploy",
+        "gates",
+        "internal"
+      ]
+    },
+    {
+      "id": "product-behavior",
+      "title": "تغيير سلوك منتج أو قدرة",
+      "requires": [
+        {
+          "label": "وثيقة المنتج أو القدرة",
+          "paths": [
+            "docs/product/**",
+            "docs/wasla-pro/*.md",
+            "docs/api.md",
+            "docs/ux/**",
+            "docs/trust-network/**",
+            "docs/UI_SURFACE_INVENTORY.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "internal",
+      "title": "إصلاح داخلي لا يغيّر السلوك أو العقود",
+      "exemptable": true,
+      "requiresExemption": true,
+      "requires": []
+    }
+  ],
+  "examples": [
+    {
+      "name": "vendored Core schema + 19-identity-link + STATUS → pass",
+      "expect": "pass",
+      "base": {
+        "docs/wasla-pro/19-identity-link.md": "# L\n",
+        "docs/roadmap/execution/STATUS.md": "# S\n"
+      },
+      "change": {
+        "docs/contracts/core/core.identity.linked.v1.schema.json": "{}",
+        "docs/wasla-pro/19-identity-link.md": {
+          "append": "يشرح هذا الإدخال أثر التغيير على سلوك النظام وعقوده وطريقة التحقق منه بالتفصيل."
+        },
+        "docs/roadmap/execution/STATUS.md": {
+          "append": "| WR-1 | يشرح هذا الإدخال أثر التغيير على سلوك النظام وعقوده وطريقة التحقق منه بالتفصيل. |"
+        }
+      },
+      "declaration": {
+        "types": ["contract-event"],
+        "docs": ["docs/wasla-pro/19-identity-link.md", "docs/roadmap/execution/STATUS.md"]
+      }
+    },
+    {
+      "name": "supabase migration with only api.md → fail",
+      "expect": "fail",
+      "match": "نموذج البيانات",
+      "base": {
+        "docs/api.md": "# A\n",
+        "docs/roadmap/execution/STATUS.md": "# S\n"
+      },
+      "change": {
+        "supabase/migrations/9999_x.sql": "select 1;",
+        "docs/api.md": {
+          "append": "يشرح هذا الإدخال أثر التغيير على سلوك النظام وعقوده وطريقة التحقق منه بالتفصيل."
+        },
+        "docs/roadmap/execution/STATUS.md": {
+          "append": "| WR-1 | يشرح هذا الإدخال أثر التغيير على سلوك النظام وعقوده وطريقة التحقق منه بالتفصيل. |"
+        }
+      },
+      "declaration": {
+        "types": ["data-migration", "contract-api"],
+        "docs": ["docs/api.md", "docs/roadmap/execution/STATUS.md"]
+      }
+    },
+    {
+      "name": "identity domain declared product-behavior only → fail",
+      "expect": "fail",
+      "match": "security",
+      "base": {
+        "docs/wasla-pro/16-move-pro.md": "# M\n",
+        "docs/roadmap/execution/STATUS.md": "# S\n"
+      },
+      "change": {
+        "packages/domain/identity/x.ts": "export {}",
+        "docs/wasla-pro/16-move-pro.md": {
+          "append": "يشرح هذا الإدخال أثر التغيير على سلوك النظام وعقوده وطريقة التحقق منه بالتفصيل."
+        },
+        "docs/roadmap/execution/STATUS.md": {
+          "append": "| WR-1 | يشرح هذا الإدخال أثر التغيير على سلوك النظام وعقوده وطريقة التحقق منه بالتفصيل. |"
+        }
+      },
+      "declaration": {
+        "types": ["product-behavior"],
+        "docs": ["docs/wasla-pro/16-move-pro.md", "docs/roadmap/execution/STATUS.md"]
+      }
+    }
+  ]
+}
