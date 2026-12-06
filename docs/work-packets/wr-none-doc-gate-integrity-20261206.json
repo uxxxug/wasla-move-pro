@@ -1,0 +1,17 @@
+{
+  "id": "wr-none-doc-gate-integrity-20261206",
+  "goal": "إغلاقُ ثغرةِ تعديلِ الطلبِ لسيرِ عملِ البوابةِ التي تحكمُ عليه: متحقّقٌ مستقلٌّ doc-gate-integrity على workflow_run من الفرعِ الافتراضيّ، بتصميمٍ واحدٍ مع Core وMarket (Core ADR 0023 تعديل 2).",
+  "canonical_source": ["tools/doc-gate/README.md"],
+  "implementation": [
+    ".github/workflows/doc-gate-integrity.yml",
+    ".github/workflows/doc-gate.yml",
+    "tools/doc-gate/integrity.mjs",
+    "tools/doc-gate/WORKFLOW_PINS.json"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": ["tools/doc-gate/README.md"],
+  "decision": "متحقّقٌ على workflow_run (يجري من الفرعِ الافتراضيّ ولا ينفّذُ كودَ الطلب) ينشرُ الفحصَ doc-gate-integrity، ويُضافُ إلى Ruleset 28844745 بمصدرِ GitHub Actions (15368) بعدَ الدمج. تعديلُ doc-gate.yml بطلبَين: اعتمادُ البصمةِ ثمّ التعديل. الخطرُ المتبقّي: هويّةٌ واحدةٌ للمالكِ والوكلاء، وسباقُ تزويرٍ متعمَّدٍ بـchecks: write — قرارُ مالك.",
+  "tests": ["tools/doc-gate/integrity.test.mjs", "tools/doc-gate/doc-gate.test.mjs"],
+  "evidence": [{ "command": "node --test tools/doc-gate/", "result": "52/52 محلّيّاً" }]
+}
