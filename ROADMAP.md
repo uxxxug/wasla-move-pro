@@ -702,6 +702,21 @@ is untouched. Evidence: `docs/evidence/architecture/F2-01-CONSENT-20260912.md`.
 > statements are kept in place as the record of what was believed when they
 > were written.
 
+## 2026-12-06 — منطقةُ التأجيلِ تُطبَّقُ بالمُطبِّقِ الآمنِ (مانعُ P-1.7 في CI)
+
+**ما تغيّر:** خطوةُ CI التي تُطبِّقُ `deferred/core-integration/migrations/` كانت
+`psql --single-transaction` على كلِّ ملفٍّ، فأسقطَت الفهارسَ الثلاثةَ `index`
+بـ`25001` (التشغيل `47605689595`) — والفهارسُ صحيحةٌ، والحلقةُ هيَ الخطأُ. صارَ
+`scripts/migrate.ts --dir <مجلَّد>`: المجلَّدُ وسيطٌ، والحكمُ (طورٌ ← معاملةٌ أو بلا
+معاملةٍ، ومهلتا القفلِ والعبارةِ، وحكمُ السلامةِ قبلَ الاتّصالِ) هوَ نفسُه للسلسلةِ
+الرئيسةِ. ومسارٌ خاطئٌ لمجلَّدٍ مُصرَّحٍ به يفشلُ صراحةً بدلَ خُضرةٍ فارغةٍ. وأُضيفَ
+تصريحُ `migration-phase: expand` لهجرتَي `i1` و`p17`.
+**التحقّق:** محلّيًا على PostgreSQL 17: الحلقةُ القديمةُ ← `25001` مُعادٌ إنتاجُه؛
+والمُطبِّقُ `--dir` ← الفهارسُ الثلاثةُ أُنشئت (`pg_indexes`). والحكمُ النهائيُّ في
+وظيفةِ CI على PostgreSQL حقيقيّةٍ.
+**الأثر:** لا تغييرَ في الإنتاجِ، ولا في نصِّ أيِّ هجرةٍ، ولا حذفَ لـ`concurrently`.
+
+
 ## What this project is
 
 WASLA MOVE is the field execution system of WASLA. It is a permanently

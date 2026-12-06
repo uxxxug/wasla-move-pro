@@ -1729,16 +1729,17 @@ jobs:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/waslah
         run: bun run scripts/migrate.ts
 
-      # المؤجَّلُ فوقَ المُطبَّقِ، بالترتيبِ، وكلُّ ملفٍّ في معاملةٍ واحدةٍ تسقطُ كاملةً.
-      - name: تطبيق هجرات deferred/core-integration فوقها (قاعدة اختبار فقط)
+      # المؤجَّلُ فوقَ المُطبَّقِ، بالترتيبِ، وبالحكمِ نفسِه الذي يحكمُ السلسلةَ
+      # الرئيسةَ: المُطبِّقُ الآمنُ (`F7-07`) يقرأُ طورَ كلِّ ملفٍّ فيُغلِّفُ ما سواه
+      # بمعاملةٍ واحدةٍ، ويُرسلُ طورَ `index` عبارةً عبارةً بلا معاملةٍ — لأنَّ
+      # `create index concurrently` لا تُقبَلُ داخلَها. وكانت الحلقةُ هنا `psql
+      # --single-transaction` على كلِّ ملفٍّ بلا استثناءٍ، فأسقطَت فهارسَ W-4
+      # المُصرَّحَةَ `index` (التشغيل `47605689595`) ودفعَت إلى حذفِ `concurrently`
+      # من هجرةٍ صحيحةٍ — وهذا ما لا يُفعَلُ لتمريرِ CI.
+      - name: تطبيق هجرات deferred/core-integration فوقها بالمُطبِّقِ الآمن (قاعدة اختبار فقط)
         env:
-          PGPASSWORD: postgres
-        run: |
-          set -euo pipefail
-          for f in $(ls deferred/core-integration/migrations/*.sql | sort); do
-            echo "→ $f"
-            psql -h localhost -U postgres -d waslah -v ON_ERROR_STOP=1 --single-transaction -q -f "$f"
-          done
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/waslah
+        run: bun run scripts/migrate.ts --dir deferred/core-integration/migrations
 
       - name: اختبارات deferred/core-integration (ربط الهويّة ذهاباً وإياباً · W-5)
         env:
