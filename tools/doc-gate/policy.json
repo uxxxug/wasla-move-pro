@@ -1,9 +1,7 @@
 {
   "engineVersion": "1.0.0",
   "repository": "uxxxug/wasla-move-pro",
-  "documentation": [
-    "**/*.md"
-  ],
+  "documentation": ["**/*.md"],
   "notDocumentation": [],
   "ignore": [],
   "minimumWords": 8,
@@ -26,32 +24,19 @@
   },
   "override": {
     "label": "doc-gate-override",
-    "approvers": [
-      "uxxxug"
-    ],
+    "approvers": ["uxxxug"],
     "ledger": "docs/governance/DOC_GATE_OVERRIDES.md"
   },
   "categories": [
     {
       "id": "contract-api",
       "title": "تغيير واجهة أو عقد HTTP",
-      "paths": [
-        "apps/gateway/src/routes/**",
-        "apps/gateway/src/admin/**"
-      ],
-      "resolvesTo": [
-        "contract-api",
-        "product-behavior",
-        "internal"
-      ],
+      "paths": ["apps/gateway/src/routes/**", "apps/gateway/src/admin/**"],
+      "resolvesTo": ["contract-api", "product-behavior", "internal"],
       "requires": [
         {
           "label": "وثائق الواجهة",
-          "paths": [
-            "docs/api.md",
-            "docs/contracts/**",
-            "docs/wasla-pro/09-integrations.md"
-          ]
+          "paths": ["docs/api.md", "docs/contracts/**", "docs/wasla-pro/09-integrations.md"]
         }
       ]
     },
@@ -80,9 +65,7 @@
     {
       "id": "data-migration",
       "title": "تغيير بيانات أو migrations",
-      "paths": [
-        "supabase/**"
-      ],
+      "paths": ["supabase/**"],
       "requires": [
         {
           "label": "نموذج البيانات",
@@ -104,11 +87,7 @@
         "packages/infrastructure/**/auth*",
         "packages/application/consent/**"
       ],
-      "resolvesTo": [
-        "security",
-        "contract-event",
-        "internal"
-      ],
+      "resolvesTo": ["security", "contract-event", "internal"],
       "requires": [
         {
           "label": "وثائق الأمان والهوية",
@@ -125,16 +104,8 @@
     {
       "id": "architecture",
       "title": "تغيير بنية أو ملكية",
-      "paths": [
-        "apps/workers/src/container.ts",
-        "apps/gateway/src/container.ts"
-      ],
-      "resolvesTo": [
-        "architecture",
-        "contract-event",
-        "product-behavior",
-        "internal"
-      ],
+      "paths": ["apps/workers/src/container.ts", "apps/gateway/src/container.ts"],
+      "resolvesTo": ["architecture", "contract-event", "product-behavior", "internal"],
       "requires": [
         {
           "label": "البنية أو ADR",
@@ -150,13 +121,7 @@
     {
       "id": "ops-deploy",
       "title": "تغيير تشغيل ونشر",
-      "paths": [
-        "deploy/**",
-        "docker/**",
-        "render.yaml",
-        "docker-compose*.yml",
-        "runtime_agent/**"
-      ],
+      "paths": ["deploy/**", "docker/**", "render.yaml", "docker-compose*.yml", "runtime_agent/**"],
       "requires": [
         {
           "label": "دليل التشغيل",
@@ -175,25 +140,12 @@
     {
       "id": "dependencies",
       "title": "تغيير اعتماديات",
-      "paths": [
-        "package.json",
-        "bun.lock",
-        "package-lock.json",
-        "**/package.json",
-        "patches/**"
-      ],
-      "resolvesTo": [
-        "dependencies",
-        "gates"
-      ],
+      "paths": ["package.json", "bun.lock", "package-lock.json", "**/package.json", "patches/**"],
+      "resolvesTo": ["dependencies", "gates"],
       "requires": [
         {
           "label": "سجل الأمان أو الدين التقني",
-          "paths": [
-            "docs/wasla-pro/18-security.md",
-            "docs/technical-debt/**",
-            "docs/governance/**"
-          ]
+          "paths": ["docs/wasla-pro/18-security.md", "docs/technical-debt/**", "docs/governance/**"]
         }
       ]
     },
@@ -225,11 +177,7 @@
     {
       "id": "tests",
       "title": "إضافة أو تعديل اختبارات",
-      "paths": [
-        "tests/**",
-        "**/*.test.ts",
-        "**/*.test.tsx"
-      ],
+      "paths": ["tests/**", "**/*.test.ts", "**/*.test.tsx"],
       "resolvesTo": [
         "tests",
         "product-behavior",
@@ -243,20 +191,14 @@
       "requires": [
         {
           "label": "سجل الاختبار أو سياسته",
-          "paths": [
-            "docs/wasla-pro/14-test-log.md",
-            "docs/governance/**"
-          ]
+          "paths": ["docs/wasla-pro/14-test-log.md", "docs/governance/**"]
         }
       ]
     },
     {
       "id": "code",
       "title": "شيفرة تنفيذية (يجب إعلان طبيعتها)",
-      "paths": [
-        "apps/**",
-        "packages/**"
-      ],
+      "paths": ["apps/**", "packages/**"],
       "declarable": false,
       "resolvesTo": [
         "product-behavior",
@@ -313,13 +255,8 @@
         }
       },
       "declaration": {
-        "types": [
-          "contract-event"
-        ],
-        "docs": [
-          "docs/wasla-pro/19-identity-link.md",
-          "docs/roadmap/execution/STATUS.md"
-        ]
+        "types": ["contract-event"],
+        "docs": ["docs/wasla-pro/19-identity-link.md", "docs/roadmap/execution/STATUS.md"]
       }
     },
     {
@@ -340,14 +277,8 @@
         }
       },
       "declaration": {
-        "types": [
-          "data-migration",
-          "contract-api"
-        ],
-        "docs": [
-          "docs/api.md",
-          "docs/roadmap/execution/STATUS.md"
-        ]
+        "types": ["data-migration", "contract-api"],
+        "docs": ["docs/api.md", "docs/roadmap/execution/STATUS.md"]
       }
     },
     {
@@ -368,13 +299,8 @@
         }
       },
       "declaration": {
-        "types": [
-          "product-behavior"
-        ],
-        "docs": [
-          "docs/wasla-pro/16-move-pro.md",
-          "docs/roadmap/execution/STATUS.md"
-        ]
+        "types": ["product-behavior"],
+        "docs": ["docs/wasla-pro/16-move-pro.md", "docs/roadmap/execution/STATUS.md"]
       }
     }
   ]
