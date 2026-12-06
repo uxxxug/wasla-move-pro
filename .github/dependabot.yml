@@ -8,6 +8,10 @@
 # الجدولةُ: أسبوعيّاً (الاثنين) لتقليلِ الضوضاءِ معَ تغطيةٍ منتظمةٍ.
 # لا يُفتحُ التحديثُ تلقائيًّا — يُنشِئُ PR ينتظرُ المراجعةَ والفحصَ.
 #
+# **سياسةُ المراجعةِ والدمج:** `uxxxug/wasla-core` · `docs/governance/DEPENDENCY_POLICY.md` (مهلُ الخطورة،
+# من يراجع، مسارُ `doc-gate` بلا استثناء). سجلُّ القرارِ هنا: `docs/governance/DEPENDENCY_LOG.md`.
+# **التجميع:** الصغرى والترقيعيّة في طلبٍ أسبوعيٍّ واحدٍ لكلِّ منظومة؛ الكبرى منفردة؛ الأمانُ مجموعةٌ مستقلّة.
+#
 # **قيدٌ بنيويٌّ مُقيسٌ (ADR 0142):** Dependabot لا يُحدِّثُ `bun.lock`، ووظيفةُ
 # `verify` تبدأُ بـ`bun install --frozen-lockfile` — فكلُّ طلبٍ يفتحُه يُولَدُ أحمرَ.
 # والمعالجةُ آليّةٌ في `.github/workflows/dependabot-lockfile.yml`: يُعيدُ توليدَ
@@ -25,6 +29,14 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: chore(deps)
+    groups:
+      npm-security:
+        applies-to: security-updates
+        patterns: ["*"]
+      npm-minor-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+        patterns: ["*"]
     labels:
       - dependencies
       - npm
@@ -38,6 +50,14 @@ updates:
     open-pull-requests-limit: 3
     commit-message:
       prefix: chore(deps-miniapp)
+    groups:
+      miniapp-security:
+        applies-to: security-updates
+        patterns: ["*"]
+      miniapp-minor-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+        patterns: ["*"]
     labels:
       - dependencies
       - npm
@@ -65,6 +85,11 @@ updates:
     open-pull-requests-limit: 3
     commit-message:
       prefix: chore(ci-deps)
+    groups:
+      actions-minor-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+        patterns: ["*"]
     labels:
       - dependencies
       - github-actions
@@ -78,6 +103,11 @@ updates:
     open-pull-requests-limit: 2
     commit-message:
       prefix: chore(docker-deps)
+    groups:
+      docker-minor-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+        patterns: ["*"]
     labels:
       - dependencies
       - docker
