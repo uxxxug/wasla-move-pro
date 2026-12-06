@@ -114,6 +114,7 @@ import {
   createTranslationProvider,
 } from "../../../packages/infrastructure/i18n-translation/index.ts";
 import { createBootstrapAdminPort } from "../../../packages/infrastructure/identity/bootstrap-admin.ts";
+import type { CoreIdentityLinkOptions } from "../../../packages/infrastructure/identity/core-identity-link.ts";
 import {
   createDriverDirectory,
   createRiderDirectory,
@@ -204,6 +205,10 @@ import {
   DB_POOL_MAX,
   DB_QUERY_DEADLINE_MS,
 } from "../../../packages/shared/config/connection-budget.ts";
+import {
+  CORE_EVENT_TRANSPORT_ENV,
+  coreIdentityLinkEnabled,
+} from "../../../packages/shared/config/core-event-transport.ts";
 import type { AppConfig } from "../../../packages/shared/config/index.ts";
 import { type CityId, systemClock } from "../../../packages/shared/kernel/index.ts";
 import { resolveGpsPolicy } from "../../../packages/tracking/config.ts";
@@ -313,6 +318,8 @@ export { asIdentifyingSender, asOutboundSender, asSupportSender };
 export interface Container {
   readonly handler: UpdateHandler;
   readonly sql: Sql;
+  /** P-1.7 — هل يُودِعُ التسجيلُ طلبَ ربطِ الهويّةِ بـCORE؛ يُمرَّرُ لكلِّ دليلِ سائقٍ/عميل. */
+  readonly coreIdentityLink: CoreIdentityLinkOptions;
   /** `ADR 0289` — اتّصالُ شوطِ البثِّ الفوريِّ (`gatewayDispatch`)؛ يُغلَقُ مع `sql` عندَ الإيقافِ. */
   readonly dispatchSql: Sql;
   /**
@@ -694,8 +701,14 @@ export function buildContainer(config: AppConfig, overrides: ContainerOverrides 
   const financial = createSubscriptionWalletRpc(sql);
   // LOAD-01: قائمةُ المدنِ المفعَّلةِ بذاكرةٍ حدُّ تقادمِها 5 ثوانٍ (`cached-city-directory.ts`).
   const cities = createCachedCityDirectory(createCityDirectory(sql));
-  const drivers = createDriverDirectory(sql);
-  const riders = createRiderDirectory(sql);
+  // P-1.7: طلبُ ربطِ الهويّةِ بـCORE في معاملةِ التسجيل — مُعطَّلٌ ما لم يُضبَط صراحةً.
+  const coreIdentityLink: CoreIdentityLinkOptions = {
+    coreIdentityLink: coreIdentityLinkEnabled(
+      process.env[CORE_EVENT_TRANSPORT_ENV.identityLinkEnabled],
+    ),
+  };
+  const drivers = createDriverDirectory(sql, coreIdentityLink);
+  const riders = createRiderDirectory(sql, coreIdentityLink);
   const orders = createOrderRepository(sql);
   const orderWriter = createOrderWriter(sql);
   // `WR-33` — البوتُ يُنشئُ طلبًا في وضعِ `legacy` (ومن جلسةٍ قديمةٍ في وضعِ التطبيق): المنفذُ ملفوفٌ
@@ -1424,6 +1437,7 @@ export function buildContainer(config: AppConfig, overrides: ContainerOverrides 
   };
 
   return {
+    coreIdentityLink,
     dispatchNewOrder,
     riderTripSignal,
     routing,

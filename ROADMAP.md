@@ -1,3 +1,5 @@
+> **2026-12-06 — `WR-NONE`: ربطُ الهويّةِ ذهاباً وإياباً (البند `P-1.7` · الحزمة `wr-none-p17-identity-roundtrip-20261206` · **بُنيَ وقِيسَ في بيئةٍ معزولة؛ لا نشرَ ولا تفعيلَ في الإنتاج**):** التسجيلُ يُودِعُ `move.identity.linked` في معاملتِه (خلفَ `CORE_IDENTITY_LINK_ENABLED`)، وCORE يُجيبُ بـ`core.identity.linked` (wasla-core#68)، وMOVE يملأُ `core_identity_id` مرّةً بلا دمجٍ صامت، ومصالحةٌ لمن لم يُجَب. رحلةٌ حيّةٌ **9/9** في 1735ms ([التفصيل](docs/wasla-pro/19-identity-link.md) · [ADR-W10](docs/wasla-pro/11-adr.md)). التفعيلُ في الإنتاجِ قرارُ مالك.
+
 > **2026-12-06 — `WR-NONE`: المتحقّقُ المستقلُّ لبوابةِ التوثيقِ `doc-gate-integrity` (الحزمة `wr-none-doc-gate-integrity-20261206` · **حوكمةٌ فقط؛ لا نشر**):** طلبٌ على `pull_request` يُشغِّلُ نسختَه من `doc-gate.yml`، فكان يستطيعُ تعديلَ البوابةِ التي تحكمُ عليه. أُضيفَ سيرُ عملٍ على `workflow_run` يجري من الفرعِ الافتراضيِّ (`.github/workflows/doc-gate-integrity.yml` + `tools/doc-gate/integrity.mjs`) ينشرُ الفحصَ `doc-gate-integrity`: يفشلُ ما لم تكن نسخةُ سيرِ عملِ البوابةِ مثبَّتةَ البصمةِ في `tools/doc-gate/WORKFLOW_PINS.json` على الأساس وكانت نتيجتا `doc-gate` و`doc-gate-selftest` صادرتَين منه. **غيرُ نافذٍ** حتّى يُضافَ إلى Ruleset `28844745` ويُثبَتَ رفضُ طلبٍ تجريبيّ (Core `docs/governance/RULESET_HISTORY.md`).
 
 > **2026-12-06 — `WR-NONE`: بوابةُ التوثيقِ على `pull_request` (الحزمة `wr-none-doc-gate-pull-request-20261206` · **حوكمةٌ فقط؛ لا نشر**):** أوّلُ تشغيلٍ منفِّذٍ على `pull_request_target` (wasla-core#64) انتهى `startup_failure` لأنّ GitHub يحجبُه افتراضياً في المستودعاتِ العامّةِ منذُ 2026-12-02؛ فصارت الوظيفةُ `doc-gate` على `pull_request` بقراءةٍ فقط والمحرّكُ والسياسةُ من الفرعِ الأساسيّ، وهي الفحصُ المطلوبُ في Ruleset `28844745` (بلا تجاوز). **غيرُ نافذةٍ** حتّى يُثبَتَ رفضُ طلبٍ تجريبيّ.
@@ -699,6 +701,26 @@ is untouched. Evidence: `docs/evidence/architecture/F2-01-CONSENT-20260912.md`.
 > the old account, so a real CI verdict is obtainable here. The original
 > statements are kept in place as the record of what was believed when they
 > were written.
+
+## 2026-12-06 — منطقةُ التأجيلِ تُطبَّقُ بالمُطبِّقِ الآمنِ (مانعُ P-1.7 في CI)
+
+**ما تغيّر:** خطوةُ CI التي تُطبِّقُ `deferred/core-integration/migrations/` كانت
+`psql --single-transaction` على كلِّ ملفٍّ، فأسقطَت الفهارسَ الثلاثةَ `index`
+بـ`25001` (التشغيل `47605689595`) — والفهارسُ صحيحةٌ، والحلقةُ هيَ الخطأُ. صارَ
+`scripts/migrate.ts --dir <مجلَّد>`: المجلَّدُ وسيطٌ، والحكمُ (طورٌ ← معاملةٌ أو بلا
+معاملةٍ، ومهلتا القفلِ والعبارةِ، وحكمُ السلامةِ قبلَ الاتّصالِ) هوَ نفسُه للسلسلةِ
+الرئيسةِ. ومسارٌ خاطئٌ لمجلَّدٍ مُصرَّحٍ به يفشلُ صراحةً بدلَ خُضرةٍ فارغةٍ.
+**والمُطبِّقُ كشَفَ على المنطقةِ ثلاثَ مخالفاتِ سلامةٍ حقيقيّةٍ** كانت الحلقةُ لا
+تُحكِّمُ فيها شيئاً: `create index` بلا `concurrently`، وإسقاطُ قيدٍ خارجَ طورِ
+`contract`، وقيدٌ يُضافُ بلا `not valid`. أُصلِحَت بالنصِّ: قيدانِ صارا `not valid`
+وطورُهما `contract`، ومصادقتُهما في ملفَّي `validate`، والفهرسُ الفريدُ صارَ
+`concurrently` في ملفِّ طورِ `index` وحدَه.
+**التحقّق:** محلّيًا على PostgreSQL 17: الحلقةُ القديمةُ ← `25001` مُعادٌ إنتاجُه؛
+والمُطبِّقُ `--dir` ← الفهارسُ الثلاثةُ أُنشئت (`pg_indexes`)؛ وخُطّةُ التطبيقِ
+11 هجرةً بلا رفضِ سلامةٍ. والحكمُ النهائيُّ في وظيفةِ CI على PostgreSQL حقيقيّةٍ.
+**الأثر:** لا تغييرَ في الإنتاجِ، ولا حذفَ لـ`concurrently`، ولا استثناءَ ملفٍّ من
+حكمِ السلامةِ، ولا هجرةُ إنتاجٍ مُسَّت — التغييرُ كلُّه في منطقةِ التأجيلِ وخطوةِ
+تطبيقِها.
 
 ## What this project is
 

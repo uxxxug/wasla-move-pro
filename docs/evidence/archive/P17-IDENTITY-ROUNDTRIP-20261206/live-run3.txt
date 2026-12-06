@@ -1,0 +1,187 @@
+$ bun run scripts/live/core-identity-roundtrip-live.ts
+✓ اشتراكُ CORE في core.identity.linked مُسجَّلٌ (201، أو 409 من تشغيلٍ سابقٍ بالسرِّ نفسِه)
+✓ التسجيلُ ثبَّتَ الهويّةَ والرمزَ وأودَعَ طلبَ ربطٍ واحداً في المعاملةِ نفسِها
+✓ MOVE → CORE: الناقلُ الحقيقيُّ سلَّمَ وقَبِلَ CORE (202)
+✓ CORE أنشأ الهويّةَ: الرمزُ رمزُ MOVE حرفاً و legacy_id هوَ users.id
+✓ CORE أصدرَ core.identity.linked واحداً، causation_id = حدثُنا، identity_id = هويّتُه
+✓ CORE → MOVE: core_identity_id مُلِئَ بمعرّفِ CORE نفسِه
+✓ صندوقُ الواردِ قيَّدَه applied وسببُه حدثُنا، وتسليمُ CORE delivered بردِّ 200
+✓ إعادةُ الحدثِ نفسِه: 202 first_delivery=false، لا هويّةَ ثانيةً، لا جوابَ ثانياً
+✓ المصالحةُ: طلبٌ جديدٌ، CORE أجابَ بالهويّةِ نفسِها، المعرّفُ مُلِئَ ثانيةً، لا هويّةَ ثانية
+
+{
+  "core": "http://localhost:8080",
+  "user_id": "6fdf0b34-9dea-43c2-bfa0-d83cde2b3006",
+  "identity_id": "b0752a62-355f-4ac6-ab07-2d903b9d1d94",
+  "timings": {
+    "move_to_core_delivered_ms": 8,
+    "core_identity_stored_ms": 622,
+    "round_trip_core_identity_id_filled_ms": 1735,
+    "reconcile_round_trip_ms": 2023
+  },
+  "steps": [
+    {
+      "name": "اشتراكُ CORE في core.identity.linked مُسجَّلٌ (201، أو 409 من تشغيلٍ سابقٍ بالسرِّ نفسِه)",
+      "ok": true,
+      "detail": {
+        "status": 201,
+        "body": {
+          "subscription_id": "7db10f8e-90cc-434e-b2f0-b7c80d5aa9de",
+          "subscriber": "wasla-move-live-p17",
+          "event_type": "core.identity.linked",
+          "endpoint_url": "https://localhost:8443/webhook/core-events",
+          "active": true,
+          "created_at": "2026-12-06T03:47:04.725Z"
+        }
+      }
+    },
+    {
+      "name": "التسجيلُ ثبَّتَ الهويّةَ والرمزَ وأودَعَ طلبَ ربطٍ واحداً في المعاملةِ نفسِها",
+      "ok": true,
+      "detail": {
+        "user": {
+          "id": "6fdf0b34-9dea-43c2-bfa0-d83cde2b3006",
+          "wasla_code": "WSL-T8RJ-K0JA-0",
+          "core_identity_id": null
+        },
+        "outbox": [
+          {
+            "event_id": "d5f53c16-9dc5-4bf3-a260-b6eddce85212",
+            "dedup_key": "move.identity.linked:6fdf0b34-9dea-43c2-bfa0-d83cde2b3006"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MOVE → CORE: الناقلُ الحقيقيُّ سلَّمَ وقَبِلَ CORE (202)",
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "value": {
+          "eventId": "d5f53c16-9dc5-4bf3-a260-b6eddce85212",
+          "eventType": "move.identity.linked",
+          "attempts": 1,
+          "verdict": "delivered"
+        }
+      }
+    },
+    {
+      "name": "CORE أنشأ الهويّةَ: الرمزُ رمزُ MOVE حرفاً و legacy_id هوَ users.id",
+      "ok": true,
+      "detail": {
+        "stored": {
+          "identity_id": "b0752a62-355f-4ac6-ab07-2d903b9d1d94",
+          "legacy_id": "6fdf0b34-9dea-43c2-bfa0-d83cde2b3006",
+          "wasla_code": "WSL-T8RJ-K0JA-0"
+        },
+        "move": {
+          "user_id": "6fdf0b34-9dea-43c2-bfa0-d83cde2b3006",
+          "wasla_code": "WSL-T8RJ-K0JA-0"
+        }
+      }
+    },
+    {
+      "name": "CORE أصدرَ core.identity.linked واحداً، causation_id = حدثُنا، identity_id = هويّتُه",
+      "ok": true,
+      "detail": {
+        "answers": [
+          {
+            "causation_id": "d5f53c16-9dc5-4bf3-a260-b6eddce85212",
+            "identity_id": "b0752a62-355f-4ac6-ab07-2d903b9d1d94"
+          }
+        ],
+        "link_event_id": "d5f53c16-9dc5-4bf3-a260-b6eddce85212"
+      }
+    },
+    {
+      "name": "CORE → MOVE: core_identity_id مُلِئَ بمعرّفِ CORE نفسِه",
+      "ok": true,
+      "detail": {
+        "move_core_identity_id": "b0752a62-355f-4ac6-ab07-2d903b9d1d94",
+        "core_identity_id": "b0752a62-355f-4ac6-ab07-2d903b9d1d94"
+      }
+    },
+    {
+      "name": "صندوقُ الواردِ قيَّدَه applied وسببُه حدثُنا، وتسليمُ CORE delivered بردِّ 200",
+      "ok": true,
+      "detail": {
+        "inbox": [
+          {
+            "event_id": "8708239b-2037-492c-ab60-7b27a5148672",
+            "outcome": "applied",
+            "causation_id": "d5f53c16-9dc5-4bf3-a260-b6eddce85212"
+          }
+        ],
+        "delivered": [
+          {
+            "status": "delivered",
+            "attempts": 1,
+            "last_status": 200
+          }
+        ]
+      }
+    },
+    {
+      "name": "إعادةُ الحدثِ نفسِه: 202 first_delivery=false، لا هويّةَ ثانيةً، لا جوابَ ثانياً",
+      "ok": true,
+      "detail": {
+        "replay": {
+          "status": 202,
+          "body": {
+            "event_id": "d5f53c16-9dc5-4bf3-a260-b6eddce85212",
+            "accepted": true,
+            "first_delivery": false
+          }
+        },
+        "identitiesBefore": 5,
+        "identitiesAfter": 5,
+        "answers": 1
+      }
+    },
+    {
+      "name": "المصالحةُ: طلبٌ جديدٌ، CORE أجابَ بالهويّةِ نفسِها، المعرّفُ مُلِئَ ثانيةً، لا هويّةَ ثانية",
+      "ok": true,
+      "detail": {
+        "reconcile": {
+          "ok": true,
+          "capped": 0,
+          "examined": 1,
+          "reenqueued": 1
+        },
+        "refilled": "b0752a62-355f-4ac6-ab07-2d903b9d1d94",
+        "answers": [
+          {
+            "causation_id": "d5f53c16-9dc5-4bf3-a260-b6eddce85212",
+            "identity_id": "b0752a62-355f-4ac6-ab07-2d903b9d1d94"
+          },
+          {
+            "causation_id": "67b29c98-9e28-433f-b41e-424ec0930120",
+            "identity_id": "b0752a62-355f-4ac6-ab07-2d903b9d1d94"
+          }
+        ],
+        "identities": 5
+      }
+    }
+  ],
+  "failures": 0,
+  "intakeLog": [
+    {
+      "event": "core.intake.accepted",
+      "detail": {
+        "event_id": "8708239b-2037-492c-ab60-7b27a5148672",
+        "job_id": null,
+        "state": null,
+        "changed": true
+      }
+    },
+    {
+      "event": "core.intake.accepted",
+      "detail": {
+        "event_id": "042e8346-bb8b-4b50-af6b-d30fdde84f98",
+        "job_id": null,
+        "state": null,
+        "changed": true
+      }
+    }
+  ]
+}

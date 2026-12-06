@@ -166,6 +166,15 @@ export function createOperationalJobRepository(sql: Sql): FulfillmentLifecycleSt
         ),
       ),
 
+    applyIdentityLinked: (eventId) =>
+      guard(`${PORT}.apply_core_identity_linked`, async () =>
+        applied(
+          "apply_core_identity_linked",
+          await sql<{ result: unknown }[]>`
+            select apply_core_identity_linked(${eventId}::uuid) as result`,
+        ),
+      ),
+
     accept: (fulfillmentId, correlationId, causationId) =>
       guard(`${PORT}.accept_operational_job`, () =>
         transition("accept_operational_job", [fulfillmentId, correlationId, causationId]),

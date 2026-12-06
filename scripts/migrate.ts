@@ -67,6 +67,7 @@
  * DATABASE_URL=… bun run scripts/migrate.ts            # التطبيقُ
  * bun run scripts/migrate.ts --url "postgres://…"      # رابطٌ صريحٌ
  * bun run scripts/migrate.ts --from 20260909040000     # ما بعدَ طابعٍ مُطبَّقٍ
+ * bun run scripts/migrate.ts --dir deferred/core-integration/migrations
  * ```
  */
 
@@ -89,6 +90,8 @@ interface Options {
   readonly dryRun: boolean;
   readonly url: string | null;
   readonly from: string | null;
+  /** مجلّدُ الهجراتِ — `supabase/migrations` افتراضاً، و`deferred/**` عندَ الحاجةِ. */
+  readonly dir: string;
   readonly lockTimeout: string;
   readonly statementTimeout: string;
 }
@@ -96,6 +99,7 @@ interface Options {
 export function parseArgs(argv: readonly string[]): Options {
   let url: string | null = null;
   let from: string | null = null;
+  let dir = MIGRATIONS_DIR;
   let dryRun = false;
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
@@ -106,11 +110,15 @@ export function parseArgs(argv: readonly string[]): Options {
     } else if (arg === "--from") {
       from = argv[index + 1] ?? null;
       index += 1;
+    } else if (arg === "--dir") {
+      dir = argv[index + 1] ?? dir;
+      index += 1;
     }
   }
   return {
     dryRun,
     from,
+    dir,
     url: url ?? process.env.DATABASE_URL ?? process.env.MIGRATION_DATABASE_URL ?? null,
     lockTimeout: process.env.MIGRATION_LOCK_TIMEOUT ?? DEFAULT_LOCK_TIMEOUT,
     statementTimeout: process.env.MIGRATION_STATEMENT_TIMEOUT ?? DEFAULT_STATEMENT_TIMEOUT,
@@ -181,8 +189,14 @@ export async function applyMigration(
 
 async function main(): Promise<void> {
   const options = parseArgs(process.argv.slice(2));
-  const files = readMigrations(MIGRATIONS_DIR, options.from);
+  const files = readMigrations(options.dir, options.from);
   if (files.length === 0) {
+    // مجلّدٌ مُصرَّحٌ به ولا ملفَّ فيه خطأُ إعدادٍ لا نجاحٌ: الحلقةُ الصامتةُ على
+    // مسارٍ خاطئٍ تُعلِنُ خُضرةً لم تُطبَّقْ فيها هجرةٌ واحدةٌ.
+    if (options.dir !== MIGRATIONS_DIR) {
+      console.error(`✖ لا ملفَّ .sql في «${options.dir}» — مسارٌ خاطئٌ أو مجلّدٌ فارغٌ.`);
+      process.exit(1);
+    }
     console.log(
       `لا هجرةَ بعدَ الطابعِ ${options.from ?? "(بلا حدٍّ)"} — ولا شيءَ يُطبَّقُ. وهذا نجاحٌ لا إخفاقٌ.`,
     );

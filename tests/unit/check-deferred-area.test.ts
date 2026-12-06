@@ -42,7 +42,10 @@ describe("منطقةُ التأجيلِ — الحاجزُ أخضرُ على ا�
   test("المُدخلُ الحقيقيُّ يقرأُ شجرةً حيّةً غيرَ فارغةٍ — وإلّا فالأخضرُ كاذبٌ", () => {
     const inputs = defaultInputs();
     expect(inputs.sources.length).toBeGreaterThan(500);
-    expect(inputs.deferredMigrations.length).toBe(7);
+    // إحدى عشرةَ منذُ 2026-12-06: `P-1.7` (هجرةُ `20261214120000`)، ثمَّ فصلُ
+    // الإضافةِ عن المصادقةِ عن الفهرسِ المتزامنِ (`validate` ×٢ و`index` ×١) حينَ
+    // صارَ المُطبِّقُ الآمنُ هوَ من يُطبِّقُ المنطقةَ، فصارَ حكمُ السلامةِ ساريًا عليها.
+    expect(inputs.deferredMigrations.length).toBe(11);
     // مجلّدانِ مؤجَّلانِ منذُ `S-4`: `core-integration` و`field-experiments`.
     expect(inputs.readmes.length).toBe(2);
   });

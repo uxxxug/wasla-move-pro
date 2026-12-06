@@ -1,0 +1,82 @@
+{
+  "id": "wr-none-p17-identity-roundtrip-20261206",
+  "goal": "البند P-1.7 في docs/wasla-pro/13-roadmap.md: وصلُ ربطِ الهويّةِ بموضعِ النداءِ (O-8) بإيداعٍ ذرّيٍّ في معاملةِ التسجيل، واستهلاكُ حدثِ العودةِ core.identity.linked (قرارُ المالكِ D-2 = أ) لملءِ core_identity_id مرّةً بلا دمجٍ صامت، ومصالحةٌ لمن لم يُجَب، ودليلٌ حيٌّ للرحلةِ ذهاباً وإياباً — بلا مساسٍ بـwaslah-move ولا نشر.",
+  "canonical_source": [
+    "docs/wasla-pro/19-identity-link.md",
+    "docs/wasla-pro/11-adr.md",
+    "docs/contracts/core/PROVENANCE.md"
+  ],
+  "implementation": [
+    ".env.example",
+    ".github/workflows/ci.yml",
+    "apps/gateway/src/container.ts",
+    "apps/gateway/src/index.ts",
+    "deferred/core-integration/migrations/20261213120000_i1_move_identity_linked.sql",
+    "deferred/core-integration/migrations/20261213122000_i1_outbox_event_type_validate.sql",
+    "deferred/core-integration/migrations/20261214120000_p17_core_identity_linked.sql",
+    "deferred/core-integration/migrations/20261214122000_p17_core_event_inbox_validate.sql",
+    "deferred/core-integration/migrations/20261214122500_p17_core_identity_id_unique_index.sql",
+    "deferred/core-integration/tests/core-identity-linked.test.ts",
+    "package.json",
+    "packages/application/wasla/fulfillment-lifecycle.ts",
+    "packages/domain/wasla/event-envelope.ts",
+    "packages/domain/wasla/operational-job.ts",
+    "packages/infrastructure/identity/core-identity-link.ts",
+    "packages/infrastructure/identity/directories.ts",
+    "packages/infrastructure/wasla/operational-job-repository.ts",
+    "packages/shared/config/core-event-transport.ts",
+    "scripts/lib/skip-registry.ts",
+    "scripts/live/core-identity-roundtrip-live.ts",
+    "scripts/migrate.ts",
+    "scripts/reconcile-core-identity-links.ts",
+    "tests/unit/check-deferred-area.test.ts",
+    "tests/unit/skip-audit.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "deferred/core-integration/README.md",
+    "docs/contracts/core/PROVENANCE.md",
+    "docs/contracts/core/core.identity.linked.v1.schema.json",
+    "docs/evidence/archive/P17-IDENTITY-ROUNDTRIP-20261206/SHA256SUMS",
+    "docs/evidence/archive/P17-IDENTITY-ROUNDTRIP-20261206/live-run2.txt",
+    "docs/evidence/archive/P17-IDENTITY-ROUNDTRIP-20261206/live-run3.txt",
+    "docs/governance/MIGRATION-RUNNER.md",
+    "docs/wasla-pro/10-data.md",
+    "docs/wasla-pro/11-adr.md",
+    "docs/wasla-pro/12-risks.md",
+    "docs/wasla-pro/13-roadmap.md",
+    "docs/wasla-pro/14-test-log.md",
+    "docs/wasla-pro/17-live-interop.md",
+    "docs/wasla-pro/19-identity-link.md"
+  ],
+  "decision": "قرارُ المالكِ D-2 = أ (2026-12-06) وقرارُ موضعِ النداءِ O-8: الإيداعُ في معاملةِ التسجيلِ بعدَ إثباتِ قناةِ تيليجرام، خلفَ العلَمِ CORE_IDENTITY_LINK_ENABLED (مُطفأٌ افتراضاً). ADR-W10.",
+  "tests": [
+    "deferred/core-integration/tests/core-identity-linked.test.ts",
+    "scripts/live/core-identity-roundtrip-live.ts"
+  ],
+  "evidence": [
+    {
+      "command": "bun test",
+      "result": "9493 ناجحاً · 2362 متخطّى · 0 فاشل (923 ملفّاً)"
+    },
+    {
+      "command": "TEST_DATABASE_URL=… bun test deferred/core-integration/tests",
+      "result": "73 ناجحاً · 0 فاشل · 892 expect()"
+    },
+    {
+      "command": "bun run live:core-identity-roundtrip",
+      "result": "9/9 خطوة · 0 فشل · exit 0 · الرحلةُ كاملةً 1735ms (التشغيلُ الأوّلُ 8/9 بسباقِ قراءةٍ في السكربتِ أُصلِح)"
+    },
+    {
+      "command": "bun run lint / typecheck",
+      "result": "نظيف 2628 ملفّاً / نظيف"
+    }
+  ],
+  "not_done": [
+    "لا تفعيلَ في الإنتاج: الهجراتُ في deferred/ وCORE_IDENTITY_LINK_ENABLED غيرُ مضبوط (قرارُ مالك)",
+    "المستخدمون المسجَّلون قبلَ التفعيلِ لا يُربَطون (الملءُ الرجعيُّ قرارُ مالك)",
+    "مسارُ الرفضِ 409 مُختبَرٌ في CORE وحدَه لا حيّاً",
+    "المصالحةُ أمرٌ يدويٌّ لا مجدوَل"
+  ]
+}

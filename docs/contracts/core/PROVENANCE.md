@@ -282,3 +282,28 @@ pin uxxxug/wasla-core f58a7e9416901ee4cb671a7ae88b96c8093963be docs/outbound-del
 
 ومستودعُ CORE **عامٌّ** (تحقّقٌ 2026-12-03)، فقراءتُه في CI لا تحتاجُ رمزًا ولا سرًّا: أقلُّ صلاحيّةٍ ممكنةٍ هيَ لا
 صلاحيّة. ولذلكَ صارَ المُقابِلُ خطوةً في CI (`core-contract-freshness.yml`) تجلبُ CORE بـ`actions/checkout` عامّةً.
+
+## عقدُ جوابِ ربطِ الهويّةِ — `CORE@5bf32b3`، 2026-12-06 (`P-1.7`)
+
+قرارُ المالكِ **D-2 = أ** (2026-12-06): CORE يُجيبُ كلَّ ربطٍ يُطبِّقُه بحدثٍ غيرِ
+متزامنٍ `core.identity.linked` v1 (ADR 0024 في CORE، `ADR-W10` هنا). العقدُ **جديدٌ**:
+مالكُه CORE ومستهلكُه MOVE، ونُقِلَ ليُبنى المستهلكُ (`apply_core_identity_linked`)
+على عقدِ CORE لا على فهمِنا له، وليُقابَلَ به حاجزُ التطابُقِ.
+
+| الحقل | القيمة |
+|---|---|
+| المستودعُ المصدرُ | `uxxxug/wasla-core` (WASLA CORE) |
+| الالتزامُ | `5bf32b313c177b88bbd9d5f386f2f9855af3358a` (دمجُ PR #68) |
+| تاريخُ الالتزامِ | 2026-12-06 06:46:17 +0300 |
+| مسارُ المصدرِ | `contracts/events/core.identity.linked.v1.schema.json` |
+| تاريخُ النقلِ | 2026-12-06 |
+| البندُ | `P-1.7` (ربطُ الهويّةِ ذهاباً وإياباً) |
+
+```
+6d197473bfd7ad1a7c01e640938b4b9b868e876647432b5d8dff6068da5d1296  core.identity.linked.v1.schema.json
+pin uxxxug/wasla-core 5bf32b313c177b88bbd9d5f386f2f9855af3358a contracts/events/core.identity.linked.v1.schema.json -> core.identity.linked.v1.schema.json
+```
+
+وقُوبِلَ الملفُّ بايتاً بايتاً بالتزامِ الدمجِ يومَ النقلِ فطابَقَ (`cmp`: لا فرق).
+ولم يتغيَّرْ في الدمجِ نفسِه `move.identity.linked.v1` ولا `transport/` — فسنداتُهما
+أعلاهُ باقيةٌ كما هيَ.
