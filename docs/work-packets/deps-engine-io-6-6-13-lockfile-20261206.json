@@ -1,0 +1,18 @@
+{
+  "id": "deps-engine-io-6-6-13-lockfile-20261206",
+  "goal": "إغلاقُ التنبيهِ المفتوحِ الوحيدِ في المستودع (GHSA-c8pq-854x-25q2 · engine.io < 6.6.13 · high) الذي مصدرُه انحرافُ package-lock.json عن bun.lock: البناءُ يقرأُ bun.lock وحدَه وهو يحملُ 6.6.13 منذ SEC-15، فالشجرةُ نظيفةٌ وbun audit فارغ، لكنَّ package-lock.json (سطحُ Dependabot، ADR 0142) بقيَ على 6.6.12.",
+  "canonical_source": ["scripts/check-dependency-advisories.ts", ".github/dependabot.yml"],
+  "implementation": ["package-lock.json"],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": ["docs/roadmap/execution/STATUS.md", "docs/governance/DEPENDENCY_POLICY.md"],
+  "decision": "engine.io 6.6.12 ← 6.6.13 ومدى ws التابعُ له ~8.21.0 ← ^8.23.0 في package-lock.json وحدَه، بحيث يطابقُ ما في bun.lock (6.6.13 وws 8.23.1). لا تغييرَ في package.json ولا bun.lock ولا الشيفرة؛ لا ترقيةَ رئيسيّة؛ لا إقرارَ يُخفي النشرة؛ ولا تعطيلَ لـDependabot ولا auto-merge. وأُضيفَ docs/governance/DEPENDENCY_POLICY.md لأنّ Move Pro كانَ المستودعَ الوحيدَ بلا سياسةِ اعتمادي��تٍ مكتوبة، فصارَ للتنبيهِ مرجعٌ يُحيلُ إليه.",
+  "tests": [
+    "bun run scripts/check-dependency-advisories.ts — 0 نشرةً عندَ الحدِّ moderate (exit 0) قبلَ التغييرِ وبعدَه",
+    "bun audit — No vulnerabilities found (115 حزمةً)",
+    "bun run scripts/check-state-sync.ts · check-docs-budget.ts · check-execution-roadmap.ts --range · doc-gate — خضراء",
+    "bun install --frozen-lockfile — القفلُ غيرُ متغيّرٍ فلا كسرَ تجميد"
+  ],
+  "constraints": ["لا ترقيةَ رئيسيّة", "لا تغييرَ في الكودِ التنفيذيّ", "لا إقرارَ يُخفي النشرة", "لا مساسَ بـbun.lock ولا harness البناء"],
+  "limitations": "لم يُنشَر: النشرُ بموافقةِ المالكِ الصريحة، وهذا التغييرُ لا يستلزمُ نشراً أصلاً (لا أثرَ على الشجرةِ المنصَّبة). وانحرافُ package-lock.json الأوسع (preact في apps/miniapp) قائمٌ ولم يُوسَّع النطاقُ لإصلاحِه. ولم يُقَس إغلاقُ التنبيهِ في GitHub إلا بعدَ الدفعِ (يُعيدُ GitHub قراءةَ الرسمِ البيانيِّ من الفرعِ الافتراضيِّ)."
+}
