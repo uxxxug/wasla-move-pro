@@ -113,3 +113,4 @@ export function shortId(id: string | null | undefined): string {
   const SHORT_LENGTH = 8;
   return id.slice(0, SHORT_LENGTH);
 }
+// probe: doc-gate negative test (will not be merged)
