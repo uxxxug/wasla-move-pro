@@ -13,16 +13,36 @@
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
+# ملفاتُ البوابةِ المُثبَّتةُ بالبصمة لا تُفحَصُ هنا: بروتوكولُ الخطوتَينِ يحكُمُها ببصمةٍ كاملةٍ
+# (`doc-gate-integrity` · تحقّق ١)، وفحصُها هنا يُدخِلُ الطلبَ في حلقةٍ: تثبيتُها يغيّرُها،
+# وتغييرُها يحتاجُ بصمةً معتمَدةً سلفاً. والاستثناءُ مرئيٌّ ومُعلَن، لا صامت.
+pinned_paths() {
+  local json="$1/tools/doc-gate/WORKFLOW_PINS.json"
+  [ -f "$json" ] || return 0
+  node -e '
+    const fs = require("node:fs");
+    const p = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+    for (const k of Object.keys(p.pinned || {})) console.log(k.replace(/^\.\//, ""));
+  ' "$json" 2>/dev/null || true
+}
+
 check_tree() {
-  local root="$1" bad=0 total=0 file line ref
+  local root="$1" bad=0 total=0 file line ref rel skip
+  local -A pinned=()
+  while IFS= read -r skip; do [ -n "$skip" ] && pinned["$skip"]=1; done < <(pinned_paths "$root")
   while IFS= read -r file; do
+    rel="${file#"$root"/}"
+    if [ -n "${pinned[$rel]:-}" ]; then
+      printf '  ↷ %s: مُدرَجٌ في pins.pinned — تُحكِمُه بصمةُ الطبقةِ المستقلّة\n' "$rel"
+      continue
+    fi
     while IFS= read -r line; do
       # استخرِجُ المرجعَ بعد آخرِ @ في سطرِ uses
       ref="${line##*@}"
       ref="${ref%%[[:space:]]*}"
       total=$((total + 1))
       if [[ ! "$ref" =~ ^[0-9a-f]{40}$ ]]; then
-        printf '  ✗ %s: مرجعٌ متحرّكٌ «%s»\n' "${file#"$root"/}" "$ref"
+        printf '  ✗ %s: مرجعٌ متحرّكٌ «%s»\n' "$rel" "$ref"
         bad=$((bad + 1))
       fi
     done < <(grep -hoE 'uses:[[:space:]]*[^[:space:]#]+' "$file" | sed -E 's/^uses:[[:space:]]*//' | grep -v '^\./')
@@ -43,7 +63,18 @@ if [[ "${1:-}" == "--self-test" ]]; then
   if ! check_tree "$tmp" >/dev/null 2>&1; then
     echo '✗ الاختبارُ السالبُ فشل: SHA مثبَّتٌ رُفِض.'; exit 1
   fi
-  echo '✓ الاختبارُ السالبُ نجح: المتحرّكُ يُكشَفُ، والمثبَّتُ يمرّ.'
+  mkdir -p "$tmp/tools/doc-gate"
+  printf '{"version": 1, "pinned": {".github/workflows/gate.yml": ["deadbeef"]}}\n' > "$tmp/tools/doc-gate/WORKFLOW_PINS.json"
+  printf 'jobs:\n  g:\n    steps:\n      - uses: actions/checkout@v4\n' > "$tmp/.github/workflows/gate.yml"
+  if ! check_tree "$tmp" >/dev/null 2>&1; then
+    echo '✗ الاختبارُ السالبُ فشل: ملفٌّ مُدرَجٌ في pins.pinned عُوقِبَ هنا — الحلقةُ عادت.'; exit 1
+  fi
+  printf 'jobs:\n  g:\n    steps:\n      - uses: actions/checkout@v4\n' > "$tmp/.github/workflows/other.yml"
+  if check_tree "$tmp" >/dev/null 2>&1; then
+    echo '✗ الاختبارُ السالبُ فشل: ملفٌّ غيرُ مُدرَجٍ مرَّ بمرجعٍ متحرّك.'; exit 1
+  fi
+  rm "$tmp/.github/workflows/other.yml"
+  echo '✓ الاختبارُ السالبُ نجح: المتحرّكُ يُكشَفُ، والمثبَّتُ يمرّ، والمُدرَجُ في pins.pinned يُحالُ إلى الطبقةِ المستقلّة.'
   exit 0
 fi
 

@@ -35,6 +35,14 @@ jobs:
         with:
           bun-version: 1.4.2
 
+      # الحارسُ يُشغَّلُ ويُختبَرُ سالباً: وجودُ السكربتِ ليس تشغيلَه، والتشغيلُ بلا
+      # اختبارٍ سالبٍ لا يُثبِتُ الرفض. الملفّانِ المُدرَجانِ في `pins.pinned` يتخطّاهما
+      # الحارسُ عمداً (بروتوكولُ الخطوتَينِ) ويحكُمُهما `doc-gate-integrity` ببصمةٍ كاملة.
+      - name: Action-pin guard — a moving ref must fail (negative test)
+        run: bash scripts/action-pins-check.sh --self-test
+      - name: Every remote action pinned to a full SHA
+        run: bash scripts/action-pins-check.sh
+
       - name: Install
         run: bun install --frozen-lockfile
 
