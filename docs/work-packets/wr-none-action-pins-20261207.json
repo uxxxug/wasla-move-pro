@@ -1,7 +1,9 @@
 {
   "id": "wr-none-action-pins-20261207",
   "goal": "تثبيتُ كلِّ مراجعِ الإجراءاتِ البعيدةِ في سيرِ عملِ MOVE Pro على SHA كاملٍ بدلَ الوسومِ المتحرّكة، مع حارسٍ يرفضُ المتحرّكَ.",
-  "canonical_source": ["tools/doc-gate/README.md"],
+  "canonical_source": [
+    "tools/doc-gate/README.md"
+  ],
   "implementation": [
     ".github/workflows/ci.yml",
     ".github/workflows/core-contract-freshness.yml",
@@ -26,13 +28,26 @@
     "tools/doc-gate/integrity.mjs",
     "tools/doc-gate/integrity.test.mjs",
     "tools/doc-gate/action-pins.mjs",
-    "tools/doc-gate/INTEGRITY.sha256"
+    "tools/doc-gate/INTEGRITY.sha256",
+    "tests/unit/check-real-redis-runner.test.ts",
+    "tools/doc-gate/README.md",
+    "tools/doc-gate/WORKFLOW_PINS.json"
   ],
-  "state": ["docs/SYSTEM_STATE.md"],
-  "roadmap": ["ROADMAP.md"],
-  "affected_docs": ["tools/doc-gate/README.md"],
+  "state": [
+    "docs/SYSTEM_STATE.md"
+  ],
+  "roadmap": [
+    "ROADMAP.md"
+  ],
+  "affected_docs": [
+    "tools/doc-gate/README.md",
+    "docs/wasla-pro/14-test-log.md"
+  ],
   "decision": "لا بندَ وظيفيَّ (WR-NONE). الفحصُ الملزمُ نُقلَ إلى `tools/doc-gate/integrity.mjs` 1.1.0 داخل `doc-gate-integrity` — السياقُ المطلوبُ الوحيدُ في Ruleset الحيّ — لأنّ وظيفةَ `repo-structure` ليست سياقاً مطلوباً فلا تحجبُ دمجاً. البصمتانِ الجديدتانِ لسيرَي البوابةِ أُدرجتا هنا قبلَ تعديلِهما في الطلبِ المكدَّس.",
-  "tests": ["scripts/action-pins-check.sh --self-test", "node --test tools/doc-gate/"],
+  "tests": [
+    "scripts/action-pins-check.sh --self-test",
+    "node --test tools/doc-gate/"
+  ],
   "evidence": [
     {
       "command": "node --test tools/doc-gate/",
