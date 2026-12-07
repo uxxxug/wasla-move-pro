@@ -1,0 +1,17 @@
+{
+  "id": "wr-none-action-pins-gates-20261207",
+  "goal": "تثبيتُ إجراءاتِ سيرَي عملِ بوابةِ التوثيقِ نفسِهما على SHA كاملٍ: البوابةُ التي تُثبّتُ غيرَها كانت تُحلُّ عبر وسمٍ متحرّك.",
+  "canonical_source": ["tools/doc-gate/README.md", ".github/workflows/doc-gate.yml"],
+  "implementation": [".github/workflows/doc-gate.yml", ".github/workflows/doc-gate-integrity.yml"],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": ["tools/doc-gate/README.md"],
+  "decision": "بصمتا السيرَينِ أُدرجتا في الطلبِ السابقِ (المكدَّسِ تحتَه) قبلَ تغييرِ الملفَّين، فلا يبيّضُ طلبٌ نفسَه. لا سلوكَ منتجٍ ولا عقدَ ولا هجرة.",
+  "tests": ["tools/doc-gate/doc-gate.test.mjs"],
+  "evidence": [
+    {
+      "command": "bash scripts/action-pins-check.sh",
+      "result": "0 مخالفة في 21 سيرَ عمل"
+    }
+  ]
+}
