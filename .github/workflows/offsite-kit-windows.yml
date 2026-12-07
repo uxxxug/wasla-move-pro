@@ -25,7 +25,7 @@ jobs:
   stages-linux:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: age 1.3.2 + rclone 1.75.2 (pinned sha256)
         run: |
           curl -fsSL -o age.tgz https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-linux-amd64.tar.gz
@@ -40,7 +40,7 @@ jobs:
       - name: stage separation test (ADR 0300)
         run: bash deploy/casaos/tests/offsite-stages-test.sh out-stages
       - if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: offsite-stages-test
           path: out-stages/
@@ -48,7 +48,7 @@ jobs:
   build-kit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: age 1.3.2
         run: |
           curl -fsSL -o age.tgz https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-linux-amd64.tar.gz
@@ -60,7 +60,7 @@ jobs:
           sha256sum out/wasla-offsite-laptop-kit.zip | tee out/kit.sha256
           bash deploy/casaos/tests/offsite-kit-fixtures.sh out/fx
           cp deploy/casaos/tests/offsite-kit-windows-test.sh deploy/casaos/tests/mock-oauth.py out/
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: kit-windows-input
           path: out/
@@ -69,7 +69,7 @@ jobs:
     needs: build-kit
     runs-on: windows-latest
     steps:
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: kit-windows-input
           path: in
@@ -99,7 +99,7 @@ jobs:
           bash in/offsite-kit-windows-test.sh "$HOME/Downloads/wasla-offsite-kit" "$PWD/in/fx" "$(cygpath -w "$PWD/in/mock-oauth.py")" 2>&1 | tee windows-kit-test.txt
           exit "${PIPESTATUS[0]}"
       - if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: windows-kit-test
           path: windows-kit-test.txt

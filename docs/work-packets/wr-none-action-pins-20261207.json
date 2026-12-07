@@ -1,0 +1,52 @@
+{
+  "id": "wr-none-action-pins-20261207",
+  "goal": "تثبيتُ كلِّ مراجعِ الإجراءاتِ البعيدةِ في سيرِ عملِ MOVE Pro على SHA كاملٍ بدلَ الوسومِ المتحرّكة، مع حارسٍ يرفضُ المتحرّكَ.",
+  "canonical_source": ["tools/doc-gate/README.md"],
+  "implementation": [
+    ".github/workflows/ci.yml",
+    ".github/workflows/core-contract-freshness.yml",
+    ".github/workflows/db-rtt-diagnostic.yml",
+    ".github/workflows/dependabot-lockfile.yml",
+    ".github/workflows/execution-roadmap.yml",
+    ".github/workflows/haproxy-trusted-acl.yml",
+    ".github/workflows/load01-c2-contact-ab.yml",
+    ".github/workflows/load01-c2-http-wait-probe.yml",
+    ".github/workflows/load01-gap-probe-run2.yml",
+    ".github/workflows/load01-gap-probe-run3.yml",
+    ".github/workflows/load01-gap-probe-run4.yml",
+    ".github/workflows/load01-gap-probe.yml",
+    ".github/workflows/load01-harness-ab.yml",
+    ".github/workflows/load01-loc-ab.yml",
+    ".github/workflows/load01-main-baseline.yml",
+    ".github/workflows/load01m-batch-ab.yml",
+    ".github/workflows/offsite-kit-windows.yml",
+    ".github/workflows/production-readiness.yml",
+    ".github/workflows/roadmap.yml",
+    "scripts/action-pins-check.sh",
+    "tools/doc-gate/integrity.mjs",
+    "tools/doc-gate/integrity.test.mjs",
+    "tools/doc-gate/action-pins.mjs",
+    "tools/doc-gate/INTEGRITY.sha256",
+    "tests/unit/check-real-redis-runner.test.ts",
+    "tools/doc-gate/WORKFLOW_PINS.json"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": ["tools/doc-gate/README.md", "docs/wasla-pro/14-test-log.md"],
+  "decision": "لا بندَ وظيفيَّ (WR-NONE). الفحصُ الملزمُ نُقلَ إلى `tools/doc-gate/integrity.mjs` 1.1.0 داخل `doc-gate-integrity` — السياقُ المطلوبُ الوحيدُ في Ruleset الحيّ — لأنّ وظيفةَ `repo-structure` ليست سياقاً مطلوباً فلا تحجبُ دمجاً. البصمتانِ الجديدتانِ لسيرَي البوابةِ أُدرجتا هنا قبلَ تعديلِهما في الطلبِ المكدَّس.",
+  "tests": ["scripts/action-pins-check.sh --self-test", "node --test tools/doc-gate/"],
+  "evidence": [
+    {
+      "command": "node --test tools/doc-gate/",
+      "result": "54 نجاح · 0 فشل — بينها تحقّق ٤ وحالاته السالبة"
+    },
+    {
+      "command": "node tools/doc-gate/action-pins.mjs --self-test",
+      "result": "13 حالة سالبة كما يجب"
+    },
+    {
+      "command": "bash scripts/action-pins-check.sh",
+      "result": "0 مخالفة · 21 سيرَ عمل"
+    }
+  ]
+}

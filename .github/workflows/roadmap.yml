@@ -15,10 +15,10 @@ jobs:
   roadmap:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "20"
       - name: Check ROADMAP.md was updated with implementation changes
@@ -33,7 +33,7 @@ jobs:
       # changing in the same range — a re-vendoring that silently leaves the
       # provenance pointing at a commit the copy did not come from. See
       # `ADR 0090` and `scripts/check-vendored-pin-follows-bytes.ts`.
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: 1.4.2
       - name: A re-vendored contract carries its pin (DEP-CORE-005)
