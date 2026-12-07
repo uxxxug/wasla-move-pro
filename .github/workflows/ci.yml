@@ -1234,7 +1234,7 @@ jobs:
       CI_REQUIRE_DB: "1"
     services:
       postgres:
-        image: postgis/postgis:17-3.5
+        image: "postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6"
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: waslah
@@ -1687,7 +1687,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: postgis/postgis:17-3.5
+        image: "postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6"
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: waslah
@@ -1760,7 +1760,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: postgis/postgis:17-3.5
+        image: "postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6"
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: waslah
@@ -1773,7 +1773,7 @@ jobs:
       # والاستقلالُ التجاريُّ (ADR 0094) يقتضي ألّا يتوقّفَ حكمُ CI على حسابٍ عندَ
       # مُزوِّدٍ لا يملكُه المشروعُ.
       redis:
-        image: redis:7-alpine
+        image: "redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe"
         options: >-
           --health-cmd "redis-cli ping"
           --health-interval 5s --health-timeout 5s --health-retries 20
@@ -1782,7 +1782,7 @@ jobs:
       # أمرٍ و`Bearer` للرمزِ. فالمُخاطَبُ خادمٌ حقيقيٌّ والبروتوكولُ بروتوكولُ
       # الإنتاجِ — لا عميلٌ مزدوجٌ ولا محاكاةٌ في الذاكرةِ.
       srh:
-        image: hiett/serverless-redis-http:latest
+        image: "hiett/serverless-redis-http:latest@sha256:5b0bb9239fce53abf87b2018a7a0deb9ec7bd900c5360738fe5fbeeb426f9150"
         env:
           SRH_MODE: env
           SRH_TOKEN: waslah-ci-real-redis
@@ -1947,7 +1947,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: postgis/postgis:17-3.5
+        image: "postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6"
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: waslah
@@ -2098,7 +2098,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: postgis/postgis:17-3.5
+        image: "postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6"
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: waslah

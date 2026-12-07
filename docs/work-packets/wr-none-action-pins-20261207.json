@@ -22,14 +22,26 @@
     ".github/workflows/offsite-kit-windows.yml",
     ".github/workflows/production-readiness.yml",
     ".github/workflows/roadmap.yml",
-    "scripts/action-pins-check.sh"
+    "scripts/action-pins-check.sh",
+    "tools/doc-gate/integrity.mjs",
+    "tools/doc-gate/integrity.test.mjs",
+    "tools/doc-gate/action-pins.mjs",
+    "tools/doc-gate/INTEGRITY.sha256"
   ],
   "state": ["docs/SYSTEM_STATE.md"],
   "roadmap": ["ROADMAP.md"],
   "affected_docs": ["tools/doc-gate/README.md"],
-  "decision": "لا بندَ وظيفيَّ (WR-NONE): أثرٌ تشغيليٌّ داخلَ سيرِ العملِ وحدَه. البصمتانِ الجديدتانِ لسيرَي البوابةِ أُدرجتا هنا قبلَ تعديلِهما في الطلبِ المكدَّس.",
-  "tests": ["scripts/action-pins-check.sh --self-test"],
+  "decision": "لا بندَ وظيفيَّ (WR-NONE). الفحصُ الملزمُ نُقلَ إلى `tools/doc-gate/integrity.mjs` 1.1.0 داخل `doc-gate-integrity` — السياقُ المطلوبُ الوحيدُ في Ruleset الحيّ — لأنّ وظيفةَ `repo-structure` ليست سياقاً مطلوباً فلا تحجبُ دمجاً. البصمتانِ الجديدتانِ لسيرَي البوابةِ أُدرجتا هنا قبلَ تعديلِهما في الطلبِ المكدَّس.",
+  "tests": ["scripts/action-pins-check.sh --self-test", "node --test tools/doc-gate/"],
   "evidence": [
+    {
+      "command": "node --test tools/doc-gate/",
+      "result": "54 نجاح · 0 فشل — بينها تحقّق ٤ وحالاته السالبة"
+    },
+    {
+      "command": "node tools/doc-gate/action-pins.mjs --self-test",
+      "result": "13 حالة سالبة كما يجب"
+    },
     {
       "command": "bash scripts/action-pins-check.sh",
       "result": "0 مخالفة · 21 سيرَ عمل"
