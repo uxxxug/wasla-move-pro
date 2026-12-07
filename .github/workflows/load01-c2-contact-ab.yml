@@ -32,7 +32,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 330
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
 
@@ -53,7 +53,7 @@ jobs:
             bash /home/user/workspace/ceezr/deploy/capacity-run/b24-runner/seat-load01-c2-contact-ab.sh
 
       - name: رفع الدليل (لا يُرفعُ إلا بنجاحِ تدقيقِ الأسرار)
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
           name: load01c2-contact-ab
           path: /home/user/load01c2-out/
@@ -62,7 +62,7 @@ jobs:
 
       - name: رفع تقرير الفشل المنقح (تدقيقُ الأسرارِ وحدَه)
         if: failure()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
           name: load01c2-contact-ab-failure-report
           path: /home/user/load01c2-out/secret-audit.txt

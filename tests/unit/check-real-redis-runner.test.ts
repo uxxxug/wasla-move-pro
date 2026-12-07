@@ -27,13 +27,13 @@ describe("حاجزُ خادمِ Redis في الشغلةِ — أخضرُ على 
 
 describe("حاجزُ خادمِ Redis — سقوطٌ مزروعٌ لكلِّ انحرافٍ", () => {
   test("حذفُ صورةِ خادمِ Redis يُسقِطُ", () => {
-    const broken = WORKFLOW.replace("image: redis:7-alpine", "image: busybox:latest");
+    const broken = WORKFLOW.replace(/image: "?redis:7-alpine[^"\n]*"?/, "image: busybox:latest");
     expect(joined(auditRealRedisRunner(broken))).toContain("لا خدمةَ خادمِ Redis حقيقيٍّ");
   });
 
   test("حذفُ قشرةِ REST يُسقِطُ", () => {
     const broken = WORKFLOW.replace(
-      "image: hiett/serverless-redis-http:latest",
+      /image: "?hiett\/serverless-redis-http:[^"\n]*"?/,
       "image: busybox:latest",
     );
     expect(joined(auditRealRedisRunner(broken))).toContain("لا قشرةَ REST");
