@@ -12,6 +12,7 @@ export {
 export {
   BackupRestoreError,
   captureDatabaseFingerprint,
+  createRestoreDatabaseStatement,
   type DatabaseFingerprint,
   type RestoreTimings,
   type RestoreVerification,

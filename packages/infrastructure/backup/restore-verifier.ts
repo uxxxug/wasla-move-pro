@@ -32,6 +32,16 @@ export interface RestoreTimings {
 
 export interface DatabaseFingerprint {
   readonly tableCount: number;
+  /**
+   * ترميزُ القاعدةِ (`pg_encoding_to_char`). يُقاسُ ويُقارَنُ لأنَّ استعادةً إلى ترميزٍ
+   * آخرَ تُنتجُ قاعدةً «مكافئةً» في العدِّ ومختلفةً في المحتوى: `COPY` يفشلُ على نصوصٍ
+   * عربيّةٍ حينَ يكونُ الهدفُ `SQL_ASCII`، أو يمرُّ ويُخزِّنُ بايتاتٍ لا تُقرأُ لاحقاً.
+   */
+  readonly encoding: string;
+  /** ترتيبُ القاعدةِ (`datcollate`) — يُنسَخُ إلى الهدفِ مع الترميز. */
+  readonly collate: string;
+  /** تصنيفُ المحارفِ (`datctype`). */
+  readonly ctype: string;
   readonly functionCount: number;
   readonly rlsPolicyCount: number;
   readonly constraintCount: number;
@@ -61,6 +71,27 @@ export interface RestoreVerifyOptions {
 export class BackupRestoreError {
   readonly code = "BACKUP_RESTORE_VERIFICATION_FAILURE" as const;
   constructor(readonly detail: string) {}
+}
+
+/**
+ * عبارةُ إنشاءِ قاعدةِ التمرين. تُصدَّرُ لأنَّها القرارُ الذي كلَّفَ تمريناً ساقطاً
+ * مقيساً (2026-12-07): `template template0` وحدَها ترثُ ترميزَ العنقودِ، فأنشأت
+ * هدفاً `SQL_ASCII` على عنقودٍ ترميزُه الافتراضيُّ كذلك، وأفشلَ `COPY` نصوصاً
+ * عربيّةً سليمةً في المصدر. فالترميزُ والترتيبُ يُنسَخانِ الآنَ من المصدرِ نصّاً.
+ */
+export function createRestoreDatabaseStatement(
+  targetDatabaseName: string,
+  identity: Pick<DatabaseFingerprint, "encoding" | "collate">,
+): string {
+  return (
+    `create database ${quoteIdentifier(targetDatabaseName)} template template0` +
+    ` encoding ${quoteLiteral(identity.encoding)}` +
+    ` locale ${quoteLiteral(identity.collate)}`
+  );
+}
+
+function quoteLiteral(value: string): string {
+  return `'${value.replace(/'/g, "''")}'`;
 }
 
 function quoteIdentifier(identifier: string): string {
@@ -137,7 +168,7 @@ export async function captureDatabaseFingerprint(
 ): Promise<Result<DatabaseFingerprint, BackupRestoreError>> {
   const sql = createSql({ connectionString: databaseUrl, max: DB_POOL_MAX.restoreVerifier });
   try {
-    const [tables, functions, policies, constraints, indexes, roles] = await Promise.all([
+    const [tables, functions, policies, constraints, indexes, roles, identity] = await Promise.all([
       sql<{ schema_name: string; table_name: string }[]>`
         select n.nspname as schema_name, c.relname as table_name
           from pg_class c
@@ -168,6 +199,13 @@ export async function captureDatabaseFingerprint(
          where rolname !~ '^pg_'
          order by rolname
       `,
+      sql<
+        { encoding: string; collate_name: string; ctype_name: string }[]
+      >`select pg_encoding_to_char(encoding) as encoding,
+               datcollate as collate_name,
+               datctype as ctype_name
+          from pg_database
+         where datname = current_database()`,
     ]);
 
     const rowCounts: Record<string, number> = {};
@@ -181,6 +219,9 @@ export async function captureDatabaseFingerprint(
 
     return ok({
       tableCount: tables.length,
+      encoding: identity[0]?.encoding ?? "UTF8",
+      collate: identity[0]?.collate_name ?? "C.UTF-8",
+      ctype: identity[0]?.ctype_name ?? "C.UTF-8",
       functionCount: functions[0]?.n ?? 0,
       rlsPolicyCount: policies[0]?.n ?? 0,
       constraintCount: constraints[0]?.n ?? 0,
@@ -202,6 +243,7 @@ export async function captureDatabaseFingerprint(
 function sameFingerprint(left: DatabaseFingerprint, right: DatabaseFingerprint): boolean {
   return (
     left.tableCount === right.tableCount &&
+    left.encoding === right.encoding &&
     left.functionCount === right.functionCount &&
     left.rlsPolicyCount === right.rlsPolicyCount &&
     left.constraintCount === right.constraintCount &&
@@ -257,6 +299,9 @@ export async function verifyBackupRestore(
       `drop database if exists ${quoteIdentifier(options.targetDatabaseName)} with (force)`,
     ]);
     if (!drop.ok) return drop;
+    // الترميزُ والترتيبُ يُنسَخانِ من المصدرِ صراحةً: `template template0` وحدَها ترثُ
+    // ترميزَ العنقودِ الافتراضيَّ، فقد يُنشَأُ الهدفُ `SQL_ASCII` على عنقودٍ ترميزُه
+    // الافتراضيُّ غيرُ UTF8، فيفشلُ `COPY` على نصوصٍ عربيّةٍ سليمةٍ في المصدر.
     const create = await execute([
       "psql",
       "--no-psqlrc",
@@ -265,7 +310,7 @@ export async function verifyBackupRestore(
       "-d",
       urls.value.admin,
       "-c",
-      `create database ${quoteIdentifier(options.targetDatabaseName)} template template0`,
+      createRestoreDatabaseStatement(options.targetDatabaseName, source.value),
     ]);
     if (!create.ok) return create;
     databaseCreated = true;
