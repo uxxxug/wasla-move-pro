@@ -104,6 +104,12 @@ createdb -T template0 waslah_failed
 pg_restore --exit-on-error --no-owner -d waslah_failed "$BACKUP_FILE"
 psql waslah_failed -c "select count(*) from users"
 ```
+> **نطاقُ `--no-owner` هنا (توضيحٌ مؤرَّخ 2026-12-08):** هذا الأمرُ لاستعادةِ **تعافٍ** إلى قاعدةٍ جديدةٍ
+> بدورِ تشغيلٍ واحد، فإسقاطُ الملكيّةِ مقصودٌ ومقبول. ولا يصلحُ لتمرينِ إغلاقِ `P-1.3` الذي يشترطُ مطابقةَ
+> الملكيّةِ والصلاحياتِ الأصليةِ (المعيار C) — هناك تُنشَأُ الأدوارُ من `pg_dumpall --globals-only
+> --no-role-passwords` أوّلاً وتُستعادُ الملكيّةُ كما هي. راجع
+> [`docs/wasla-pro/P-1.3-closure-plan.md`](wasla-pro/P-1.3-closure-plan.md) §١ و§٣.
+
 بدّل اتصال البوابة والعامل إلى `waslah_failed` بعد تحقق العدّ والتشغيل الصحي، ثم أعد
 تسميتها في نافذة الصيانة. لاستعادة الأدوار على **خادم جديد فقط** راجع الملف أولاً ثم طبق
 `psql -d postgres -v ON_ERROR_STOP=1 -f "$ROLE_FILE"`؛ مرافق الأدوار لا يحمل كلمات مرور.
