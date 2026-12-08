@@ -34,10 +34,9 @@
   "state": ["docs/SYSTEM_STATE.md"],
   "roadmap": ["ROADMAP.md"],
   "affected_docs": [
-    "tools/doc-gate/README.md",
-    "docs/wasla-pro/14-test-log.md",
     "docs/governance/ACTION_PINNING.md"
   ],
+  "no_other_affected_docs_reason": "بقيّةُ وثائقِ الحزمةِ (tools/doc-gate/README.md وdocs/wasla-pro/14-test-log.md) دُمجت في الطلبِ السابقِ WR-NONE action-pins، فلم تُعدَّل هنا.",
   "decision": "لا بندَ وظيفيَّ (WR-NONE). الفحصُ الملزمُ نُقلَ إلى `tools/doc-gate/integrity.mjs` 1.1.0 داخل `doc-gate-integrity` — السياقُ المطلوبُ الوحيدُ في Ruleset الحيّ — لأنّ وظيفةَ `repo-structure` ليست سياقاً مطلوباً فلا تحجبُ دمجاً. البصمتانِ الجديدتانِ لسيرَي البوابةِ أُدرجتا هنا قبلَ تعديلِهما في الطلبِ المكدَّس. إضافةٌ (2026-12-08): رُبطَ الحارسُ بسياقِ `verify` المطلوبِ وبدورةِ `package.json → ci` معاً فلا يبقى سكربتاً معطّلاً؛ وحدُّه المُعلَن: لا يتحقّقُ من مطابقةِ تعليقِ الوسمِ بـSHA ولا من مصدرِ الـSHA.",
   "tests": ["scripts/action-pins-check.sh --self-test", "node --test tools/doc-gate/"],
   "evidence": [
