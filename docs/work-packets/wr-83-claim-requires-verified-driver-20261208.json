@@ -1,0 +1,50 @@
+{
+  "id": "wr-83-claim-requires-verified-driver-20261208",
+  "goal": "WR-83: لا إسنادَ لسائقٍ غيرِ موثَّقٍ لحظةَ القبول — claim_ride وrider_decide_candidate يفحصانِ verification_status تحتَ قفلِ صفِّ السائق، فلا يقبلُ سائقٌ عُلِّقَ أو رُفِضَ عرضاً صدرَ له قبلَ ذلك.",
+  "canonical_source": [
+    "docs/roadmap/execution/STATUS.md",
+    "docs/evidence/architecture/WR-83-claim-verified-driver-20261208.md"
+  ],
+  "implementation": [
+    "supabase/migrations/20261213120000_wr_83_claim_requires_verified_driver.sql",
+    "tests/integration/wr-83-claim-requires-verified-driver.test.ts",
+    "tests/integration/wr-09-rider-choice.test.ts",
+    "tests/integration/wr-22-cancel-final-states.test.ts",
+    "tests/integration/wr-24-concurrent-races.test.ts",
+    "tests/integration/i1-concurrent-engagement-races.test.ts",
+    "scripts/lib/rollback-registry.ts",
+    "scripts/lib/skip-registry.ts",
+    "tests/unit/skip-audit.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/roadmap/execution/STATUS.md",
+    "docs/evidence/architecture/WR-83-claim-verified-driver-20261208.md",
+    "docs/api.md",
+    "docs/rollback.md",
+    "docs/wasla-pro/14-test-log.md"
+  ],
+  "decision": "إصلاحُ عطلٍ مقيسٍ داخلَ حدودِ التفويض: الرمزانِ القائمانِ OFFER_NOT_VALID وCANDIDATE_EXPIRED يُعادُ استعمالُهما فلا تغييرَ في الشيفرة ولا في العقد. لا بياناتَ تُمَسّ ولا نشر.",
+  "tests": ["tests/integration/wr-83-claim-requires-verified-driver.test.ts"],
+  "evidence": [
+    {
+      "command": "TEST_DATABASE_URL=<بلا الهجرة> bun test tests/integration/wr-83-claim-requires-verified-driver.test.ts",
+      "result": "0 ناجحة · 3 فاشلة (العطلُ مُثبَت: الإسنادُ لسائقٍ معلَّق)"
+    },
+    {
+      "command": "TEST_DATABASE_URL=<مع الهجرة> bun test tests/integration/wr-83-claim-requires-verified-driver.test.ts",
+      "result": "3 ناجحة · 0 فاشلة"
+    },
+    {
+      "command": "bun test tests/unit && TEST_DATABASE_URL=<PG18 محلي> bun test tests/integration",
+      "result": "وحدة 7941 ناجحة · 0 فاشلة؛ تكامل 1976 ناجحة · 1 فاشلة (wr-62-tombstones-restrict، فرقُ PG18 المحلي عن CI PG17، فاشلٌ على main أيضاً)"
+    }
+  ],
+  "not_done": [
+    "لم يُنشَر ولم يُدمَج",
+    "طلبٌ أُسنِدَ قبلَ التعليقِ يبقى مُسنَداً — قرارٌ تشغيليٌّ للمالك",
+    "انتهاءُ وثيقةٍ بلا تغييرِ verification_status لا يُفحَصُ عندَ القبول (يُفحَصُ عندَ إنشاءِ العرض)",
+    "الاشتراكُ لا يُعادُ فحصُه عندَ القبول"
+  ]
+}

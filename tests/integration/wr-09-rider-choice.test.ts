@@ -129,13 +129,13 @@ describeIf("WR-09 — الراكبُ يختارُ السائقَ خلالَ مه
     const b = await user(DRIVER_B_TG, "driver");
     driverA = (
       await sql<{ id: string }[]>`
-        insert into drivers (city_id, user_id, plate_number, vehicle_type, rating_average, rating_count)
-        values (${cityId}::uuid, ${a}::uuid, 'أ ب ج 1', 'sedan', 4.8, 12) returning id`
+        insert into drivers (city_id, user_id, plate_number, vehicle_type, rating_average, rating_count, verification_status)
+        values (${cityId}::uuid, ${a}::uuid, 'أ ب ج 1', 'sedan', 4.8, 12, 'verified'::verification_status) returning id`
     )[0]?.id as string;
     driverB = (
       await sql<{ id: string }[]>`
-        insert into drivers (city_id, user_id, plate_number, vehicle_type)
-        values (${cityId}::uuid, ${b}::uuid, 'د هـ و 2', 'suv') returning id`
+        insert into drivers (city_id, user_id, plate_number, vehicle_type, verification_status)
+        values (${cityId}::uuid, ${b}::uuid, 'د هـ و 2', 'suv', 'verified'::verification_status) returning id`
     )[0]?.id as string;
   });
 

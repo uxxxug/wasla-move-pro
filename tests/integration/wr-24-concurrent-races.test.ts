@@ -194,8 +194,8 @@ describeIf("WR-24 — سباقاتٌ متزامنةٌ على قاعدةٍ حقي
     for (const [index, tg] of DRIVER_TGS.entries()) {
       const u = await user(tg, "driver");
       const row = await sql<{ id: string }[]>`
-        insert into drivers (city_id, user_id, plate_number, vehicle_type)
-        values (${cityId}::uuid, ${u}::uuid, ${`و ص ل ${index + 1}`}, 'sedan') returning id`;
+        insert into drivers (city_id, user_id, plate_number, vehicle_type, verification_status)
+        values (${cityId}::uuid, ${u}::uuid, ${`و ص ل ${index + 1}`}, 'sedan', 'verified'::verification_status) returning id`;
       drivers.push(row[0]?.id as string);
     }
   });

@@ -1103,7 +1103,9 @@ describe("السجلُّ الحقيقيُّ — أرقامٌ مقيسةٌ مُث
     // ملفُّ `deferred/core-integration/tests/move-identity-linked.test.ts` (إحدى عشرةَ حالةً على PostgreSQL حقيقيٍّ).
     // زيادةٌ (WR-NONE · ربطُ الهويّةِ ذهاباً وإياباً `P-1.7` · 2026-12-06 · حزمةُ `wr-none-p17-identity-roundtrip-20261206`): 249 —
     // ملفُّ `deferred/core-integration/tests/core-identity-linked.test.ts` (سبعَ عشرةَ حالةً على PostgreSQL حقيقيٍّ).
-    expect(SKIP_REGISTRY).toHaveLength(249);
+    // زيادةٌ (WR-83 · لا إسنادَ لسائقٍ غيرِ موثَّقٍ لحظةَ القبول · 2026-12-08 · حزمةُ `wr-83-claim-requires-verified-driver-20261208`): 250 —
+    // ملفُّ `tests/integration/wr-83-claim-requires-verified-driver.test.ts` (ثلاثُ حالاتٍ على PostgreSQL حقيقيٍّ).
+    expect(SKIP_REGISTRY).toHaveLength(250);
     // زيادةٌ (WR-39 · المحوُ الفوريُّ للوسائطِ · 2026-11-04): 227 —
     // `wr-39-erasure-media-purge.test.ts` (ستُّ حالاتٍ على PostgreSQL حقيقيٍّ
     // في وظيفةِ التكاملِ).
@@ -1156,7 +1158,8 @@ describe("السجلُّ الحقيقيُّ — أرقامٌ مقيسةٌ مُث
     // زيادةٌ (WR-76 · 2026-12-03): 2009 — حالاتُ `wr-76-circle-first-all-declined.test.ts` السبع.
     // زيادةٌ (WR-NONE · 2026-12-04): 2020 — حالاتُ `move-identity-linked.test.ts` الإحدى عشرةَ.
     // زيادةٌ (WR-NONE · P-1.7 · 2026-12-06): 2037 — حالاتُ `core-identity-linked.test.ts` السبعَ عشرةَ.
-    expect(SKIP_REGISTRY.reduce((sum, entry) => sum + entry.skipped, 0)).toBe(2037);
+    // زيادةٌ (WR-83 · 2026-12-08): 2040 — حالاتُ `wr-83-claim-requires-verified-driver.test.ts` الثلاث.
+    expect(SKIP_REGISTRY.reduce((sum, entry) => sum + entry.skipped, 0)).toBe(2040);
     // زيادةٌ (WR-42 · التدخّلُ الإداريُّ · 2026-11-04): 1834 — حالاتُ
     // `wr-42-admin-order-intervention.test.ts` الثماني، ثمَّ 1836 بعدَ ملاحظتَي
     // المراجعةِ: حالتا `NULL` و`scheduled`.

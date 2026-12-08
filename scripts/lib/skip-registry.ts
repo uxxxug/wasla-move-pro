@@ -3695,6 +3695,20 @@ export const SKIP_REGISTRY: readonly SkipEntry[] = [
     whyNotRun: null,
   },
   {
+    file: "tests/integration/wr-83-claim-requires-verified-driver.test.ts",
+    suites: ["WR-83 — لا إسنادَ لسائقٍ غيرِ موثَّقٍ لحظةَ القبول"],
+    skipped: 3,
+    gate: "TEST_DATABASE_URL",
+    reason:
+      "المُدَّعى في `WR-83` أنَّ `claim_ride` و`rider_decide_candidate` يرفضانِ سائقاً عُلِّقَ أو رُفِضَ توثيقُه بعدَ إنشاءِ عرضِه (`OFFER_NOT_VALID` / `CANDIDATE_EXPIRED`) ولا يُسنِدانِ الطلبَ له، وأنَّ الموثَّقَ يُسنَدُ كما كان. وذاكَ فحصٌ تحتَ قفلِ صفِّ السائقِ في جسمِ دالّةِ SQL لا يُقاسُ بمحاكاة.",
+    activation:
+      "تُضبَط TEST_DATABASE_URL على قاعدةٍ حقيقيّةٍ بها postgis والهجرات مطبَّقة (ومنها 20261213120000). يفعله CI في الوظيفة «تكامل على PostgreSQL حقيقي».",
+    owner: "منفّذ المستودع",
+    criticalPath: "دورةُ الرحلةِ والإسناد",
+    runsIn: "اختبارات التكامل على قاعدة حقيقية",
+    whyNotRun: null,
+  },
+  {
     file: "tests/integration/wr-66-mobility-routines.test.ts",
     suites: ["رحلاتُ الدائرةِ المتكرّرة على قاعدةٍ حقيقيّة (WR-66)"],
     skipped: 21,
