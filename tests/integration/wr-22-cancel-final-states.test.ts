@@ -119,13 +119,13 @@ describeIf("WR-22 — الإلغاءُ والحالاتُ النهائيّة", (
     const b = await user(DRIVER_B_TG, "driver");
     driverA = (
       await sql<{ id: string }[]>`
-        insert into drivers (city_id, user_id, plate_number, vehicle_type)
-        values (${cityId}::uuid, ${a}::uuid, 'أ ب ج 22', 'sedan') returning id`
+        insert into drivers (city_id, user_id, plate_number, vehicle_type, verification_status)
+        values (${cityId}::uuid, ${a}::uuid, 'أ ب ج 22', 'sedan', 'verified'::verification_status) returning id`
     )[0]?.id as string;
     driverB = (
       await sql<{ id: string }[]>`
-        insert into drivers (city_id, user_id, plate_number, vehicle_type)
-        values (${cityId}::uuid, ${b}::uuid, 'د هـ و 22', 'suv') returning id`
+        insert into drivers (city_id, user_id, plate_number, vehicle_type, verification_status)
+        values (${cityId}::uuid, ${b}::uuid, 'د هـ و 22', 'suv', 'verified'::verification_status) returning id`
     )[0]?.id as string;
   });
 

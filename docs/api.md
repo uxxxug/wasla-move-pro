@@ -170,7 +170,8 @@
 
 | الدالّة | الغرض |
 |---|---|
-| `claim_ride(order_id, driver_id)` | أوّل قبول يفوز. `for update` على الطلب |
+| `claim_ride(order_id, driver_id)` | أوّل قبول يفوز. `for update` على الطلب. ويرفضُ سائقاً `verification_status <> 'verified'` لحظةَ القبول بـ`OFFER_NOT_VALID` (WR-83) |
+| `rider_decide_candidate(...)` | قرارُ الراكبِ في المرشَّح. مرشَّحٌ غيرُ موثَّقٍ لحظةَ القبولِ يُحرَّرُ بـ`CANDIDATE_EXPIRED` (WR-83) |
 | `start_ride(order_id, driver_telegram_id)` | يرفض ما ليس `matched` أو ليس للسائق |
 | `complete_ride(order_id, driver_telegram_id)` | يرفض ما ليس `in_progress`. يعيد السائق متاحاً |
 | `expire_stale_offers()` | إنهاء العروض المنتهية (مهمّة دورية) |
