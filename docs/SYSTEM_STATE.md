@@ -7813,6 +7813,14 @@ download-artifact v8.0.2 (`9000827c…`). لم يبقَ مرجعٌ إلى v5 أ�
 عليه ADR 0258. فأُغلِقَ #5 و#7 وأُضيفَ في `.github/dependabot.yml` تجاهلٌ لإصدارِ `preact` الرئيس. الدليل:
 [`PREACT-11-20261210.md`](evidence/toolchain/PREACT-11-20261210.md) · الحزمة: [`wr-none-defer-preact-11-measured-20261210.json`](work-packets/wr-none-defer-preact-11-measured-20261210.json).
 
+### WR-NONE — Dependabot npm في الجذرِ يفشلُ بنيويًّا (`EPATCHNOTFOUND`) — 2026-12-10 (لا تغييرَ في المنتج)
+
+قِيسَ من أربعةِ تشغيلاتٍ (5 و6 و7 و10 ديسمبر): كلُّ تحديثٍ لمُدخَلِ `npm` في الجذرِ يمسُّ القفلَ يفشلُ بـ`EPATCHNOTFOUND`
+لأنّ مُحدِّثَ Dependabot لا يجلبُ `patches/postgres@3.4.9.patch` وnpm 12 يرفضُ `patchedDependencies` بلا ملفِّها (8/8 في آخرِ
+تشغيلَين). ويُصحِّحُ ذلك وصفَ فشلِ تحديثِ الأمانِ لـ`engine.io` بـ«`unknown_error` بلا تفصيل» في DEPENDENCY_POLICY §5.
+الحارسُ `check-dependency-advisories.ts` (`bun audit`) باقٍ في CI؛ والحلُّ قرارٌ للمالك (ثلاثةُ خيارات). الدليل:
+[`DEPENDABOT-NPM-PATCH-20261210.md`](evidence/toolchain/DEPENDABOT-NPM-PATCH-20261210.md) · الحزمة: [`wr-none-dependabot-npm-patch-finding-20261210.json`](work-packets/wr-none-dependabot-npm-patch-finding-20261210.json).
+
 ### WR-NONE — `preact-render-to-string` 6.8.3 — 2026-12-10 (تبعيّةُ تطوير؛ لا نشر)
 
 ترقيعٌ في `apps/miniapp` (6.8.2 → 6.8.3) بدلَ Dependabot #3 و#6. يُستعمَلُ في الاختباراتِ عبرَ `preact/compat/server` ولا يُشحَن؛
