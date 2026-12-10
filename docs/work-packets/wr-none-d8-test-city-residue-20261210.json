@@ -1,0 +1,16 @@
+{
+  "id": "wr-none-d8-test-city-residue-20261210",
+  "goal": "إزالةُ تلوّثِ الحالةِ بينَ ملفّاتِ اختبارِ التكامل: مدينةُ الاختبارِ d8gate كانت تبقى مفعَّلةً بعدَ ملفِّ D8 فتُسقِطُ five-cities-launch.test.ts:319 حينَ يسبقُه D8 في الترتيب.",
+  "canonical_source": ["docs/wasla-pro/14-test-log.md"],
+  "implementation": ["tests/integration/d8-outbox-gate-per-recipient.test.ts"],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": ["docs/wasla-pro/14-test-log.md"],
+  "decision": "لا بندَ وظيفيَّ (WR-NONE). تغييرُ اختبارٍ وحدَه: afterAll في D8 يضعُ is_active=false على مدينةِ d8gate التي زرعَها، بدلَ إضعافِ تأكيدِ five-cities أو تخطّيه. لا شيفرةَ منتجٍ ولا هجرةَ ولا نشر. فُحصت 22 ملفًّا تزرعُ مدنًا فلم يتسرّب غيرُ D8.",
+  "tests": ["bun test tests/integration/five-cities-launch.test.ts", "bun test tests/integration/d8-outbox-gate-per-recipient.test.ts tests/integration/five-cities-launch.test.ts"],
+  "evidence": [
+    {"command": "five-cities-launch.test.ts وحدَه على PostgreSQL 18 + PostGIS (413 هجرة)", "result": "10/10"},
+    {"command": "D8 ثم five-cities قبلَ الإصلاح", "result": "9/10 — يسقطُ :319 كما في CI على #39"},
+    {"command": "D8 ثم five-cities بعدَ الإصلاح", "result": "10/10"}
+  ]
+}
