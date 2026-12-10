@@ -1,0 +1,28 @@
+{
+  "id": "wr-none-integrity-1-2-2-step2-20261210",
+  "goal": "نسخُ ملفّاتِ الفاحصِ 1.2.2 (المعتمدةِ في #43) وسيرَي البوابةِ بالإجراءاتِ v7 (المعتمدَين في #39) بايتًا ببايتٍ من Core.",
+  "canonical_source": ["tools/doc-gate/README.md"],
+  "implementation": [
+    "tools/doc-gate/integrity.mjs",
+    "tools/doc-gate/integrity.test.mjs",
+    "tools/doc-gate/INTEGRITY.sha256",
+    ".github/workflows/doc-gate.yml",
+    ".github/workflows/doc-gate-integrity.yml"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": ["tools/doc-gate/README.md"],
+  "decision": "لا بندَ وظيفيَّ (WR-NONE). الخطوةُ 2 لترقيتين معتمدتَين: الفاحصُ من 1.2.0 إلى 1.2.2، وسيرا البوابةِ إلى checkout v7.0.1 وsetup-node v7.2.0 وupload-artifact v7.0.2. يُغلَقُ #29 لأنّ هذا يحلُّ محلَّه. طلبٌ لاحقٌ يحذفُ البصماتِ القديمة.",
+  "tests": ["node --test tools/doc-gate/", "bash scripts/action-pins-check.sh"],
+  "evidence": [
+    {
+      "command": "sha256sum",
+      "result": "e15af311… · 80842907… · 9e7e485a… · f661b7db… · 06d82e6d… — كلُّها في WORKFLOW_PINS.json على main ومطابقةٌ لـCore e6eda876"
+    },
+    { "command": "node --test tools/doc-gate/", "result": "68/68" },
+    {
+      "command": "bash scripts/action-pins-check.sh",
+      "result": "كلُّ الإجراءاتِ البعيدةِ مثبَّتةٌ على SHA كامل"
+    }
+  ]
+}
