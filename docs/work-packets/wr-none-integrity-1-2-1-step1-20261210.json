@@ -1,0 +1,18 @@
+{
+  "id": "wr-none-integrity-1-2-1-step1-20261210",
+  "goal": "اعتمادُ بصماتِ الفاحصِ 1.2.1 (integrity.mjs وintegrity.test.mjs وINTEGRITY.sha256) في WORKFLOW_PINS.json قبلَ تغييرِ الملفّات، كما في Core #99.",
+  "canonical_source": ["tools/doc-gate/README.md"],
+  "implementation": ["tools/doc-gate/WORKFLOW_PINS.json"],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": ["tools/doc-gate/README.md"],
+  "decision": "لا بندَ وظيفيَّ (WR-NONE). الخطوةُ 1 من مسارِ البصمتين: تُضافُ البصماتُ الجديدةُ بجوارِ القديمةِ ولا يتغيّرُ غيرُها. الخطوةُ 2 تنسخُ بايتاتِ Core، وطلبٌ لاحقٌ يحذفُ بصماتِ 1.2.0.",
+  "tests": ["node --test tools/doc-gate/"],
+  "evidence": [
+    {
+      "command": "sha256sum على بايتاتِ Core للفاحصِ 1.2.1",
+      "result": "b6c89f35… · f775f02e… · a12f1eb6… — مطابقةٌ للمضافِ هنا"
+    },
+    { "command": "node --test tools/doc-gate/", "result": "يمرُّ على الفاحصِ الحاليّ 1.2.0 دونَ تغيير" }
+  ]
+}
