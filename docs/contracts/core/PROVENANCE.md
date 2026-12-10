@@ -123,6 +123,7 @@ cd9d8369f35457abe8d86a5618b55801574ad0f4aa693208b2b73e9167265e51  core.fulfillme
 | `transport/core-v1.yaml` | `5401ab4ce6713c11f5582ac40e957312cc2686899ccd87ca701420f9b100c960` | `CORE@0edb7af` | تقدُّمُ CORE حتّى `ed1c47d` (2026-09-15)، كشفَه مُقابِلُ الطزاجةِ في 2026-12-03 |
 | `transport/outbound-delivery.md` | `21e55afcae3266a1f6d1de58bc42201b9627549bd10f63767206337ab069f59f` | `CORE@0edb7af` | فقراتُ `B-26` (السياج) و`B-27` (الإحياء) و`B-28` (الإيقاف) حتّى `9e6a636` |
 | `transport/core-v1.yaml` | `baa73ec4f30315ecf7fce7350b3fe20a49cd7747412193eeedf8c8f8a635e51e` | `CORE@f58a7e9` | دمجُ شبكةِ الثقةِ في CORE (`771946c`) وتحديدُ الحدودِ داخلَ معاملةِ الكتابةِ (`8d8b5a8`) |
+| `transport/core-v1.yaml` | `2022d4e4341bef8ef6e0e9bf856bfa09fc1e1d918e9c0ba7c26413d4402b4f94` | `CORE@73f1467` | إضافةُ `GET /v1/identities/{identity_id}` و`IdentitySummary` في CORE (`15d470a`، 2026-12-09) |
 
 ## البصمةُ محروسةٌ آليّاً الآنَ — ولِمَ صارَ ذلكَ لازماً
 
@@ -180,12 +181,31 @@ pin uxxxug/wasla-core 73f1467280d599286d431a2a43cb02ae3b595e81 contracts/events/
 | أثرُه على MOVE | لا شيءَ في الشيفرة: الثوابتُ التي يستهلكُها الناقلُ لم تتغيّر، و`check-core-contract-parity` أخضرُ بعدَ النقل |
 | الثمنُ | **لا قارئَ عندَنا لهذهِ الأسطح** — فالعقدُ يُثبِّتُ ما لا نستعملُه بعدُ، وهذا مقصود: عقدٌ ناقصٌ يُنتِجُ انحرافاً صامتاً حينَ يُستعمَلُ أوّلَ مرّة |
 
-```
-2022d4e4341bef8ef6e0e9bf856bfa09fc1e1d918e9c0ba7c26413d4402b4f94  transport/core-v1.yaml
-```
+وبصمةُ هذا القسمِ (`2022d4e…`) نُسِخَت في 2026-12-10 — انظرْ «إعادةُ نقلِ عقدِ النقلِ — قراءةُ الهويّةِ بالمعرّف» أدناه.
 
 وبصمةُ `f58a7e9` (`baa73ec…`) لم تُمحَ: نُقِلَت إلى جدولِ البصماتِ المنسوخةِ
 أعلاهُ، لأنَّ سطرَي بصمةٍ نافذَينِ لملفٍّ واحدٍ يجعلانِ الترتيبَ هوَ العقد.
+
+## إعادةُ نقلِ عقدِ النقلِ — قراءةُ الهويّةِ بالمعرّف (2026-12-10)
+
+مُقابِلُ الطزاجةِ في `verify` حكمَ على **1 من 10** بـ«بائت»: `transport/core-v1.yaml`
+وحدَه، عندَ رأسِ CORE `5867972`. والسببُ أنَّ CORE أضافَ في `15d470a` (2026-12-09)
+المسارَ `GET /v1/identities/{identity_id}` (صلاحيّةُ `identity.read`) والمخطَّطَ
+`IdentitySummary` لاستهلاكِ السوقِ. والفرقُ **إضافةٌ محضةٌ** (`+44` سطراً، لا حذفَ
+ولا تغييرَ لمسارٍ أو رمزِ رفضٍ قائم): `git diff 73f1467 15d470a -- contracts/openapi/core-v1.yaml`.
+
+| الحقل | القيمة |
+|---|---|
+| المستودعُ المصدرُ | `uxxxug/wasla-core` |
+| الالتزامُ المقروءُ منه | `15d470ab536c0a14a49cf5950a235f1489ad93b0` (آخرُ التزامٍ مسَّ العقدَ؛ مطابقٌ بايتاً لرأسِ `main` `76f1b1e`) |
+| ما تغيّرَ | إضافةُ `GET /v1/identities/{identity_id}` و`components.schemas.IdentitySummary` |
+| أثرُه على MOVE | لا شيءَ في الشيفرة: MOVE لا يقرأُ هذا المسارَ بعدُ، و`check-core-contract-parity` أخضرُ بعدَ النقل |
+
+```
+c775e1c3ee0e68973ad995c1273c18936e39dad6c9e0eb024b5516fc5a2d961d  transport/core-v1.yaml
+```
+
+وبصمةُ `73f1467` (`2022d4e…`) لم تُمحَ: نُقِلَت إلى جدولِ البصماتِ المنسوخةِ.
 
 ## لماذا نُسخةٌ في المستودعِ، لا قراءةٌ من CORE وقتَ البناءِ
 
@@ -234,7 +254,7 @@ pin uxxxug/wasla-core 511624b3439c51558dcf9e126d27fc1d2377f280 contracts/events/
 pin uxxxug/wasla-core 511624b3439c51558dcf9e126d27fc1d2377f280 contracts/events/move.job.accepted.v1.schema.json -> move.job.accepted.v1.schema.json
 pin uxxxug/wasla-core 511624b3439c51558dcf9e126d27fc1d2377f280 contracts/events/move.job.completed.v1.schema.json -> move.job.completed.v1.schema.json
 pin uxxxug/wasla-core 511624b3439c51558dcf9e126d27fc1d2377f280 contracts/events/move.job.rejected.v1.schema.json -> move.job.rejected.v1.schema.json
-pin uxxxug/wasla-core 73f1467280d599286d431a2a43cb02ae3b595e81 contracts/openapi/core-v1.yaml -> transport/core-v1.yaml
+pin uxxxug/wasla-core 15d470ab536c0a14a49cf5950a235f1489ad93b0 contracts/openapi/core-v1.yaml -> transport/core-v1.yaml
 pin uxxxug/wasla-core f58a7e9416901ee4cb671a7ae88b96c8093963be docs/outbound-delivery.md -> transport/outbound-delivery.md
 ```
 
@@ -277,8 +297,10 @@ pin uxxxug/wasla-core f58a7e9416901ee4cb671a7ae88b96c8093963be docs/outbound-del
 
 ```
 53205e913ba2f8ac1fdacfc03ed4ab207ee7dec37e44f569b32b58a637418237  transport/outbound-delivery.md
-2022d4e4341bef8ef6e0e9bf856bfa09fc1e1d918e9c0ba7c26413d4402b4f94  transport/core-v1.yaml
 ```
+
+> بصمةُ `transport/core-v1.yaml` في هذا القسمِ (`2022d4e…`) نُسِخَت في 2026-12-10 إلى جدولِ البصماتِ المنسوخةِ؛
+> النافذةُ الآنَ في «إعادةُ نقلِ عقدِ النقلِ — قراءةُ الهويّةِ بالمعرّف».
 
 ومستودعُ CORE **عامٌّ** (تحقّقٌ 2026-12-03)، فقراءتُه في CI لا تحتاجُ رمزًا ولا سرًّا: أقلُّ صلاحيّةٍ ممكنةٍ هيَ لا
 صلاحيّة. ولذلكَ صارَ المُقابِلُ خطوةً في CI (`core-contract-freshness.yml`) تجلبُ CORE بـ`actions/checkout` عامّةً.
