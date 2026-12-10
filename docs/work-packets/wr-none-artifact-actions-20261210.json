@@ -1,0 +1,37 @@
+{
+  "id": "wr-none-artifact-actions-20261210",
+  "goal": "دمجُ تحديثَي Dependabot #30 (upload-artifact 5.0.0 → 7.0.2) و#31 (download-artifact 7.0.0 → 8.0.2) في طلبٍ واحدٍ موثَّق، بعدَ التحقّقِ من التوافق.",
+  "canonical_source": ["docs/governance/ACTION_PINNING.md"],
+  "implementation": [
+    ".github/workflows/load01-c2-contact-ab.yml",
+    ".github/workflows/load01-c2-http-wait-probe.yml",
+    ".github/workflows/load01-gap-probe-run2.yml",
+    ".github/workflows/load01-gap-probe-run3.yml",
+    ".github/workflows/load01-gap-probe-run4.yml",
+    ".github/workflows/load01-gap-probe.yml",
+    ".github/workflows/load01-harness-ab.yml",
+    ".github/workflows/load01-loc-ab.yml",
+    ".github/workflows/load01-main-baseline.yml",
+    ".github/workflows/load01m-batch-ab.yml",
+    ".github/workflows/offsite-kit-windows.yml"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": ["docs/governance/ACTION_PINNING.md"],
+  "decision": "لا بندَ وظيفيَّ (WR-NONE). upload-artifact على v7.0.2 (`cf430e03…`) في كلِّ سيرٍ — وهو الإصدارُ الجاري أصلًا في ci.yml وسيرَي البوابة؛ وdownload-artifact v8.0.2 (`9000827c…`) في offsite-kit-windows: يقرأُ أثرًا رفعَه upload-artifact v7 بالضغطِ الافتراضيّ (لا `archive: false`)، فتغييرُ v8 «لا فكَّ لغيرِ المضغوط» لا يمسُّه، وفحصُ تطابقِ البصمةِ صارَ خطأً افتراضيًّا وهو تشديدٌ مقصود. يُغلَقُ #30 و#31 بالإحالةِ إلى هذا الطلب. لا يُمَسُّ سيرا البوابةِ المثبَّتان.",
+  "tests": [
+    "bash scripts/action-pins-check.sh --self-test",
+    "bash scripts/action-pins-check.sh",
+    "gh workflow run offsite-kit-windows.yml --ref ci/artifact-actions-v7-v8"
+  ],
+  "evidence": [
+    {
+      "command": "git grep 330a01c4|37930b1c -- .github",
+      "result": "لا مرجعَ قديمًا باقٍ"
+    },
+    {
+      "command": "bash scripts/action-pins-check.sh",
+      "result": "كلُّ الإجراءاتِ البعيدةِ مثبَّتةٌ على SHA كامل"
+    }
+  ]
+}

@@ -7800,6 +7800,12 @@ Slow 4G: FCP 4,108 · LCP 4,692 · السطحُ المرسومُ 4,692 ms — غ
 الهجرةِ ويمرُّ معها؛ وأربعةُ اختباراتٍ كانت تزرعُ سائقاً `pending` يقبلُ عروضاً صارت تزرعُه `verified`. الدليل:
 [`WR-83-claim-verified-driver-20261208.md`](evidence/architecture/WR-83-claim-verified-driver-20261208.md).
 
+### WR-NONE — إجراءا الأثرِ upload-artifact v7.0.2 وdownload-artifact v8.0.2 — 2026-12-10 (CI؛ لا نشر)
+
+يحلُّ محلَّ Dependabot #30 و#31: سيرُ LOAD01 العشرةُ على upload-artifact v7.0.2 (`cf430e03…`) وoffsite-kit-windows على
+download-artifact v8.0.2 (`9000827c…`). لم يبقَ مرجعٌ إلى v5 أو download v7، وكلُّ الإجراءاتِ مثبَّتةٌ على SHA. الحزمة:
+[`wr-none-artifact-actions-20261210.json`](work-packets/wr-none-artifact-actions-20261210.json).
+
 ### WR-NONE — `preact-render-to-string` 6.8.3 — 2026-12-10 (تبعيّةُ تطوير؛ لا نشر)
 
 ترقيعٌ في `apps/miniapp` (6.8.2 → 6.8.3) بدلَ Dependabot #3 و#6. يُستعمَلُ في الاختباراتِ عبرَ `preact/compat/server` ولا يُشحَن؛
