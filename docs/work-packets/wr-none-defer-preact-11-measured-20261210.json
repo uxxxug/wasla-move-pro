@@ -1,0 +1,27 @@
+{
+  "id": "wr-none-defer-preact-11-measured-20261210",
+  "goal": "قياسُ ترقيةِ `preact` 10.29.8 → 11.2.0 (Dependabot #5 و#7) وتأجيلُها بقرارٍ مكتوبٍ لأنّها تُضيِّعُ هامشَ Slow 4G.",
+  "canonical_source": [
+    "docs/governance/DEPENDENCY_POLICY.md",
+    "docs/adr/0258-preact-compat-render-library.md"
+  ],
+  "implementation": [".github/dependabot.yml"],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/governance/DEPENDENCY_POLICY.md",
+    "docs/evidence/toolchain/PREACT-11-20261210.md"
+  ],
+  "decision": "لا بندَ وظيفيَّ (WR-NONE). لا تُدمَجُ 11.2.0: وسيطُ بلوغِ سطحِ الراكبِ على Slow 4G 1864 → 1940 ms والحدُّ 2000، فيضيعُ هامشُ ≥ 100 ms (ADR 0258). يُغلَقُ #5 و#7 بالإحالة، ويُتجاهَلُ الإصدارُ الرئيسُ في Dependabot حتى يُعادَ القياسُ ويُستوفى الهامش.",
+  "tests": ["bun test apps/miniapp/src", "bun run typecheck", "bun run scripts/measure-tti.ts"],
+  "evidence": [
+    {
+      "command": "bun test apps/miniapp/src",
+      "result": "1401/1401 على 10.29.8 و11.2.0"
+    },
+    {
+      "command": "bun run scripts/measure-tti.ts",
+      "result": "وسيطُ Slow 4G لسطحِ الراكب: 10.29.8 = 1864/1868/1856 ms؛ 11.2.0 = 1940/1984/1892 ms؛ الحدّ 2000"
+    }
+  ]
+}

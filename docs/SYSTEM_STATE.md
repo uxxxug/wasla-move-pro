@@ -7806,6 +7806,13 @@ Slow 4G: FCP 4,108 · LCP 4,692 · السطحُ المرسومُ 4,692 ms — غ
 download-artifact v8.0.2 (`9000827c…`). لم يبقَ مرجعٌ إلى v5 أو download v7، وكلُّ الإجراءاتِ مثبَّتةٌ على SHA. الحزمة:
 [`wr-none-artifact-actions-20261210.json`](work-packets/wr-none-artifact-actions-20261210.json).
 
+### WR-NONE — تأجيلُ `preact` 11 بقياس — 2026-12-10 (لا تغييرَ في المنتج)
+
+لا يتغيّرُ ما يُشحَن: يبقى `preact` 10.29.8. قِيسَت 11.2.0: الاختباراتُ 1401/1401 والأنواعُ والبناءُ وميزانيةُ الأداءِ خضراء،
+لكنَّ `measure-tti.ts` (Slow 4G، ثلاثُ جولاتٍ متناوبة) أعطى وسيطًا 1940 ms مقابلَ 1864 والحدُّ 2000 — هامشٌ دونَ 100 ms الذي بُنيَ
+عليه ADR 0258. فأُغلِقَ #5 و#7 وأُضيفَ في `.github/dependabot.yml` تجاهلٌ لإصدارِ `preact` الرئيس. الدليل:
+[`PREACT-11-20261210.md`](evidence/toolchain/PREACT-11-20261210.md) · الحزمة: [`wr-none-defer-preact-11-measured-20261210.json`](work-packets/wr-none-defer-preact-11-measured-20261210.json).
+
 ### WR-NONE — `preact-render-to-string` 6.8.3 — 2026-12-10 (تبعيّةُ تطوير؛ لا نشر)
 
 ترقيعٌ في `apps/miniapp` (6.8.2 → 6.8.3) بدلَ Dependabot #3 و#6. يُستعمَلُ في الاختباراتِ عبرَ `preact/compat/server` ولا يُشحَن؛
