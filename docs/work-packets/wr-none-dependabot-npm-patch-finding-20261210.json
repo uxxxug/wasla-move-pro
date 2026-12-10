@@ -1,0 +1,23 @@
+{
+  "id": "wr-none-dependabot-npm-patch-finding-20261210",
+  "goal": "قياسُ سببِ فشلِ مُدخَلِ Dependabot npm في الجذرِ وتسجيلُه بدليلٍ وتصحيحُ وصفِه السابقِ «unknown_error».",
+  "canonical_source": [
+    "docs/governance/DEPENDENCY_POLICY.md",
+    "docs/adr/0142-dependabot-does-not-maintain-a-bun-lockfile.md"
+  ],
+  "implementation": [],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/governance/DEPENDENCY_POLICY.md",
+    "docs/evidence/toolchain/DEPENDABOT-NPM-PATCH-20261210.md"
+  ],
+  "decision": "لا بندَ وظيفيَّ (WR-NONE). لا يُغيَّرُ الإعدادُ دونَ تحقّق: التحويلُ إلى ecosystem bun يمسُّ ADR 0142 ولم يُثبَت أنّه يجلبُ patches/، فيبقى قرارًا للمالكِ بثلاثةِ خيارات.",
+  "tests": ["gh run view 48592221428 --log"],
+  "evidence": [
+    {
+      "command": "gh run view <run> -R uxxxug/wasla-move-pro --log | grep -c EPATCHNOTFOUND",
+      "result": "47456339619=16 · 47643416621=2 · 47949049809=16 · 48592221428=16"
+    }
+  ]
+}
