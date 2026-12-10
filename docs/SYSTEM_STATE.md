@@ -7806,6 +7806,12 @@ Slow 4G: FCP 4,108 · LCP 4,692 · السطحُ المرسومُ 4,692 ms — غ
 download-artifact v8.0.2 (`9000827c…`). لم يبقَ مرجعٌ إلى v5 أو download v7، وكلُّ الإجراءاتِ مثبَّتةٌ على SHA. الحزمة:
 [`wr-none-artifact-actions-20261210.json`](work-packets/wr-none-artifact-actions-20261210.json).
 
+### WR-NONE — `preact-render-to-string` 6.8.3 — 2026-12-10 (تبعيّةُ تطوير؛ لا نشر)
+
+ترقيعٌ في `apps/miniapp` (6.8.2 → 6.8.3) بدلَ Dependabot #3 و#6. يُستعمَلُ في الاختباراتِ عبرَ `preact/compat/server` ولا يُشحَن؛
+`bun test apps/miniapp/src` 1401/1401 قبلَ وبعد، والأنواعُ نظيفة. الحزمة:
+[`wr-none-deps-render-to-string-6-8-3-20261210.json`](work-packets/wr-none-deps-render-to-string-6-8-3-20261210.json).
+
 ### WR-NONE — الفاحصُ 1.2.2 وسيرا البوابةِ v7 (خطوة 2/2) — 2026-12-10 (حوكمة؛ لا نشر)
 
 تتغيّرُ `tools/doc-gate/integrity.mjs` و`integrity.test.mjs` و`INTEGRITY.sha256` إلى 1.2.2 (المعتمدِ في #43)، و`doc-gate.yml`
