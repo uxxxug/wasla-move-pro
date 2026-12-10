@@ -1,0 +1,21 @@
+{
+  "id": "wr-none-integrity-1-2-2-step1-20261210",
+  "goal": "اعتمادُ بصماتِ الفاحصِ 1.2.2 (integrity.mjs وintegrity.test.mjs وINTEGRITY.sha256) في WORKFLOW_PINS.json مكانَ بصماتِ 1.2.1 التي لم تُنسَخ، كما في Core #101.",
+  "canonical_source": ["tools/doc-gate/README.md"],
+  "implementation": ["tools/doc-gate/WORKFLOW_PINS.json"],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": ["tools/doc-gate/README.md"],
+  "decision": "لا بندَ وظيفيَّ (WR-NONE). يُقفَزُ من 1.2.0 إلى 1.2.2 مباشرةً: 1.2.2 يتضمّنُ إصلاحَ 1.2.1 ويُصلِحُ الفحصَ المعلَّقَ الذي لا يكتمل (قِيسَ على wasla-trust#52). تُستبدَلُ بصماتُ 1.2.1 وتبقى بصماتُ 1.2.0 الجارية؛ الخطوةُ 2 تنسخُ بايتاتِ Core.",
+  "tests": ["node --test tools/doc-gate/"],
+  "evidence": [
+    {
+      "command": "sha256sum على بايتاتِ Core للفاحصِ 1.2.2",
+      "result": "9e7e485a… · f661b7db… · 06d82e6d… — مطابقةٌ للمضافِ هنا"
+    },
+    {
+      "command": "node --test tools/doc-gate/",
+      "result": "59/59 على هذه الشجرة؛ 68/68 ببايتاتِ الخطوةِ 2 فوقَها"
+    }
+  ]
+}
