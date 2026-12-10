@@ -7800,6 +7800,12 @@ Slow 4G: FCP 4,108 · LCP 4,692 · السطحُ المرسومُ 4,692 ms — غ
 الهجرةِ ويمرُّ معها؛ وأربعةُ اختباراتٍ كانت تزرعُ سائقاً `pending` يقبلُ عروضاً صارت تزرعُه `verified`. الدليل:
 [`WR-83-claim-verified-driver-20261208.md`](evidence/architecture/WR-83-claim-verified-driver-20261208.md).
 
+### WR-NONE — `preact-render-to-string` 6.8.3 — 2026-12-10 (تبعيّةُ تطوير؛ لا نشر)
+
+ترقيعٌ في `apps/miniapp` (6.8.2 → 6.8.3) بدلَ Dependabot #3 و#6. يُستعمَلُ في الاختباراتِ عبرَ `preact/compat/server` ولا يُشحَن؛
+`bun test apps/miniapp/src` 1401/1401 قبلَ وبعد، والأنواعُ نظيفة. الحزمة:
+[`wr-none-deps-render-to-string-6-8-3-20261210.json`](work-packets/wr-none-deps-render-to-string-6-8-3-20261210.json).
+
 ### WR-NONE — الفاحصُ 1.2.2 وسيرا البوابةِ v7 (خطوة 2/2) — 2026-12-10 (حوكمة؛ لا نشر)
 
 تتغيّرُ `tools/doc-gate/integrity.mjs` و`integrity.test.mjs` و`INTEGRITY.sha256` إلى 1.2.2 (المعتمدِ في #43)، و`doc-gate.yml`
