@@ -1,0 +1,17 @@
+{
+  "id": "wr-none-docs-payment-providers-20261211",
+  "goal": "دليلُ مزوّدي الدفع: الطبقةُ المجرَّدةُ القائمة (Tap · Moyasar · manual)، وخطواتُ إضافةِ مزوّدٍ مُلزِمة، وفجواتٌ مقيسةٌ لا تُدَّعى (الاستردادُ عبرَ المزوّد، اختبارُ مزوّدٍ حقيقيّ، التسويةُ البنكيّة).",
+  "canonical_source": ["docs/ops/payment-providers.md"],
+  "implementation": [],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": ["docs/ops/payment-providers.md"],
+  "decision": "لا بندَ وظيفيَّ (WR-NONE). توثيقٌ مقيسٌ من الشيفرةِ على main 1c058478؛ لا تغييرَ سلوك. الدفعُ الإنتاجيُّ لا يُدَّعى قبلَ التعاقدِ وsandbox المزوّد (برسمِ المالك).",
+  "tests": ["bun run scripts/check-docs-hygiene.ts"],
+  "evidence": [
+    {
+      "command": "rg على packages/infrastructure/financial وapps/gateway/src/routes/payment-webhook.ts",
+      "result": "verifyWebhook ثمّ fetchTransaction قبلَ التأكيد؛ لا تطبيقَ لـRefundCapablePaymentProvider"
+    }
+  ]
+}

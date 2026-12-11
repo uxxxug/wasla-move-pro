@@ -7821,6 +7821,12 @@ download-artifact v8.0.2 (`9000827c…`). لم يبقَ مرجعٌ إلى v5 أ�
 الحارسُ `check-dependency-advisories.ts` (`bun audit`) باقٍ في CI؛ والحلُّ قرارٌ للمالك (ثلاثةُ خيارات). الدليل:
 [`DEPENDABOT-NPM-PATCH-20261210.md`](evidence/toolchain/DEPENDABOT-NPM-PATCH-20261210.md) · الحزمة: [`wr-none-dependabot-npm-patch-finding-20261210.json`](work-packets/wr-none-dependabot-npm-patch-finding-20261210.json).
 
+### WR-NONE — دليلُ مزوّدي الدفع — 2026-12-11 (توثيق؛ لا نشر)
+
+[`ops/payment-providers.md`](ops/payment-providers.md): الطبقةُ المجرَّدةُ وإضافةُ مزوّدٍ وما لا يُدَّعى. قِيسَ أنّ
+`RefundCapablePaymentProvider` بلا تطبيق، فـ`provider_refund` تسجيلٌ في القاعدةِ وتحويلٌ يدويٌّ من لوحةِ المزوّد. الحزمة:
+[`wr-none-docs-payment-providers-20261211.json`](work-packets/wr-none-docs-payment-providers-20261211.json).
+
 ### WR-NONE — صورةُ محوّلِ upstash على `oven/bun:1.4.5` — 2026-12-11 (صورةُ اختبار؛ لا نشر)
 
 `docker/upstash-rest-shim/Dockerfile` من 1.4.4 إلى 1.4.5 بدلَ Dependabot #1. الصورةُ مستقلّةٌ بحزمتِها وقفلِها ولا تُشحَن؛ تستعملُها
