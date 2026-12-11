@@ -1,0 +1,17 @@
+{
+  "id": "wr-none-deps-shim-bun-1-4-5-20261211",
+  "goal": "ترقيعُ صورةِ محوّلِ upstash-rest-shim من `oven/bun:1.4.4` إلى `oven/bun:1.4.5`، بدلَ Dependabot #1 القائمِ على أساسٍ قديم.",
+  "canonical_source": ["docs/governance/DEPENDENCY_POLICY.md"],
+  "implementation": ["docker/upstash-rest-shim/Dockerfile"],
+  "state": ["docs/SYSTEM_STATE.md", "docs/trust-network/HANDOFF_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": ["docs/governance/DEPENDENCY_POLICY.md", "docs/trust-network/HANDOFF_STATE.md"],
+  "decision": "لا بندَ وظيفيَّ (WR-NONE). المحوّلُ صورةُ اختبارٍ مستقلّةٌ بحزمتِها وقفلِها (لا تُشحَنُ ولا تمسُّ bun.lock الرئيسيّ) ولا تستعملُها إلّا وظيفةُ CI `chaos-multi-instance` (F5-06). كانت قبلَ الطلبِ على 1.4.4 لا على 1.4.2 المثبَّتِ في CI، فلا توحيدَ يُكسَرُ بالترقيع؛ وتوحيدُ إصدارِ Bun في المستودعِ كلِّه (CI وRender والصورِ) طلبٌ منفصلٌ بحسبِ §4. قرارٌ هندسيٌّ لا يستلزمُ المالك؛ يُغلَقُ #1 بالإحالة.",
+  "tests": ["CI: chaos-multi-instance (F5-06) يبني الصورةَ ويشغّلُ البوابةَ ضدّ Redis حقيقيٍّ عبرَ المحوّل"],
+  "evidence": [
+    {
+      "command": "CI على #1 (oven/bun 1.4.5): فوضى متعدد المثيلات (F5-06)",
+      "result": "نجح؛ وفشلُ verify هناك من حاجزِ EVIDENCE-01 على أساسٍ قديمٍ (ملفّاتُ __pycache__ في بيانٍ قديم) لا من الترقيع"
+    }
+  ]
+}
