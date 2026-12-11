@@ -147,6 +147,8 @@ export const AUDITED_PRIVILEGED_ACTIONS: readonly AuditedPrivilegedAction[] = [
   { fn: "issue_admin_login_code", actions: ["admin.login_code_issued"] },
   { fn: "open_admin_session", actions: ["admin.session_opened"] },
   { fn: "refund_subscription_payment", actions: ["subscription_payment.refunded"] },
+  // WR-84: فتحُ محاولةِ استردادٍ عندَ المزوّد (Tap/Moyasar) بيدِ مديرِ المدينة.
+  { fn: "request_provider_refund", actions: ["provider_refund.requested"] },
   {
     fn: "settle_subscription_wallet_system_error",
     actions: ["subscription_wallet.system_error_settled"],
@@ -216,8 +218,9 @@ export const AUDIT_EXEMPT_PRIVILEGED_FUNCTIONS: readonly AuditExemption[] = [
  * 28 → 31 في 2026-11-16 (محادثةُ الدعمِ المباشرةُ): `support_chat_open`
  * و`support_chat_staff_message` و`support_chat_close`.
  * 31 → 32 في 2026-11-21 (`WR-56` · ADR 0318): `admin_verify_pending_drivers` (توثيقُ المنتظرين دفعةً).
+ * 32 → 33 في 2026-12-11 (`WR-84`): `request_provider_refund` (استردادٌ عندَ المزوّدِ بيدِ مدير).
  */
-export const REQUIRED_AUDITED_FUNCTION_COUNT = 32;
+export const REQUIRED_AUDITED_FUNCTION_COUNT = 33;
 
 /** وعددُ الإعفاءاتِ كذلكَ: نموُّهُ خفيةً هوَ بعينِه ما يُخشى. */
 export const REQUIRED_EXEMPTION_COUNT = 2; // 1 → 2 في 2026-11-16: `support_chat_user_message`.

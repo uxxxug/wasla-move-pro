@@ -294,6 +294,8 @@ export const TABLE_RETENTION: Readonly<Record<string, RetentionClass>> = {
   orders: RETENTION_CLASSES.lifecycleBound,
   payment_transactions: RETENTION_CLASSES.financialSixYears,
   platform_settings: RETENTION_CLASSES.lifecycleBound,
+  /** WR-84 — محاولةُ استردادٍ عندَ المزوّد: سجلٌّ ماليٌّ يتبعُ `payment_transactions`. */
+  provider_refunds: RETENTION_CLASSES.financialSixYears,
   queue_backpressure_events: RETENTION_CLASSES.pendingDecision,
   ratings: RETENTION_CLASSES.lifecycleBound,
   riders: RETENTION_CLASSES.lifecycleBound,

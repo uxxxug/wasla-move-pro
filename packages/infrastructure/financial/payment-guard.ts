@@ -17,7 +17,9 @@ import type {
   PaymentProvider,
   ProviderEvent,
   ProviderTransactionSnapshot,
+  RefundCapablePaymentProvider,
 } from "../../application/financial/ports.ts";
+import { isRefundCapable } from "../../application/financial/ports.ts";
 import { PortFailureError } from "../../application/ports/index.ts";
 import { createDependencyGuard, type DependencyGuard } from "../../shared/resilience/index.ts";
 import { err, type Result } from "../../shared/result/index.ts";
@@ -46,6 +48,14 @@ export interface PaymentGuardOptions {
  * مالٍ مُحصَّلٍ في الوارِدِ.
  */
 export function withPaymentGuard(
+  inner: RefundCapablePaymentProvider,
+  options?: PaymentGuardOptions,
+): RefundCapablePaymentProvider;
+export function withPaymentGuard(
+  inner: PaymentProvider,
+  options?: PaymentGuardOptions,
+): PaymentProvider;
+export function withPaymentGuard(
   inner: PaymentProvider,
   options?: PaymentGuardOptions,
 ): PaymentProvider {
@@ -68,7 +78,7 @@ export function withPaymentGuard(
     );
   };
 
-  return {
+  const base: PaymentProvider = {
     name: inner.name,
     async chargeSubscription(
       input: Parameters<PaymentProvider["chargeSubscription"]>[0],
@@ -87,4 +97,17 @@ export function withPaymentGuard(
       return await through(() => inner.fetchTransaction(input));
     },
   };
+  if (!isRefundCapable(inner)) return base;
+  // الاستردادُ يمرُّ بالحاجزِ نفسِه (WR-84): مهلتُه INDETERMINATE تُبقي المحاولةَ
+  // `requested` للمُطابِق، ولا تُسجَّلُ فشلاً يُغري بطلبٍ ثانٍ.
+  const refundCapable: RefundCapablePaymentProvider = {
+    ...base,
+    async requestRefund(input) {
+      return await through(() => inner.requestRefund(input));
+    },
+    async fetchRefund(input) {
+      return await through(() => inner.fetchRefund(input));
+    },
+  };
+  return refundCapable;
 }

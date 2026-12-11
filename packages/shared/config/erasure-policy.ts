@@ -598,6 +598,16 @@ export const TABLE_ERASURE: Readonly<Record<string, ErasureRule>> = {
     exportSection: "paymentTransactions",
     deferredTo: null,
   },
+  provider_refunds: {
+    disposition: D.retainLegalBasis,
+    subjects: [S.driver],
+    linkedBy:
+      "provider_refunds.payment_transaction_id → payment_transactions.payer_driver_id → drivers.user_id",
+    basis:
+      "استردادٌ ماليٌّ عندَ المزوّد (WR-84) — أثرُ معاملةٍ ماليّةٍ يُستبقى ستَّ سنينَ كأصلِه؛ ولا يحملُ نصّاً حرّاً عن السائقِ سوى سببٍ إداريّ.",
+    exportSection: "paymentTransactions",
+    deferredTo: null,
+  },
   platform_settings: reference(),
   queue_backpressure_events: reference(),
 

@@ -515,6 +515,17 @@ export const WASLA_MIGRATION_MATRIX: readonly MatrixEntry[] = [
   },
   { ...noMigration("queue_backpressure_events") },
   {
+    table: "provider_refunds",
+    mechanism: "HANDOVER_WITH_OPAQUE_REFERENCE",
+    wave: 3,
+    prerequisites: ["B-1", "B-2", "B-3", "DEP-CORE-002"],
+    rollback:
+      "يتبعُ `payment_transactions` في الموجةِ نفسِها: **لا صفَّ استردادٍ يُحذَفُ**، والمحاولاتُ المحسومةُ تبقى للقراءةِ التاريخيّةِ والتدقيق. فالعودةُ إرجاعُ القراءةِ، وهي بلا فقدٍ.",
+    verification:
+      "لكلِّ استردادٍ `succeeded` هنا حدثُ `move.payment.provider_refunded.v1` مقبولٌ في CORE بالمبلغِ والعملةِ نفسَيهما، ولا محاولةَ `requested`/`pending` عندَ القطع.",
+    executed: false,
+  },
+  {
     table: "ratings",
     mechanism: "HANDOVER_WITH_OPAQUE_REFERENCE",
     wave: 4,

@@ -63,6 +63,7 @@ import { createDeductionTraceStore } from "../../../packages/infrastructure/fina
 import {
   createPaymentProvider,
   createPaymentRepository,
+  createProviderRefundRepository,
   createWebhookEventStore,
 } from "../../../packages/infrastructure/financial/index.ts";
 import { createCachedCityDirectory } from "../../../packages/infrastructure/geo/cached-city-directory.ts";
@@ -644,6 +645,8 @@ const paymentWebhook =
           },
           operationalMetrics,
         ),
+        // WR-84 — ويبهوكُ الاستردادِ يُحسَمُ بقراءةِ المزوّد على `provider_refunds`.
+        refunds: createProviderRefundRepository(container.sql),
         limits: { perAddress: limiterFor("POST", "/webhook/payment", "عنوانُ العميلِ") },
         log,
       };
@@ -2341,6 +2344,15 @@ if (config.runAdminInGateway) {
     // `F16-02` — منفذُ الإقفالِ الإداريِّ للتذاكرِ من صفحةِ النزاعاتِ: نفسُ
     // منفذِ أزرارِ القروبِ (`resolve_support_ticket`) لا نسخةً ثانيةً.
     disputeResolutions: container.disputeResolutions,
+    // WR-84 — الاستردادُ عندَ المزوّدِ المُركَّبِ نفسِه (Tap/Moyasar)؛ `manual` لا يُعرَضُ له زرّ.
+    ...(paymentProvider === null
+      ? {}
+      : {
+          providerRefunds: {
+            repository: createProviderRefundRepository(container.sql),
+            provider: paymentProvider,
+          },
+        }),
     // `F16-01` — منفذُ تعليمِ التقييمِ منَ اللوحةِ: نفسُ منفذِ `/flag` في القروبِ.
     ratingFlags: container.reputation.flags,
     // مفتاحُ سرِّ البابِ الموازي (`SEC-21`) — غيابُهُ يُغلقُ البابَ موحَّدًا لا سقوطًا.

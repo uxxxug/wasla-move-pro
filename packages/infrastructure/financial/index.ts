@@ -16,11 +16,14 @@ export {
   type PaymentProviderName,
   type PaymentProviderSecrets,
 } from "./payment-provider-factory.ts";
+export { createProviderRefundRepository } from "./provider-refund-adapters.ts";
 export { createSubscriptionWalletRpc } from "./subscription-wallet-adapters.ts";
 export {
   chargeHashString,
   createTapProvider,
   decimalToMinorUnits,
+  mapTapRefundStatus,
   minorUnitsToDecimalString,
+  refundHashString,
   type TapProviderOptions,
 } from "./tap-provider.ts";

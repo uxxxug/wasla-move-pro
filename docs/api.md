@@ -185,6 +185,9 @@
 | `activate_subscription(...)` | تفعيل بعد تأكيد الدفع. `for update` |
 | `expire_due_subscriptions()` · `record_subscription_warning(...)` · `subscriptions_expiring_soon()` | دورة الانتهاء والتحذير (مهامّ دورية) |
 | `record_attendance(...)` (`on conflict`) · `deactivate_stale_availability()` | التوافر |
+| `request_provider_refund(...)` | WR-84: يفتحُ محاولةَ استردادٍ عندَ المزوّد (Tap · Moyasar) تحتَ قفلِ صفِّ الدفعة: مديرٌ في مدينتِها، دفعةٌ `active` بمرجعِ مزوّد، ولا محاولةَ حيّةً أخرى؛ مفتاحُ لا-تكرارٍ فريد، ومدقَّقٌ `provider_refund.requested`. يُستدعى من `POST /admin/payments/:id/provider-refund` (جلسةُ مسؤولٍ + CSRF) |
+| `record_provider_refund_outcome(...)` | WR-84: يُسجِّلُ لقطةَ المزوّدِ المُعادَ جلبُها (لا حمولةَ الويبهوك)؛ النهائيُّ لا يتغيّر، والمبلغُ والعملةُ يُطابَقان، و`succeeded` يُطبِّقُ `refund_subscription_payment(..., 'provider_refund')` في المعاملةِ نفسِها |
+| `find_provider_refunds_by_transaction(...)` · `list_open_provider_refunds(...)` | WR-84: قراءتا الويبهوكِ (`POST /webhook/payment`، فرعُ `kind = refund`: `200` بعدَ الحسم · `422 UNMATCHED_PROVIDER_REFUND` · `503`) والمُطابِقِ الدوريّ. الدليل: [`ops/payment-providers.md`](ops/payment-providers.md) |
 
 ### الدعم والنزاعات
 

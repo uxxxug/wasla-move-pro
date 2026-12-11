@@ -11,6 +11,8 @@ import { type Context, Hono } from "hono";
 import {
   type ConfirmPaymentDeps,
   confirmSubscriptionPayment,
+  handleProviderRefundWebhook,
+  type ProviderRefundRepository,
 } from "../../../../packages/application/financial/index.ts";
 import type { PaymentProvider } from "../../../../packages/application/financial/ports.ts";
 import type { PaymentTransactionId } from "../../../../packages/domain/financial/index.ts";
@@ -26,6 +28,11 @@ export interface PaymentWebhookDependencies {
   /** المزوّد المركّب؛ غيابه يعطّل المسار بدلاً من قبول ويبهوك قديم غير موثّق. */
   readonly provider?: PaymentProvider;
   readonly confirmDeps: ConfirmPaymentDeps;
+  /**
+   * مستودعُ محاولاتِ الاسترداد (WR-84). غيابُه يرفضُ ويبهوكَ الاستردادِ بـ503 فيُعيدُه
+   * المزوّد — ولا يمرُّ أبداً بتأكيدِ الدفعةِ كما كانَ قبلَ البند.
+   */
+  readonly refunds?: ProviderRefundRepository;
   readonly log?: (message: string, meta: Record<string, unknown>) => void;
   /** توافق تركيبي مؤقت فقط؛ لا يُقرأ ولا يُستخدم للتحقق. */
   readonly webhookSecret?: string;
@@ -81,6 +88,32 @@ export function createPaymentWebhookRoutes(deps: PaymentWebhookDependencies): Ho
     if (!verified.ok) {
       deps.log?.("payment.webhook.untrusted", { detail: verified.error.detail });
       return rejected(c, "INVALID_WEBHOOK", 401);
+    }
+
+    // ويبهوكُ استردادٍ لا يمرُّ بتأكيدِ الدفعة: يُعادُ جلبُ الاستردادِ من المزوّد (WR-84).
+    if (verified.value.kind === "refund") {
+      if (deps.refunds === undefined) {
+        deps.log?.("payment.webhook.refund_path_disabled", {});
+        return rejected(c, "REFUND_PATH_NOT_CONFIGURED", 503);
+      }
+      const handled = await handleProviderRefundWebhook(
+        { providerTransactionId: verified.value.providerTransactionId },
+        {
+          refunds: deps.refunds,
+          provider: deps.provider,
+          ...(deps.log === undefined ? {} : { log: deps.log }),
+        },
+      );
+      if (!handled.ok) {
+        deps.log?.("payment.webhook.refund_rejected", { detail: handled.error.detail });
+        return rejected(c, "REFUND_RECONCILIATION_FAILED", 503);
+      }
+      if (handled.value.matched === 0) {
+        // استردادٌ لم يبدأ من وصلة (لوحةُ المزوّد): لا يُكتَبُ بلا مديرٍ فاعل — يُبلَّغ.
+        deps.log?.("payment.webhook.refund_unmatched", {});
+        return rejected(c, "UNMATCHED_PROVIDER_REFUND", 422);
+      }
+      return c.json({ ok: true, kind: "refund", statuses: handled.value.statuses }, 200);
     }
 
     // لا نقرأ status أو amount أو metadata من الحدث. هذه اللقطة من API المزوّد.

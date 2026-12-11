@@ -120,6 +120,14 @@ export const OBJECT_ROUTE_EXEMPTIONS: readonly ObjectRouteExemption[] = [
   {
     file: "apps/gateway/src/routes/admin-ui.ts",
     method: "post",
+    template: "/payments/:id/provider-refund",
+    kind: "admin-guard",
+    reason:
+      "WR-84: طلبُ استردادٍ عندَ المزوّدِ قرارُ مشغِّلٍ على معاملةٍ ماليّة لا مِلكيّةُ سائق: الوسيطُ على الموجّهِ كلِّه جلسةُ مسؤولٍ وCSRF، والمنفِّذُ من الجلسة، والقيدُ الذرّيُّ في `request_provider_refund` (محاولةٌ مفتوحةٌ واحدةٌ ومبلغٌ لا يتجاوزُ الأصل) مُدقَّقٌ.",
+  },
+  {
+    file: "apps/gateway/src/routes/admin-ui.ts",
+    method: "post",
     template: "/broadcast/:batchId/cancel",
     kind: "admin-guard",
     reason:
