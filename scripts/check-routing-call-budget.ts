@@ -247,24 +247,39 @@ export function auditRoutingCallBudget(overrides: Partial<AuditInputs> = {}): Pr
   return problems;
 }
 
-function main(): void {
-  const problems = auditRoutingCallBudget();
+/** مَخرَجُ الحاجزِ: يُحقَنُ في الاختبارِ ليُقاسَ الطبعُ ورمزُ الخروجِ لا ليُفترَضا. */
+export interface GuardIo {
+  readonly log: (line: string) => void;
+  readonly error: (line: string) => void;
+  readonly exit: (code: number) => void;
+}
 
+const PROCESS_IO: GuardIo = {
+  log: (line) => console.log(line),
+  error: (line) => console.error(line),
+  exit: (code) => process.exit(code),
+};
+
+export function main(
+  problems: readonly Problem[] = auditRoutingCallBudget(),
+  io: GuardIo = PROCESS_IO,
+): void {
   if (problems.length > 0) {
-    console.error("✗ عدُّ نداءاتِ التوجيهِ (`ECO-002`) مخروقٌ:\n");
+    io.error("✗ عدُّ نداءاتِ التوجيهِ (`ECO-002`) مخروقٌ:\n");
     for (const problem of problems) {
-      console.error(`  ــ [${problem.rule}] ${problem.problem}`);
+      io.error(`  ــ [${problem.rule}] ${problem.problem}`);
     }
-    console.error(
+    io.error(
       "\nوالعلاجُ في الجِذرِ: يبقى القياسُ في `" +
         ROUTING_CALLS_TEST_FILE +
         "` يعدُّ طلباتِ `HTTP` على منفذٍ حقيقيٍّ من حاويةٍ إنتاجيّةٍ، " +
         "ويستوردُ حَكَمَه وعتباتِه من مصادرِها الواحدةِ. وإسكاتُ الحاجزِ ليسَ علاجاً.",
     );
-    process.exit(1);
+    io.exit(1);
+    return;
   }
 
-  console.log(
+  io.log(
     `✓ عدُّ نداءاتِ التوجيهِ محروسٌ (ECO-002): سقفٌ مُشتَقٌّ ${String(routingCallBudget())} نداءً لكلِّ رحلةٍ · ` +
       `${String(RIDE_ROUTING_PROFILE.heartbeatCount)} نبضةً نصيبُها صفرٌ · ` +
       `${String(JUDGE_RULE_NAMES.length)} قواعدَ حكمٍ · ${String(GUARD_RULE_NAMES.length)} قواعدَ حاجزٍ. ` +

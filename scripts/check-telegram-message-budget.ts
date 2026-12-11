@@ -310,28 +310,43 @@ export function auditTelegramMessageBudget(overrides: Partial<AuditInputs> = {})
   return problems;
 }
 
-function main(): void {
-  const problems = auditTelegramMessageBudget();
+/** مَخرَجُ الحاجزِ: يُحقَنُ في الاختبارِ ليُقاسَ الطبعُ ورمزُ الخروجِ لا ليُفترَضا. */
+export interface GuardIo {
+  readonly log: (line: string) => void;
+  readonly error: (line: string) => void;
+  readonly exit: (code: number) => void;
+}
 
+const PROCESS_IO: GuardIo = {
+  log: (line) => console.log(line),
+  error: (line) => console.error(line),
+  exit: (code) => process.exit(code),
+};
+
+export function main(
+  problems: readonly Problem[] = auditTelegramMessageBudget(),
+  io: GuardIo = PROCESS_IO,
+): void {
   if (problems.length > 0) {
-    console.error("✗ عدُّ رسائلِ تيليجرام لكلِّ رحلةٍ (`ECO-003`) مخروقٌ:\n");
+    io.error("✗ عدُّ رسائلِ تيليجرام لكلِّ رحلةٍ (`ECO-003`) مخروقٌ:\n");
     for (const problem of problems) {
-      console.error(`  ــ [${problem.rule}] ${problem.problem}`);
+      io.error(`  ــ [${problem.rule}] ${problem.problem}`);
     }
-    console.error(
+    io.error(
       "\nوالعلاجُ في الجِذرِ: يبقى القياسُ في `" +
         TELEGRAM_MESSAGES_TEST_FILE +
         "` يعدُّ ما يخرجُ من مُرسِلِ البوتَينِ في رحلةٍ كاملةٍ من بوّابةٍ إنتاجيّةٍ وقاعدةٍ حقيقيّةٍ، " +
         "ويُسنِدُ كلَّ رسالةٍ إلى تحديثِها فيُفرَّقُ الدفعُ من الردِّ، ويستوردُ حَكَمَه وقائمةَ أنواعِه من مصادرِها الواحدةِ. " +
         "وإسكاتُ الحاجزِ ليسَ علاجاً.",
     );
-    process.exit(1);
+    io.exit(1);
+    return;
   }
 
   const criticalKinds = NOTIFICATION_KINDS.filter(
     (kind) => SEEDED_NOTIFICATION_CHANNELS[kind] === "critical",
   ).length;
-  console.log(
+  io.log(
     `✓ عدُّ رسائلِ تيليجرام محروسٌ (ECO-003): سقفُ دفعٍ مُشتَقٌّ ${String(pushMessageBudget())} رسالةً لكلِّ رحلةٍ · ` +
       `${String(criticalKinds)} نوعاً حرجاً في القائمةِ المغلقةِ · ` +
       `دفقةُ ردٍّ ≤ ${String(RIDE_MESSAGE_PROFILE.maxReplyBurst)} · فُرجةٌ عن ${String(TELEGRAM_FREE_RATE_PER_SECOND)} رسالةً/ثانيةً (TG-001) · ` +

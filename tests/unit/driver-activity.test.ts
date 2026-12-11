@@ -50,6 +50,8 @@ import {
   isActivityPeriod,
   isDistanceBasis,
   isMoneyBasis,
+  isRankingFactorKey,
+  RANKING_FACTORS,
   ratingVerdict,
   ratioPercent,
   ratioVerdict,
@@ -450,5 +452,26 @@ describe("مُحوِّلُ العرضِ: مفاتيحُ نصٍّ لا أرقام
       entries: [],
     });
     expect(log).toEqual({ limit: 7, entries: [] });
+  });
+});
+
+describe("عواملُ الترتيبِ: قائمةٌ مغلقةٌ يحرسُها حارسُ النوع", () => {
+  // المحوِّلُ (`driver-activity-store.ts`) يُسقِطُ صفَّ إعدادٍ بمفتاحٍ مجهولٍ بهذا
+  // الحارسِ؛ فحارسٌ يقبلُ ما ليسَ في القائمةِ يُدخِلُ عاملاً لا وزنَ له في الترتيب.
+  test("يقبلُ كلَّ عاملٍ في القائمةِ ولا شيءَ سواها", () => {
+    for (const key of RANKING_FACTORS) expect(isRankingFactorKey(key)).toBe(true);
+    for (const bad of [
+      "proximity",
+      "PROXIMITY ",
+      "",
+      "DISTANCE",
+      null,
+      undefined,
+      0,
+      {},
+      ["RATING"],
+    ]) {
+      expect(isRankingFactorKey(bad)).toBe(false);
+    }
   });
 });

@@ -133,6 +133,12 @@ bun scripts/race-support-ticket.ts [جولات] [تزامن]
 
 ---
 
+### إصدارُ Bun
+
+**1.4.5** في كلِّ موضع (منذ 2026-12-11 · WR-85): `bun-version` في سيرِ العمل، و`oven/bun:1.4.5` في `docker/Dockerfile.{gateway,worker,admin}`،
+و`BUN_VERSION` في `render.yaml` و`deploy/staging/render.staging.yaml`، و`engines.bun >= 1.4.5` و`@types/bun 1.4.5`.
+`scripts/verify-container-build.sh` يُسقِطُ صورةً مثبَّتةً على غيرِ الإصدارِ المحلّيّ.
+
 ### صورةُ محوّلِ Upstash REST (اختبارُ الفوضى F5-06)
 
 `docker/upstash-rest-shim/Dockerfile` يبني على `oven/bun:1.4.5` (منذ 2026-12-11) بحزمتِه وقفلِه المستقلَّين؛ لا يُشحَنُ إلى الإنتاج
