@@ -530,6 +530,7 @@ export const WASLA_BOUNDARY_INVENTORY: readonly BoundaryEntry[] = [
     disposition: "MOVE_TO_CORE",
     rationale: "الدفعُ والتفويضُ والاستيفاءُ مملوكةٌ لـCORE، ومنشورةٌ فيه فعلاً.",
   },
+
   {
     table: "pdpl_cross_border_transfers",
     concern: "سجلُّ نقلِ بياناتٍ خارجَ المملكةِ — المادةُ ٢٩ من PDPL",
@@ -572,6 +573,14 @@ export const WASLA_BOUNDARY_INVENTORY: readonly BoundaryEntry[] = [
       "الإعدادُ التشغيليُّ (نُصُبُ التوزيعِ · عمرُ الموقعِ · حدودُ الطوابيرِ) يبقى، وإعدادُ السعرِ والاشتراكِ يعودُ إلى قواعدِ CORE؛ فمصدرُ الحقيقةِ يُشَقُّ بالمفتاحِ.",
   },
 
+  {
+    table: "provider_refunds",
+    concern: "محاولةُ استردادٍ عندَ مزوّدِ الدفعِ لدفعةِ اشتراكٍ (WR-84)",
+    owner: "CORE",
+    disposition: "MOVE_TO_CORE",
+    rationale:
+      "الاستردادُ وجهٌ من عمليّةِ الدفعِ نفسِها، فيتبعُ `payment_transactions` إلى CORE (W-7 · DEP-CORE-002)؛ والقيدُ الماليُّ يُنشَرُ حدثاً `move.payment.provider_refunded` لا دفتراً هنا.",
+  },
   {
     table: "queue_backpressure_events",
     concern: "أحداثُ الضغطِ العكسيِّ في طوابيرِ MOVE",

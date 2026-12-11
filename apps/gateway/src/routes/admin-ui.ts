@@ -15,6 +15,15 @@ import type {
 } from "../../../../packages/application/broadcast/ports.ts";
 import { closeDispute } from "../../../../packages/application/dispute/close-dispute.ts";
 import type { SupportResolutionPort } from "../../../../packages/application/dispute/resolve-dispute.ts";
+import {
+  isRefundCapable,
+  type PaymentProvider,
+  type ProviderRefundReasonCode,
+} from "../../../../packages/application/financial/ports.ts";
+import {
+  type ProviderRefundRepository,
+  requestProviderRefund,
+} from "../../../../packages/application/financial/provider-refunds.ts";
 import type { SessionRevocationStore } from "../../../../packages/application/identity/ports.ts";
 import { isSessionRevocationReason } from "../../../../packages/application/identity/session-revocation-reasons.ts";
 import {
@@ -209,6 +218,14 @@ export interface AdminSupportChatPort {
 
 export interface AdminUiDependencies {
   readonly sql: Sql;
+  /**
+   * WR-84 — الاستردادُ عندَ المزوّد من صفحةِ المدفوعات. **غيابُه إغلاقٌ**: لا يُعرَضُ
+   * النموذج، والإرسالُ يردُّ ٥٠٣ — لا استردادَ محلّيٌّ يدّعي تحويلاً لم يحدث.
+   */
+  readonly providerRefunds?: {
+    readonly repository: ProviderRefundRepository;
+    readonly provider: PaymentProvider;
+  };
   readonly auth: AdminAuthPort;
   /** قناة تسليم رمز الدخول: بوت السائق يراسل المسؤول في محادثته الخاصة. */
   readonly codeSender: AdminCodeSender;
@@ -353,6 +370,18 @@ const SERVICE_UNAVAILABLE = 503;
 const FORBIDDEN = 403;
 const TELEGRAM_ID_PATTERN = /^[0-9]{5,20}$/;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** WR-84 — مفرداتُ سببِ الاسترداد (Tap نفسُها) كما يقيّدُها `provider_refunds.reason_code`. */
+const PROVIDER_REFUND_REASONS: ReadonlySet<string> = new Set([
+  "requested_by_customer",
+  "duplicate",
+  "fraudulent",
+]);
+
+/** نتيجةُ الاسترداد في الرابط رمزٌ لا نصٌّ حرّ: ما لا يطابقُ النمطَ لا يُعرَض. */
+function refundNoticeParam(value: string | undefined): string | null {
+  if (value === undefined) return null;
+  return /^[A-Za-z0-9_]{1,80}$/.test(value) ? value : null;
+}
 
 /**
  * WR-56 — العودةُ بعدَ فعلٍ إداريٍّ إلى مسارٍ داخلَ `/admin/` وحدَه. كانت قيمةُ `back` من النموذجِ
@@ -1782,6 +1811,52 @@ export function createAdminUiRoutes(deps: AdminUiDependencies): Hono<AdminEnv> {
     );
   });
 
+  /**
+   * WR-84 — استردادٌ كاملٌ عندَ المزوّد لدفعةِ اشتراكٍ مفعّلة. الحارسُ في القاعدة
+   * (`request_provider_refund`: مديرُ مدينةِ الدفعة · محاولةٌ حيّةٌ واحدة · المفتاحُ
+   * نفسُه يعيدُ المحاولةَ نفسَها)، والحسمُ بقراءةِ خادمِ المزوّد لا بالنقر.
+   */
+  app.post("/payments/:id/provider-refund", async (c) => {
+    if (deps.providerRefunds === undefined || !isRefundCapable(deps.providerRefunds.provider)) {
+      return c.text("PROVIDER_REFUND_UNAVAILABLE", SERVICE_UNAVAILABLE);
+    }
+    const checked = await requireCsrf(c);
+    if (!checked.ok) return checked.response;
+    const paymentId = c.req.param("id");
+    if (!UUID_PATTERN.test(paymentId)) return c.text("INVALID_PAYMENT_ID", HTML_UNPROCESSABLE);
+    const reasonCode = formText(checked.form, "reason_code");
+    if (reasonCode === null || !PROVIDER_REFUND_REASONS.has(reasonCode)) {
+      return c.text("INVALID_REASON_CODE", HTML_UNPROCESSABLE);
+    }
+    const reason = formText(checked.form, "reason")?.trim() ?? "";
+    const reference = formText(checked.form, "reference")?.trim() ?? "";
+    const idempotencyKey = formText(checked.form, "idempotency_key") ?? "";
+    if (reason === "" || reference === "" || !UUID_PATTERN.test(idempotencyKey)) {
+      return c.text("REFUND_DETAILS_REQUIRED", HTML_UNPROCESSABLE);
+    }
+    const outcome = await requestProviderRefund(
+      {
+        paymentId,
+        actorUserId: c.get("admin").userId,
+        reasonCode: reasonCode as ProviderRefundReasonCode,
+        reason,
+        reference,
+        idempotencyKey: `admin-refund:${idempotencyKey}`,
+      },
+      {
+        refunds: deps.providerRefunds.repository,
+        provider: deps.providerRefunds.provider,
+        log: (message, meta) => log(message, meta),
+      },
+    );
+    const code = outcome.ok ? outcome.value.status : outcome.error.detail;
+    log("admin.provider_refund_requested", { ok: outcome.ok, result: refundNoticeParam(code) });
+    return c.redirect(
+      `/admin/payments?refund=${encodeURIComponent(refundNoticeParam(code) ?? "UNKNOWN")}`,
+      SEE_OTHER,
+    );
+  });
+
   // -------------------------------------------------------------------------
   // المدفوعات — عرض معاملات الدفع وحالة الاشتراك (البند 8)
   // -------------------------------------------------------------------------
@@ -1794,10 +1869,16 @@ export function createAdminUiRoutes(deps: AdminUiDependencies): Hono<AdminEnv> {
     const rows = await deps.sql`
       select pt.id, d.user_id as driver_id, c.name_ar as city_name,
              pt.purpose, pt.amount_minor, pt.currency, pt.provider,
-             pt.provider_transaction_id, pt.status, pt.created_at
+             pt.provider_transaction_id, pt.status, pt.created_at,
+             pr.status as provider_refund_status
         from payment_transactions pt
         join drivers d on d.id = pt.payer_driver_id
         join cities c on c.id = pt.city_id
+        left join lateral (
+          select r.status from provider_refunds r
+           where r.payment_transaction_id = pt.id
+           order by r.attempt desc limit 1
+        ) pr on true
        where pt.city_id = ${cityId}::uuid
        order by pt.created_at desc
        limit 50
@@ -1823,7 +1904,15 @@ export function createAdminUiRoutes(deps: AdminUiDependencies): Hono<AdminEnv> {
             r.provider_transaction_id === null ? null : String(r.provider_transaction_id),
           status: String(r.status),
           createdAt: r.created_at instanceof Date ? r.created_at : new Date(String(r.created_at)),
+          providerRefundStatus:
+            r.provider_refund_status === null || r.provider_refund_status === undefined
+              ? null
+              : String(r.provider_refund_status),
         })),
+        csrfToken: c.get("csrfToken"),
+        refundsEnabled:
+          deps.providerRefunds !== undefined && isRefundCapable(deps.providerRefunds.provider),
+        refundNotice: refundNoticeParam(c.req.query("refund")),
         providerName: process.env.PAYMENT_PROVIDER ?? null,
         environment: process.env.PAYMENT_ENVIRONMENT ?? null,
         driverSubscriptionEnabled: process.env.ENABLE_DRIVER_SUBSCRIPTION === "true",

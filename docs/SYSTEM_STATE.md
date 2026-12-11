@@ -7821,6 +7821,15 @@ download-artifact v8.0.2 (`9000827c…`). لم يبقَ مرجعٌ إلى v5 أ�
 الحارسُ `check-dependency-advisories.ts` (`bun audit`) باقٍ في CI؛ والحلُّ قرارٌ للمالك (ثلاثةُ خيارات). الدليل:
 [`DEPENDABOT-NPM-PATCH-20261210.md`](evidence/toolchain/DEPENDABOT-NPM-PATCH-20261210.md) · الحزمة: [`wr-none-dependabot-npm-patch-finding-20261210.json`](work-packets/wr-none-dependabot-npm-patch-finding-20261210.json).
 
+### WR-84 — الاستردادُ عبرَ واجهةِ المزوّد (Tap · Moyasar) — 2026-12-11 (اجتازَ الاختباراتِ الآليّة؛ لا نشر)
+
+كانَ `provider_refund` يقفلُ الدفعةَ في القاعدةِ ويتركُ التحويلَ عندَ المزوّدِ يدويًّا، و`RefundCapablePaymentProvider` بلا
+تطبيق (كشفَه PR #50). صارَ المحوِّلانِ يطبّقانِه على الواجهاتِ الموثّقة، والجدولُ `provider_refunds` يحملُ محاولةً حيّةً واحدةً لكلِّ
+دفعةٍ بستِّ حالات، والويبهوكُ يُعيدُ الجلبَ بعدَ التوقيع، والعاملُ يُطابِقُ غيرَ المحسوم، والنجاحُ يُطبِّقُ `refund_subscription_payment`
+في المعاملةِ نفسِها. لا دفترَ في Move (Core: `W-7` · `DEP-CORE-002`). الدليل: [`ops/payment-providers.md`](ops/payment-providers.md)
+· [ADR 0340](adr/0340-provider-refunds-through-provider-api.md) · الحزمة: [`wr-84-provider-refunds-20261211.json`](work-packets/wr-84-provider-refunds-20261211.json).
+ما بقيَ: sandbox المزوّدِ بمفاتيحِ المالك، وحدثا الدفعِ إلى Core بعدَ دمجِ عقدِهما.
+
 ### WR-NONE — صورةُ محوّلِ upstash على `oven/bun:1.4.5` — 2026-12-11 (صورةُ اختبار؛ لا نشر)
 
 `docker/upstash-rest-shim/Dockerfile` من 1.4.4 إلى 1.4.5 بدلَ Dependabot #1. الصورةُ مستقلّةٌ بحزمتِها وقفلِها ولا تُشحَن؛ تستعملُها

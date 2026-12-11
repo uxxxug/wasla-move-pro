@@ -25,9 +25,11 @@
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type {
-  PaymentProvider,
   ProviderEvent,
+  ProviderRefundSnapshot,
+  ProviderRefundStatus,
   ProviderTransactionSnapshot,
+  RefundCapablePaymentProvider,
 } from "../../application/financial/ports.ts";
 import { PortFailureError } from "../../application/ports/index.ts";
 import type { PaymentTransactionStatus } from "../../domain/financial/index.ts";
@@ -35,6 +37,8 @@ import { err, ok, type Result } from "../../shared/result/index.ts";
 
 const TAP_API_URL = "https://api.tap.company/v2";
 const PAYMENT_METADATA_TRANSACTION_ID = "waslah_transaction_id";
+/** معرّفُ محاولةِ الاستردادِ عندنا، يُرسَلُ في metadata وفي reference.merchant (WR-84). */
+const REFUND_METADATA_REFUND_ID = "waslah_refund_id";
 /** صفحةٌ مستضافة عند Tap تعرض كلّ وسائل الدفع المفعَّلة للتاجر (مدى وبطاقات وApple Pay). */
 const HOSTED_ALL_METHODS_SOURCE = "src_all";
 
@@ -80,6 +84,51 @@ interface TapCharge {
   readonly metadata?: unknown;
   readonly reference?: unknown;
   readonly transaction?: unknown;
+}
+
+interface TapRefund {
+  readonly id: unknown;
+  readonly object?: unknown;
+  readonly status: unknown;
+  readonly amount: unknown;
+  readonly currency: unknown;
+  readonly charge_id?: unknown;
+  readonly created?: unknown;
+  readonly reference?: unknown;
+  readonly metadata?: unknown;
+}
+
+/**
+ * حالاتُ استردادِ Tap (https://developers.tap.company/docs/refunds) على حالاتِنا الخمس.
+ * المجهولُ null فيُرفَضُ الردُّ: حالةٌ جديدةٌ لا تُحسَمُ نجاحاً ولا فشلاً بالتخمين.
+ */
+export function mapTapRefundStatus(status: unknown): ProviderRefundStatus | null {
+  if (typeof status !== "string") return null;
+  switch (status.toUpperCase()) {
+    case "REFUNDED":
+    case "SUCCEEDED":
+      return "succeeded";
+    case "PENDING":
+    case "INITIATED":
+    case "IN_PROGRESS":
+    case "INPROGRESS":
+    case "UNKNOWN":
+      return "pending";
+    case "CANCELLED":
+    case "CANCELED":
+      return "canceled";
+    case "FAILED":
+    case "DECLINED":
+    case "RESTRICTED":
+    // كذا في قائمةِ الحالاتِ المنشورة (https://developers.tap.company/docs/refunds) حرفياً.
+    case "RESTRICRTED":
+      return "failed";
+    case "TIMEDOUT":
+    case "EXPIRED":
+      return "expired";
+    default:
+      return null;
+  }
 }
 
 function error(detail: string): Result<never, PortFailureError> {
@@ -196,8 +245,14 @@ export function chargeHashString(input: {
   return `x_id${input.id}x_amount${input.amount}x_currency${input.currency}x_gateway_reference${input.gatewayReference}x_payment_reference${input.paymentReference}x_status${input.status}x_created${input.created}`;
 }
 
+/**
+ * ويبهوكُ الاستردادِ يُوقَّعُ بالصيغةِ نفسِها (https://developers.tap.company/docs/webhook)
+ * مع فرقٍ واحد: `x_created` من `created` في أعلى كائنِ الاسترداد لا من `transaction.created`.
+ */
+export const refundHashString = chargeHashString;
+
 import { createGuardedFetch } from "../../shared/wasla/egress-gate.ts";
-export function createTapProvider(options: TapProviderOptions): PaymentProvider {
+export function createTapProvider(options: TapProviderOptions): RefundCapablePaymentProvider {
   const baseUrl = (options.baseUrl ?? TAP_API_URL).replace(/\/$/, "");
   const timeoutMs = options.timeoutMs ?? 10_000;
   const maxAttempts = options.maxAttempts ?? 3;
@@ -259,6 +314,52 @@ export function createTapProvider(options: TapProviderOptions): PaymentProvider 
     } satisfies ProviderTransactionSnapshot);
   }
 
+  function readRefund(
+    refund: TapRefund,
+    expectedChargeId: string,
+  ): Result<ProviderRefundSnapshot, PortFailureError> {
+    const status = mapTapRefundStatus(refund.status);
+    if (
+      typeof refund.id !== "string" ||
+      refund.id.length === 0 ||
+      status === null ||
+      typeof refund.currency !== "string" ||
+      refund.currency.length !== 3
+    ) {
+      return error("TAP_MALFORMED_REFUND_RESPONSE");
+    }
+    // استردادٌ من دفعةٍ أخرى لا يُسجَّلُ على صفِّنا مهما طابقَ غيرُه.
+    if (refund.charge_id !== expectedChargeId) return error("TAP_REFUND_CHARGE_MISMATCH");
+    const minor = decimalToMinorUnits(refund.amount, refund.currency);
+    if (minor === null) return error("TAP_UNREPRESENTABLE_AMOUNT");
+    return ok({
+      providerRefundId: refund.id,
+      providerTransactionId: expectedChargeId,
+      status,
+      amount: minor,
+      currency: refund.currency.toUpperCase(),
+      providerStatus: String(refund.status).toUpperCase().slice(0, 80),
+    } satisfies ProviderRefundSnapshot);
+  }
+
+  async function readJson<T>(
+    response: Response,
+    malformed: string,
+  ): Promise<Result<T, PortFailureError>> {
+    try {
+      return ok((await response.json()) as T);
+    } catch {
+      return error(malformed);
+    }
+  }
+
+  function belongsTo(refund: TapRefund, refundId: string): boolean {
+    return (
+      nestedString(refund.reference, "merchant") === refundId ||
+      nestedString(refund.metadata, REFUND_METADATA_REFUND_ID) === refundId
+    );
+  }
+
   return {
     name: "tap",
 
@@ -282,7 +383,10 @@ export function createTapProvider(options: TapProviderOptions): PaymentProvider 
             [PAYMENT_METADATA_TRANSACTION_ID]: input.transactionId,
             idempotency_key: input.idempotencyKey,
           },
-          reference: { transaction: input.transactionId },
+          // `reference.idempotent` (https://developers.tap.company/docs/idempotency):
+          // إعادةُ الطلبِ نفسِه بعد مهلةٍ أو 5xx تُعيدُ الدفعةَ القائمةَ ولا تُنشئُ ثانيةً
+          // — فإعادةُ المحاولةِ في request() لا تصيرُ خصماً مزدوجاً (WR-84).
+          reference: { transaction: input.transactionId, idempotent: input.idempotencyKey },
           source: { id: HOSTED_ALL_METHODS_SOURCE },
           redirect: { url: options.redirectUrl },
           ...(options.postUrl === undefined ? {} : { post: { url: options.postUrl } }),
@@ -315,6 +419,51 @@ export function createTapProvider(options: TapProviderOptions): PaymentProvider 
       }
       const posted = headers.get("hashstring") ?? "";
       if (posted === "") return error("TAP_WEBHOOK_HASHSTRING_MISSING");
+      const asRefund = body as TapRefund;
+      if (
+        asRefund.object === "refund" ||
+        (typeof body.id === "string" && body.id.startsWith("re_"))
+      ) {
+        if (
+          typeof asRefund.id !== "string" ||
+          asRefund.id.length === 0 ||
+          typeof asRefund.status !== "string" ||
+          typeof asRefund.currency !== "string" ||
+          typeof asRefund.charge_id !== "string" ||
+          asRefund.charge_id.length === 0
+        ) {
+          return error("TAP_WEBHOOK_MALFORMED");
+        }
+        const refundCreated = nestedString(asRefund, "created");
+        if (refundCreated === "") return error("TAP_WEBHOOK_MALFORMED");
+        const refundMinor = decimalToMinorUnits(asRefund.amount, asRefund.currency);
+        if (refundMinor === null) return error("TAP_WEBHOOK_MALFORMED");
+        const refundAmountText = minorUnitsToDecimalString(refundMinor, asRefund.currency);
+        if (refundAmountText === null) return error("TAP_WEBHOOK_MALFORMED");
+        const refundExpected = createHmac("sha256", options.secretKey)
+          .update(
+            refundHashString({
+              id: asRefund.id,
+              amount: refundAmountText,
+              currency: asRefund.currency,
+              gatewayReference: nestedString(asRefund.reference, "gateway"),
+              paymentReference: nestedString(asRefund.reference, "payment"),
+              status: asRefund.status,
+              created: refundCreated,
+            }),
+          )
+          .digest("hex");
+        if (!constantTimeEquals(posted, refundExpected)) {
+          return error("TAP_WEBHOOK_SIGNATURE_MISMATCH");
+        }
+        return ok({
+          id: `tap:refund:${asRefund.id}:${asRefund.status}:${refundCreated}`,
+          type: `refund.${asRefund.status.toLowerCase()}`,
+          kind: "refund",
+          providerTransactionId: asRefund.charge_id,
+          providerRefundId: asRefund.id,
+        } satisfies ProviderEvent);
+      }
       if (
         typeof body.id !== "string" ||
         body.id.length === 0 ||
@@ -366,7 +515,70 @@ export function createTapProvider(options: TapProviderOptions): PaymentProvider 
       if (charge.id !== providerTransactionId) return error("TAP_CHARGE_ID_MISMATCH");
       return readCharge(charge);
     },
+
+    /**
+     * POST /v2/refunds (https://developers.tap.company/reference/create-a-refund).
+     * `reference.idempotent` يجعلُ إعادةَ الطلبِ بعد مهلةٍ أو 5xx تعيدُ الاستردادَ نفسَه،
+     * و`reference.merchant` معرّفُ محاولتِنا فيُعثَرُ عليها بالقائمة إن ضاعَ الردّ.
+     */
+    async requestRefund(input) {
+      const decimalAmount = minorUnitsToDecimalString(input.amount.amount, input.amount.currency);
+      if (decimalAmount === null) return error("TAP_UNSUPPORTED_CURRENCY_OR_AMOUNT");
+      const response = await request("/refunds", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          charge_id: input.providerTransactionId,
+          amount: Number(decimalAmount),
+          currency: input.amount.currency.toUpperCase(),
+          reason: input.reasonCode,
+          reference: { merchant: input.refundId, idempotent: input.idempotencyKey },
+          metadata: { [REFUND_METADATA_REFUND_ID]: input.refundId },
+          ...(options.postUrl === undefined ? {} : { post: { url: options.postUrl } }),
+        }),
+      });
+      if (!response.ok) return response;
+      const refund = await readJson<TapRefund>(response.value, "TAP_MALFORMED_REFUND_RESPONSE");
+      if (!refund.ok) return refund;
+      return readRefund(refund.value, input.providerTransactionId);
+    },
+
+    /**
+     * GET /v2/refunds/{id} بالمعرّفِ إن عُرف، وإلّا POST /v2/refunds/list بالدفعة
+     * (https://developers.tap.company/reference/list-all-refunds) ومطابقةُ مرجعِ التاجر.
+     */
+    async fetchRefund(input) {
+      if (input.providerRefundId !== null) {
+        const response = await request(`/refunds/${encodeURIComponent(input.providerRefundId)}`, {
+          method: "GET",
+        });
+        if (!response.ok) return response;
+        const refund = await readJson<TapRefund>(response.value, "TAP_MALFORMED_REFUND_RESPONSE");
+        if (!refund.ok) return refund;
+        if (refund.value.id !== input.providerRefundId) return error("TAP_REFUND_ID_MISMATCH");
+        return readRefund(refund.value, input.providerTransactionId);
+      }
+      const response = await request("/refunds/list", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ charges: [input.providerTransactionId], limit: 50 }),
+      });
+      if (!response.ok) return response;
+      const list = await readJson<{ readonly refunds?: unknown }>(
+        response.value,
+        "TAP_MALFORMED_REFUND_LIST",
+      );
+      if (!list.ok) return list;
+      if (!Array.isArray(list.value.refunds)) return error("TAP_MALFORMED_REFUND_LIST");
+      const mine = (list.value.refunds as TapRefund[]).filter((refund) =>
+        belongsTo(refund, input.refundId),
+      );
+      if (mine.length === 0) return ok(null);
+      // أكثرُ من استردادٍ بمرجعِ محاولةٍ واحدة لا يُحسَمُ آلياً: هذا ما يمنعُه المفتاح.
+      if (mine.length > 1) return error("TAP_REFUND_REFERENCE_AMBIGUOUS");
+      return readRefund(mine[0] as TapRefund, input.providerTransactionId);
+    },
   };
 }
 
-export { PAYMENT_METADATA_TRANSACTION_ID };
+export { PAYMENT_METADATA_TRANSACTION_ID, REFUND_METADATA_REFUND_ID };

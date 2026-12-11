@@ -113,3 +113,55 @@ describe("admin-payments: render", () => {
     expect(html).toContain("bad");
   });
 });
+
+describe("admin-payments: الاسترداد عند المزوّد (WR-84)", () => {
+  const tx = {
+    id: "11111111-1111-4111-8111-111111111111",
+    driverName: "سائق",
+    cityName: "الرياض",
+    purpose: "driver_subscription",
+    amountMinor: 25_000,
+    currency: "SAR",
+    provider: "tap",
+    providerTransactionId: "chg_TEST1",
+    status: "active",
+    createdAt: new Date("2026-12-01T10:00:00Z"),
+  };
+
+  it("يعرضُ النموذجَ لدفعةٍ مفعّلةٍ عند Tap حين يكونُ المسارُ مُركَّباً", () => {
+    const html = renderPaymentsPage(
+      emptyData({ transactions: [tx], csrfToken: "csrf-token", refundsEnabled: true }),
+    );
+    expect(html).toContain(`action="/admin/payments/${tx.id}/provider-refund"`);
+    expect(html).toContain('name="idempotency_key"');
+    expect(html).toContain('value="csrf-token"');
+  });
+
+  it("يُخفي النموذجَ: مسارٌ غيرُ مُركَّب · manual · محاولةٌ مفتوحة · دفعةٌ غيرُ مفعّلة", () => {
+    const cases: PaymentPageData[] = [
+      emptyData({ transactions: [tx], csrfToken: "c", refundsEnabled: false }),
+      emptyData({
+        transactions: [{ ...tx, provider: "manual" }],
+        csrfToken: "c",
+        refundsEnabled: true,
+      }),
+      emptyData({
+        transactions: [{ ...tx, providerRefundStatus: "pending" }],
+        csrfToken: "c",
+        refundsEnabled: true,
+      }),
+      emptyData({
+        transactions: [{ ...tx, status: "refunded" }],
+        csrfToken: "c",
+        refundsEnabled: true,
+      }),
+    ];
+    for (const data of cases) expect(renderPaymentsPage(data)).not.toContain("provider-refund");
+    expect(renderPaymentsPage(cases[2] as PaymentPageData)).toContain("استرداد: pending");
+  });
+
+  it("نتيجةُ الاستردادِ تُهرَّبُ نصّاً", () => {
+    const html = renderPaymentsPage(emptyData({ refundNotice: "<script>" }));
+    expect(html).not.toContain("<script>");
+  });
+});

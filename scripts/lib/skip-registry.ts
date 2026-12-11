@@ -2011,6 +2011,20 @@ export const SKIP_REGISTRY: readonly SkipEntry[] = [
     whyNotRun: null,
   },
   {
+    file: "tests/integration/provider-refunds-db.test.ts",
+    suites: ["WR-84 — الاستردادُ عندَ المزوّد على قاعدةٍ حقيقيّة"],
+    skipped: 9,
+    gate: "TEST_DATABASE_URL",
+    reason:
+      "يُثبِت «WR-84 — الاستردادُ عندَ المزوّد على قاعدةٍ حقيقيّة» على PostgreSQL حقيقيةٍ بالهجرات مطبَّقة: قفلُ المحاولةِ المفتوحةِ الوحيدة، ومنعُ الاستردادِ اليدويِّ أثناءها، وحسمُ الحالاتِ ذرّياً. ولا يُثبَت ذلك ببديلٍ في الذاكرة: المقصودُ سلوكُ المحرّكِ نفسِه — القيودُ والمعاملاتُ والترتيبُ تحت التزامن — لا سلوكُ محاكٍ نكتبه نحن.",
+    activation:
+      "تُضبَط TEST_DATABASE_URL على قاعدةٍ حقيقيّةٍ بالهجرات مطبَّقة. يفعله CI في الوظيفة «تكامل على PostgreSQL حقيقي»، ويفعله المطوّرُ محلّياً بحاويةِ postgres.",
+    owner: "منفّذ المستودع",
+    criticalPath: "الدفعُ والاشتراك",
+    runsIn: "اختبارات التكامل على قاعدة حقيقية",
+    whyNotRun: null,
+  },
+  {
     file: "tests/integration/payment-lifecycle-matrix.test.ts",
     suites: ["مصفوفةُ أطوارِ دورةِ حياةِ الدفعِ على PostgreSQL حقيقيٍّ"],
     skipped: 12,

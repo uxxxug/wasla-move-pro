@@ -53,6 +53,7 @@ import { createAdminApiRoutes } from "../routes/admin-api.ts";
 import { createAdminLiveRoutes } from "../routes/admin-live.ts";
 import {
   type AdminSupportChatPort,
+  type AdminUiDependencies,
   createAdminUiRoutes,
   type MessagePreviewPort,
 } from "../routes/admin-ui.ts";
@@ -90,6 +91,11 @@ export interface AdminSurfaceDependencies {
    * اختياريٌّ كأخواتِهِ: غيابُهُ يُغلقُ المسلكَ بـ٥٠٣ لا نجاحٍ صامتٍ.
    */
   readonly disputeResolutions?: SupportResolutionPort;
+  /**
+   * WR-84 — الاستردادُ عندَ المزوّد من صفحةِ المدفوعات. اختياريٌّ كأخواتِه: غيابُه
+   * يُخفي النموذجَ ويردُّ الإرسالَ بـ٥٠٣.
+   */
+  readonly providerRefunds?: AdminUiDependencies["providerRefunds"];
   /**
    * `F16-01` — منفذُ تعليمِ التقييمِ المسيءِ من صفحةِ التقييماتِ. يُمرَّرُ ولا
    * يُبنى ههنا (نفسُ قاعدةِ `revocation`): المُركِّبانِ يبنيانِ تبعيّاتِهما، وغيابُهُ
@@ -164,6 +170,7 @@ export function mountAdminSurface(app: Hono, deps: AdminSurfaceDependencies): Ho
         ? {}
         : { disputeResolutions: deps.disputeResolutions }),
       ...(deps.ratingFlags === undefined ? {} : { ratingFlags: deps.ratingFlags }),
+      ...(deps.providerRefunds === undefined ? {} : { providerRefunds: deps.providerRefunds }),
       ...(deps.breakGlassTotpKey === undefined
         ? {}
         : { breakGlassTotpKey: deps.breakGlassTotpKey }),

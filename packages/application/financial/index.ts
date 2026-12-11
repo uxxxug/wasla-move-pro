@@ -52,6 +52,10 @@ export type {
   PaymentProvider,
   PaymentRepository,
   ProviderEvent,
+  ProviderRefundReasonCode,
+  ProviderRefundRequest,
+  ProviderRefundSnapshot,
+  ProviderRefundStatus,
   ProviderTransactionSnapshot,
   RefundCapablePaymentProvider,
   StalePendingPayment,
@@ -66,6 +70,21 @@ export type {
   WalletTopUpRequest,
   WebhookEventStore,
 } from "./ports.ts";
+export { isDefinitiveProviderRejection, isRefundCapable } from "./ports.ts";
+export {
+  handleProviderRefundWebhook,
+  type ProviderRefundDeps,
+  ProviderRefundError,
+  type ProviderRefundOpenOutcome,
+  type ProviderRefundRecord,
+  type ProviderRefundRecordOutcome,
+  type ProviderRefundRepository,
+  type ProviderRefundResult,
+  type ProviderRefundState,
+  type ReconcileProviderRefundsOutcome,
+  reconcileProviderRefunds,
+  requestProviderRefund,
+} from "./provider-refunds.ts";
 export {
   type ReconcilePendingPaymentsDeps,
   ReconcilePendingPaymentsError,

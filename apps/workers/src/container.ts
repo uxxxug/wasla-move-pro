@@ -45,6 +45,7 @@ import { expireSearchingOrders } from "../../../packages/application/dispatch/ex
 import { releaseScheduledOrders } from "../../../packages/application/dispatch/release-scheduled-orders.ts";
 import { createDisputeResolutionHandler } from "../../../packages/application/dispute/deliver-dispute-resolution.ts";
 import type { DocumentExpiryWarningSender } from "../../../packages/application/driver/warn-expiring-documents.ts";
+import { isRefundCapable } from "../../../packages/application/financial/ports.ts";
 import { archiveDueLocationPartitions } from "../../../packages/application/geo/archive-location-partitions.ts";
 import { ensureLocationPartitions } from "../../../packages/application/geo/ensure-location-partitions.ts";
 import { flushDriverLocationBacklog } from "../../../packages/application/geo/flush-driver-location-backlog.ts";
@@ -95,6 +96,7 @@ import { createUnmatchedOrderFinder } from "../../../packages/infrastructure/dis
 import { createDocumentExpiryRpcPort } from "../../../packages/infrastructure/driver/document-expiry-rpc.ts";
 import { createPaymentRepository } from "../../../packages/infrastructure/financial/payment-adapters.ts";
 import { createPaymentProvider } from "../../../packages/infrastructure/financial/payment-provider-factory.ts";
+import { createProviderRefundRepository } from "../../../packages/infrastructure/financial/provider-refund-adapters.ts";
 import { createCityDirectory } from "../../../packages/infrastructure/geo/city-directory.ts";
 import { createDriverLocationBatchPersistence } from "../../../packages/infrastructure/geo/driver-location-batch-persistence.ts";
 import { createDriverLocationPartitionMaintenance } from "../../../packages/infrastructure/geo/driver-location-partition-maintenance.ts";
@@ -213,6 +215,7 @@ import { expireSubscriptions, warnExpiringSoon } from "./jobs/expire-subscriptio
 import { expireTrackingTokens } from "./jobs/expire-tracking-tokens.ts";
 import { recomputeRatings } from "./jobs/recompute-ratings.ts";
 import { runReconcilePendingPayments } from "./jobs/reconcile-pending-payments.ts";
+import { runReconcileProviderRefunds } from "./jobs/reconcile-provider-refunds.ts";
 import { runRedispatchSearching } from "./jobs/redispatch-searching.ts";
 import { refreshAdminMetrics } from "./jobs/refresh-admin-metrics.ts";
 import { rotateUnsubscribedNegotiations } from "./jobs/rotate-unsubscribed-negotiation.ts";
@@ -330,6 +333,11 @@ export const JOB_INTERVALS = {
    */
   reconcilePendingPayments: 300,
   /**
+   * كلَّ خمسِ دقائق (WR-84): مثلُ مراجعةِ الدفعات — الويبهوكُ أسرعُ دائماً، وهذه
+   * شبكةُ أمانٍ لاستردادٍ عَلِقَ بمهلةٍ أو 5xx أو ويبهوكٍ ضائع.
+   */
+  reconcileProviderRefunds: 300,
+  /**
    * كل خمس عشرة ثانية: صندوقُ إشعارات الاشتراك صغيرٌ بطبعه (تفعيلٌ أو انتهاءٌ
    * لسائقٍ واحد)، لكنّ تأخيرَه مكلف: سائقٌ دفع ولا يعرف أنّ اشتراكه سرى يعيد
    * الدفع أو يفتح تذكرةَ دعم.
@@ -403,6 +411,13 @@ const WARNING_FALLBACK_DAYS = 2;
 const RECONCILE_FALLBACK_OLDER_THAN_SECONDS = 600;
 const RECONCILE_FALLBACK_MAX_AGE_SECONDS = 172_800;
 const RECONCILE_FALLBACK_LIMIT = 50;
+/**
+ * WR-84 — دقيقتانِ قبلَ سؤالِ المزوّدِ عن استردادٍ مفتوح: تتركانِ للويبهوكِ والردِّ
+ * المتزامنِ فرصةَ الحسم، وتمنعانِ المُطابِقَ من سباقِ طلبٍ ما زالَ في الطريق.
+ * حدٌّ تقنيٌّ لا تجاريّ، فلا مكانَ له في `platform_settings`.
+ */
+const REFUND_RECONCILE_OLDER_THAN_SECONDS = 120;
+const REFUND_RECONCILE_LIMIT = 50;
 
 /**
  * يقرأ إعداد النسخ الاحتياطي من متغيّرات البيئة. يعيد `null` إذا غاب كلّ مخزنٍ
@@ -692,6 +707,7 @@ export function buildWorkerContainer(
     }
     return built.value;
   })();
+  const providerRefunds = createProviderRefundRepository(sql);
   const payments = createPaymentRepository(sql, async (driverId) => {
     const rows = await sql<{ city_id: string }[]>`
       select city_id from drivers where id = ${driverId}::uuid
@@ -1444,6 +1460,32 @@ export function buildWorkerContainer(
                       if (!report.ok) throw new Error(report.error.detail);
                       const value = report.value;
                       return `examined=${value.examined} settled=${value.settled} pending=${value.stillPending} already=${value.alreadySettled} failed=${value.failed}`;
+                    },
+                  },
+                ]),
+            ...(reconcileProvider === null || !isRefundCapable(reconcileProvider)
+              ? []
+              : [
+                  {
+                    /** WR-84 — حسمُ الاستردادِ المفتوحِ من خادمِ المزوّد (Tap/Moyasar). */
+                    name: `reconcile-provider-refunds:${cityId}`,
+                    everySeconds: JOB_INTERVALS.reconcileProviderRefunds,
+                    run: async () => {
+                      const report = await runReconcileProviderRefunds(
+                        {
+                          cityId,
+                          olderThanSeconds: REFUND_RECONCILE_OLDER_THAN_SECONDS,
+                          limit: REFUND_RECONCILE_LIMIT,
+                        },
+                        {
+                          refunds: providerRefunds,
+                          provider: reconcileProvider,
+                          log: (message, meta) => log.info(message, meta),
+                        },
+                      );
+                      if (!report.ok) throw new Error(report.error.detail);
+                      const value = report.value;
+                      return `examined=${value.examined} settled=${value.settled} open=${value.stillOpen} failed=${value.failed}`;
                     },
                   },
                 ]),

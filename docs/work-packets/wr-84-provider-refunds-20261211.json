@@ -1,0 +1,90 @@
+{
+  "id": "wr-84-provider-refunds-20261211",
+  "goal": "WR-84: استردادٌ حقيقيٌّ عبرَ واجهةِ المزوّد (Tap · Moyasar) لدفعةِ اشتراكِ السائق بستِّ حالاتٍ، ومحاولةٍ حيّةٍ واحدةٍ لكلِّ دفعة، ومفتاحِ لا-تكرار، وتحقّقِ توقيعِ ويبهوكِ الاسترداد، ومُطابِقٍ دوريّ، وتدقيق — بدلَ `provider_refund` المحلّيِّ مع تحويلٍ يدويّ (الفجوةُ التي كشفَها PR #50، ودليلُه مطويٌّ هنا).",
+  "canonical_source": [
+    "docs/ops/payment-providers.md",
+    "docs/adr/0340-provider-refunds-through-provider-api.md",
+    "docs/roadmap/execution/STATUS.md"
+  ],
+  "implementation": [
+    "supabase/migrations/20261214130000_wr_84_provider_refunds.sql",
+    "supabase/migrations/20261214130100_wr_84_provider_refunds_open_index.sql",
+    "supabase/migrations/20261214130200_wr_84_provider_refunds_reconcile_index.sql",
+    "supabase/migrations/20261214130300_wr_84_provider_refunds_transaction_index.sql",
+    "packages/application/financial/ports.ts",
+    "packages/application/financial/provider-refunds.ts",
+    "packages/application/financial/index.ts",
+    "packages/infrastructure/financial/provider-refund-adapters.ts",
+    "packages/infrastructure/financial/tap-provider.ts",
+    "packages/infrastructure/financial/moyasar-provider.ts",
+    "packages/infrastructure/financial/payment-guard.ts",
+    "packages/infrastructure/financial/index.ts",
+    "packages/infrastructure/db/schema-contract.ts",
+    "packages/shared/config/retention-policy.ts",
+    "packages/shared/config/erasure-policy.ts",
+    "apps/gateway/src/routes/payment-webhook.ts",
+    "apps/gateway/src/routes/admin-ui.ts",
+    "apps/gateway/src/admin/mount.ts",
+    "apps/gateway/src/index.ts",
+    "apps/gateway/src/rate-limit/policy.ts",
+    "apps/admin-dashboard/src/pages/payments.ts",
+    "apps/workers/src/container.ts",
+    "apps/workers/src/jobs/reconcile-provider-refunds.ts",
+    "scripts/lib/audit-actions-registry.ts",
+    "scripts/lib/object-authorization-contract.ts",
+    "scripts/lib/skip-registry.ts",
+    "scripts/lib/wasla-boundary-registry.ts",
+    "scripts/lib/wasla-migration-matrix.ts",
+    "tests/integration/provider-refunds-db.test.ts",
+    "tests/integration/provider-refunds-http.test.ts",
+    "tests/unit/payment-webhook-refund.test.ts",
+    "tests/unit/payment-admin-page.test.ts",
+    "tests/fixtures/payment-providers/README.md",
+    "tests/fixtures/payment-providers/moyasar-payment-paid.json",
+    "tests/fixtures/payment-providers/moyasar-payment-refunded.json",
+    "tests/fixtures/payment-providers/moyasar-webhook-payment-refunded.json",
+    "tests/fixtures/payment-providers/tap-refund-list.json",
+    "tests/fixtures/payment-providers/tap-refund-pending.json",
+    "tests/fixtures/payment-providers/tap-refund-refunded.json",
+    "tests/unit/skip-audit.test.ts",
+    "tests/unit/check-migration-matrix.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/ops/payment-providers.md",
+    "docs/adr/0340-provider-refunds-through-provider-api.md",
+    "docs/roadmap/execution/STATUS.md",
+    "docs/wasla/boundary-audit.md",
+    "docs/wasla/cutover-plan.md",
+    "docs/migration/matrix.md",
+    "docs/api.md",
+    "docs/rollback.md",
+    "docs/wasla-pro/10-data.md",
+    "docs/wasla-pro/14-test-log.md"
+  ],
+  "decision": "تنفيذٌ داخلَ التفويض: لا اختيارَ لمزوّدٍ تجاريّ ولا حسابَ ولا مفاتيحَ ولا بياناتِ بطاقات. الدفترُ والتسويةُ في Core (W-7 · DEP-CORE-002)؛ هنا حالةُ الدفعةِ المحلّيّةُ فقط. طُويَ PR #50 (الدليل) في هذا الطلبِ بعدَ مطابقتِه للشيفرةِ النهائيّة.",
+  "tests": [
+    "tests/integration/provider-refunds-db.test.ts",
+    "tests/integration/provider-refunds-http.test.ts",
+    "tests/unit/payment-webhook-refund.test.ts",
+    "tests/unit/payment-admin-page.test.ts"
+  ],
+  "evidence": [
+    {
+      "command": "TEST_DATABASE_URL=<PG18 محلّي بالهجرات> bun test tests/integration/provider-refunds-db.test.ts tests/integration/provider-refunds-http.test.ts",
+      "result": "28 ناجحة · 0 فاشلة"
+    },
+    {
+      "command": "bun test tests/unit/payment-webhook-refund.test.ts tests/unit/payment-admin-page.test.ts",
+      "result": "11 ناجحة · 0 فاشلة"
+    }
+  ],
+  "not_done": [
+    "لا تشغيلَ على sandbox أيِّ مزوّد: التجهيزاتُ بشكلِ الوثائقِ لا تسجيلات (مفاتيحُ برسمِ المالك)",
+    "مفتاحُ قائمةِ Tap في ردِّ POST /v2/refunds/list مفترَضٌ `refunds` ويُتحقَّقُ منه على sandbox",
+    "حدثا move.payment.provider_captured.v1 وmove.payment.provider_refunded.v1 إلى Core ينتظرانِ دمجَ عقدِهما في wasla-core",
+    "لوحةُ الإدارةِ المستقلّةُ apps/admin لا تُركِّبُ مسارَ الاسترداد",
+    "لم يُنشَر"
+  ]
+}

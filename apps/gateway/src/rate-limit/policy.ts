@@ -432,6 +432,15 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
   },
 
   {
+    method: "POST",
+    path: "/admin/payments/:id/provider-refund",
+    file: "apps/gateway/src/routes/admin-ui.ts",
+    exposure: "مُصادَقٌ بجلسةِ مسؤولٍ",
+    limits: [],
+    exemption: null,
+  },
+
+  {
     method: "GET",
     path: "/admin/broadcast",
     file: "apps/gateway/src/routes/admin-ui.ts",
@@ -2531,8 +2540,10 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
  * 210 → 212 في 2026-12-03 (WR-75، ADR 0337): `GET /v1/direct/:orderId/cards` و
  *   `POST /v1/direct/:orderId/cards/actions` — البطاقاتُ التنفيذيّةُ في الغرفةِ المباشرة، مُصادَقانِ بجلسةٍ
  *   وبحصّةِ المحادثةِ المباشرةِ القائمة، ومطفأانِ (`404`) ما لم تُفعَّل `DIRECT_CHAT_CARDS`.
+ * 212 → 213 في 2026-12-11 (WR-84، ADR 0340): `POST /admin/payments/:id/provider-refund` — طلبُ استردادٍ
+ *   عندَ المزوّد من اللوحة، مُصادَقٌ بجلسةِ مسؤولٍ وCSRF كأخواتِه في اللوحة، ومفتاحُ تكرارٍ من النموذج.
  */
-export const ROUTE_POLICY_COUNT = 212;
+export const ROUTE_POLICY_COUNT = 213;
 export const LIMITED_ROUTE_COUNT = 29;
 /** 4 → 5 في 2026-10-18 (ADR 0287): `/internal/realtime/rider-trip-signal` بسرٍّ مشتركٍ كأختِه.
  *  5 → 6 في 2026-10-30: `/internal/realtime/chat-signal` بسرٍّ مشتركٍ كأختَيه. */

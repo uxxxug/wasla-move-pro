@@ -38,6 +38,13 @@ export interface ProviderEvent {
   readonly type: string;
   /** معرّف الدفعة عند المزوّد؛ يُعاد جلبها من خادمه قبل أي أثر مالي. */
   readonly providerTransactionId: string;
+  /**
+   * صنفُ الحدث (WR-84): `refund` يُوجَّهُ إلى مسارِ الاسترداد ولا يمرُّ بتأكيدِ الدفعة —
+   * فويبهوكُ استردادٍ لا يُفعِّلُ اشتراكاً ولا يُلغيه. الغيابُ يعني `charge`.
+   */
+  readonly kind?: "charge" | "refund";
+  /** معرّفُ الاستردادِ عندَ المزوّد إن حملَه الحدث (Tap: `re_…`)؛ يُعاد جلبُه قبل أي أثر. */
+  readonly providerRefundId?: string | null;
 }
 
 /**
@@ -103,16 +110,82 @@ export interface PaymentProvider {
   ): Promise<Result<ProviderTransactionSnapshot, PortFailureError>>;
 }
 
+/** أسبابُ الاستردادِ بمفرداتِ Tap نفسِها (`duplicate` · `fraudulent` · `requested_by_customer`). */
+export type ProviderRefundReasonCode = "duplicate" | "fraudulent" | "requested_by_customer";
+
 /**
- * قدرة مستقلة لا يعلنها PaymentProvider الأساسي عمداً: Moyasar في نطاق هذه
- * المواصفة لا يوفّر endpoint استرداد موثقاً نبني عليه. لا تُضف refund شكلية.
+ * حالةُ الاستردادِ كما قرأناها من خادمِ المزوّد (WR-84). خمسٌ لا أكثر:
+ * `succeeded` خرجَ المال؛ `pending` قَبِلَه المزوّدُ ولم يحسمه؛ `failed` رُفِضَ؛
+ * `canceled` أُلغيَ قبلَ التنفيذ؛ `expired` انقضت مهلتُه عندَ المزوّد.
+ */
+export type ProviderRefundStatus = "succeeded" | "pending" | "failed" | "canceled" | "expired";
+
+/** لقطةُ استردادٍ من API المزوّد — المصدرُ الوحيدُ لحالةِ الاستردادِ ومبلغِه. */
+export interface ProviderRefundSnapshot {
+  /** معرّفُ الاستردادِ عندَ المزوّد (Tap: `re_…`)؛ Moyasar لا يُصدِرُ كائنَ استردادٍ فهوَ null. */
+  readonly providerRefundId: string | null;
+  /** الدفعةُ التي رُدَّ منها المال — تُطابَقُ بمرجعِ صفِّنا قبل أي كتابة. */
+  readonly providerTransactionId: string;
+  readonly status: ProviderRefundStatus;
+  /** المبلغُ المُستَرَدُّ بالوحداتِ الصغرى. */
+  readonly amount: number;
+  readonly currency: string;
+  /** الحالةُ الخامُ عندَ المزوّد، للتدقيقِ لا للقرار. */
+  readonly providerStatus: string;
+}
+
+/** مدخلُ طلبِ الاستردادِ عندَ المزوّد. */
+export interface ProviderRefundRequest {
+  readonly providerTransactionId: string;
+  /** معرّفُ محاولتِنا (`provider_refunds.id`)؛ يُرسَلُ مرجعاً للتاجرِ فيُبحَثُ به لاحقاً. */
+  readonly refundId: string;
+  readonly amount: Money;
+  /** مفتاحُ لا-تكرارٍ ثابتٌ للمحاولة (Tap: `reference.idempotent`). */
+  readonly idempotencyKey: string;
+  readonly reasonCode: ProviderRefundReasonCode;
+}
+
+/**
+ * قدرةُ الاستردادِ عندَ المزوّد (WR-84) — مستقلّةٌ عن PaymentProvider لأنّ `manual`
+ * لا يملكُها: لا يُضافُ استردادٌ شكليٌّ يدّعي تحويلاً لم يحدث.
+ *
+ * - `requestRefund` يُنشئُ الاستردادَ أو يعيدُ القائمَ للمحاولةِ نفسِها، ولا يُنشئُ
+ *   ثانياً لها (Tap بمفتاحِ `idempotent` وبحثِ المرجع؛ Moyasar بإعادةِ قراءةِ الدفعة).
+ * - `fetchRefund` يقرأُ الحقيقةَ من خادمِ المزوّد؛ `null` = لا استردادَ لهذه المحاولة عنده.
+ *
+ * الإخفاقُ `PortFailureError`، و`isDefinitiveProviderRejection` يميّزُ الرفضَ القاطعَ
+ * (4xx لا يُعادُ) من غيرِ المحسوم (شبكة · مهلة · 5xx · قاطعٌ مفتوح) الذي يبقى للمراجعة.
  */
 export interface RefundCapablePaymentProvider extends PaymentProvider {
-  refund(input: {
+  requestRefund(
+    input: ProviderRefundRequest,
+  ): Promise<Result<ProviderRefundSnapshot, PortFailureError>>;
+  fetchRefund(input: {
     readonly providerTransactionId: string;
+    readonly providerRefundId: string | null;
+    readonly refundId: string;
     readonly amount: Money;
-    readonly idempotencyKey: string;
-  }): Promise<Result<ProviderTransactionSnapshot, PortFailureError>>;
+  }): Promise<Result<ProviderRefundSnapshot | null, PortFailureError>>;
+}
+
+export function isRefundCapable(
+  provider: PaymentProvider,
+): provider is RefundCapablePaymentProvider {
+  const candidate = provider as Partial<RefundCapablePaymentProvider>;
+  return (
+    typeof candidate.requestRefund === "function" && typeof candidate.fetchRefund === "function"
+  );
+}
+
+/**
+ * رفضٌ قاطعٌ من المزوّد: ردُّ 4xx صريحٌ لا يصيرُ قبولاً بالتكرار — فلا مالَ تحرّك.
+ * 408/409/425/429 ليست قاطعة (مهلةٌ أو تعارضٌ أو حدُّ معدّل)، ولا المهلةُ ولا القاطعُ
+ * المفتوح: قطعُنا الانتظارَ لا يثبتُ أنّ المالَ لم يتحرّك.
+ */
+export function isDefinitiveProviderRejection(detail: string): boolean {
+  const match = /_HTTP_(4\d\d)$/.exec(detail);
+  if (match === null) return /_NOT_REFUNDABLE$/.test(detail);
+  return !["408", "409", "425", "429"].includes(match[1] ?? "");
 }
 
 /** مدخل لإنشاء معاملة دفع في القاعدة. */
