@@ -7821,6 +7821,14 @@ download-artifact v8.0.2 (`9000827c…`). لم يبقَ مرجعٌ إلى v5 أ�
 الحارسُ `check-dependency-advisories.ts` (`bun audit`) باقٍ في CI؛ والحلُّ قرارٌ للمالك (ثلاثةُ خيارات). الدليل:
 [`DEPENDABOT-NPM-PATCH-20261210.md`](evidence/toolchain/DEPENDABOT-NPM-PATCH-20261210.md) · الحزمة: [`wr-none-dependabot-npm-patch-finding-20261210.json`](work-packets/wr-none-dependabot-npm-patch-finding-20261210.json).
 
+### WR-85 — Bun 1.4.5 وتأجيلاتُ التبعيّاتِ بمواعيد — 2026-12-11 (حارسٌ وصيانةُ أدوات؛ لا نشر)
+
+Bun من 1.4.2 إلى 1.4.5 في سيرِ العملِ وصورِ Docker الثلاث و`render.yaml` والتجهيز و`engines`. وكانَ تأجيلُ preact 11 (#47)
+وثغرةُ `EPATCHNOTFOUND` في Dependabot (#48) «مراجعةً يدويّة» بلا موعد؛ صارَ لكلِّ `ignore` مُدخَلٌ في
+`scripts/lib/dependency-deferrals.ts` بمالكٍ ودليلٍ وموعدٍ ≤ 90 يومًا (2027-01-12)، يُطابِقُه `check-dependency-deferrals.ts` في CI،
+ويفشلُ سيرُ العملِ الأسبوعيُّ `dependency-deferrals.yml` حينَ ينقضي. لا ترقيةَ لـpreact 11 بلا قياسٍ جديد. الحزمة:
+[`wr-85-dependency-deferrals-bun-1-4-5-20261211.json`](work-packets/wr-85-dependency-deferrals-bun-1-4-5-20261211.json).
+
 ### WR-84 — الاستردادُ عبرَ واجهةِ المزوّد (Tap · Moyasar) — 2026-12-11 (اجتازَ الاختباراتِ الآليّة؛ لا نشر)
 
 كانَ `provider_refund` يقفلُ الدفعةَ في القاعدةِ ويتركُ التحويلَ عندَ المزوّدِ يدويًّا، و`RefundCapablePaymentProvider` بلا

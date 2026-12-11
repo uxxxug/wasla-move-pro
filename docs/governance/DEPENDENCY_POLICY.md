@@ -59,6 +59,12 @@
 - #30 و#31 حلَّ محلَّهما #45.
 - **تصحيحٌ مقيس (2026-12-10):** فشلُ تحديثِ الأمانِ لـ`engine.io` أعلاه ليس «`unknown_error` بلا تفصيل»: سجلُّ `47643416621` يحملُ `EPATCHNOTFOUND` (`patches/postgres@3.4.9.patch`). مُحدِّثُ npm في Dependabot لا يجلبُ `patches/`، وnpm 12 يرفضُ `patchedDependencies` بلا ملفِّها، فيفشلُ **كلُّ** تحديثٍ في مُدخَلِ الجذرِ يمسُّ القفل (8/8 في `47949049809` و`48592221428`). الحارسُ المستقلُّ `check-dependency-advisories.ts` باقٍ، والخياراتُ قرارٌ للمالك: [`DEPENDABOT-NPM-PATCH-20261210.md`](../evidence/toolchain/DEPENDABOT-NPM-PATCH-20261210.md).
 
+- **آليّةٌ بدلَ المراجعةِ اليدويّة (2026-12-11 · WR-85):** كلُّ `ignore` في `dependabot.yml` وعطلُ `EPATCHNOTFOUND` تأجيلاتٌ
+  في `scripts/lib/dependency-deferrals.ts` بسببٍ ودليلٍ ومالكٍ ومعيارِ خروجٍ و`reevaluateBy` ≤ 90 يومًا من آخرِ مراجعة.
+  `check-dependency-deferrals.ts` في `ci` و`verify` يُسقِطُ على `ignore` بلا مُدخَلٍ أو مُدخَلٍ بلا `ignore`؛ والسيرُ الأسبوعيُّ
+  `.github/workflows/dependency-deferrals.yml` يكتبُ `bun outdated` في ملخّصِه ويُسقِطُ بـ`--enforce-expiry` متى مضى موعد.
+  والتمديدُ مراجعةٌ مقيسة (`reviewedOn` + سطرٌ في الدليل) لا تعديلُ تاريخ. وتوحيدُ Bun على 1.4.5 في CI والصورِ وRender تمَّ في الطلبِ نفسِه.
+
 ## ٦. حدودُ هذه الوثيقة
 
 لا تقرّرُ ترقيةً؛ تسجّلُ الآليةَ والالتزامات. ولا تُثبتُ أنَّ Dependabot سيفتحُ طلباً سليماً في كلِّ مرّة — يُقاسُ أوّلُ طلبٍ فعليٍّ

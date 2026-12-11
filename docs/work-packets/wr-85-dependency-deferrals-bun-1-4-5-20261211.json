@@ -1,0 +1,67 @@
+{
+  "id": "wr-85-dependency-deferrals-bun-1-4-5-20261211",
+  "goal": "WR-85: توحيدُ Bun على 1.4.5 في CI والصورِ وRender و`@types/bun`، واستبدالُ «المراجعةِ اليدويّةِ الأسبوعيّة» لعطلِ Dependabot `EPATCHNOTFOUND` وتجاهلاتِ `dependabot.yml` بسجلِّ تأجيلاتٍ بمواعيدَ مُلزِمة يُسقِطُ سيرًا دوريًّا حينَ تمضي.",
+  "canonical_source": [
+    "docs/governance/DEPENDENCY_POLICY.md",
+    "docs/roadmap/execution/STATUS.md"
+  ],
+  "implementation": [
+    "scripts/lib/dependency-deferrals.ts",
+    "scripts/check-dependency-deferrals.ts",
+    "tests/unit/dependency-deferrals.test.ts",
+    ".github/workflows/dependency-deferrals.yml",
+    ".github/workflows/ci.yml",
+    ".github/workflows/core-contract-freshness.yml",
+    ".github/workflows/db-rtt-diagnostic.yml",
+    ".github/workflows/dependabot-lockfile.yml",
+    ".github/workflows/execution-roadmap.yml",
+    ".github/workflows/production-readiness.yml",
+    ".github/workflows/roadmap.yml",
+    ".github/dependabot.yml",
+    "docker/Dockerfile.gateway",
+    "docker/Dockerfile.worker",
+    "docker/Dockerfile.admin",
+    "render.yaml",
+    "deploy/staging/render.staging.yaml",
+    "package.json",
+    "bun.lock",
+    "package-lock.json"
+  ],
+  "state": [
+    "docs/SYSTEM_STATE.md",
+    "docs/roadmap/execution/STATUS.md"
+  ],
+  "roadmap": [
+    "ROADMAP.md"
+  ],
+  "affected_docs": [
+    "docs/governance/DEPENDENCY_POLICY.md",
+    "docs/evidence/toolchain/DEPENDABOT-NPM-PATCH-20261210.md",
+    "docs/runtime-prerequisites.md",
+    "docs/wasla-pro/14-test-log.md",
+    "docs/roadmap/execution/STATUS.md",
+    "docs/SYSTEM_STATE.md",
+    "ROADMAP.md"
+  ],
+  "decision": "لا تُزالُ رقعةُ postgres (D7 · ADR 0286) ولا يُحوَّلُ مُدخَلُ الجذرِ إلى `package-ecosystem: bun` بلا قياس (الخياران أ/ب في دليلِ EPATCHNOTFOUND يبقيانِ معيارَ خروج). الخيارُ ج («مراجعةٌ يدويّة») يُستبدَلُ بآليّة: كلُّ تأجيلٍ مُدخَلٌ بسببٍ ودليلٍ ومالكٍ و`reevaluateBy` ≤ 90 يومًا من آخرِ مراجعة؛ `check-dependency-deferrals.ts` في `ci` و`verify` يُسقِطُ على أيِّ `ignore` بلا مُدخَلٍ والعكس؛ والسيرُ الأسبوعيُّ `dependency-deferrals.yml` يكتبُ `bun outdated` في ملخّصِه ويُسقِطُ بـ`--enforce-expiry` متى مضى موعد. موعدُ الإعادةِ الأوّلُ 2027-01-12 لكلِّ التأجيلات. لا تُمَسُّ ميزانيّاتُ الأداءِ ولا `--frozen-lockfile` ولا ترقيةَ preact 11 (القياسُ هو الحكم).",
+  "tests": [
+    "tests/unit/dependency-deferrals.test.ts",
+    "bun run scripts/check-dependency-deferrals.ts",
+    "bun run scripts/check-dependency-deferrals.ts --enforce-expiry --today=2027-02-01 (سالبٌ: يُسقِطُ بخمسِ مخالفات)",
+    "CI: verify على رأسِ الطلبِ ببون 1.4.5"
+  ],
+  "evidence": [
+    {
+      "command": "bun test tests/unit/dependency-deferrals.test.ts",
+      "result": "11/11"
+    },
+    {
+      "command": "bun run scripts/check-dependency-deferrals.ts --enforce-expiry",
+      "result": "✓ 5 تأجيلات، 4 ignore مسجّلة، لا موعدَ مضى (2026-12-11)"
+    },
+    {
+      "command": "bun run scripts/check-dependency-deferrals.ts --enforce-expiry --today=2027-02-01",
+      "result": "خروج 1 — 5 مخالفات expired"
+    }
+  ]
+}

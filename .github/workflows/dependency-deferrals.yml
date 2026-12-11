@@ -1,0 +1,49 @@
+# مواعيدُ تأجيلاتِ التبعيّات — دوريٌّ أسبوعيّاً وبالطلب · `WR-85`
+#
+# يحلُّ محلَّ «المراجعةِ اليدويّةِ الأسبوعيّة» لعطلِ `EPATCHNOTFOUND` في مُدخَلِ npm للجذر
+# (docs/evidence/toolchain/DEPENDABOT-NPM-PATCH-20261210.md) ولتجاهلاتِ `dependabot.yml`:
+# ١. `--enforce-expiry` يُسقِطُ السيرَ متى مضى `reevaluateBy` لأيِّ تأجيلٍ في
+#    `scripts/lib/dependency-deferrals.ts` — فيظهرُ إخفاقٌ مُسمَّىً على `main` لا تذكيرٌ يُنسى.
+# ٢. `bun outdated` للجذرِ وللتطبيقِ يُكتَبُ في ملخّصِ السيرِ — وهو ما كانت المراجعةُ اليدويّةُ
+#    تَعِدُ به؛ لا يُسقِطُ وحدَه (التقادمُ ليس ثغرة؛ الثغراتُ يُسقِطُها `check-dependency-advisories.ts` في كلِّ CI).
+# يُشغَّلُ الاثنينَ بعدَ نافذةِ Dependabot الأسبوعيّة.
+
+name: مواعيدُ تأجيلاتِ التبعيّات
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  deferrals:
+    name: تأجيلاتٌ بموعدٍ لا تمضي بلا قياس
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+
+      - name: تقريرُ التقادمِ في ملخّصِ السير (بدلَ المراجعةِ اليدويّة)
+        run: |
+          set -o pipefail
+          bun install --frozen-lockfile
+          {
+            echo "## bun outdated — الجذر"
+            echo '```'
+            bun outdated
+            echo '```'
+            echo "## bun outdated — apps/miniapp"
+            echo '```'
+            (cd apps/miniapp && bun outdated)
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: لا تأجيلَ مضى موعدُه (--enforce-expiry)
+        run: bun run scripts/check-dependency-deferrals.ts --enforce-expiry

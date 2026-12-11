@@ -206,3 +206,10 @@ image line, مع تحقّقٍ داخليٍّ من أنّ النصَّ تغيّر
   سجلِّ التجاوزِ (`TEST_DATABASE_URL`)، فرفعُ الأعدادِ المثبَّتةِ في `skip-audit.test.ts` 250 → 251 و2040 → 2049، ومصفوفةُ
   الهجرةِ 105 → 106 جدولًا (`check-migration-matrix.test.ts`) — زيادةٌ بجدولٍ جديدٍ لا تخفيفٌ لحاجز.
 - `tests/unit/payment-webhook-refund.test.ts` 3/3 (لا تأكيدَ دفعةٍ لحدثِ استردادٍ، `422`/`503`) و`payment-admin-page.test.ts` 8/8.
+
+## 2026-12-11 — تأجيلاتُ التبعيّاتِ بمواعيد وBun 1.4.5 (WR-85)
+
+- `tests/unit/dependency-deferrals.test.ts` 11/11: موجبٌ مبذور، و`ignore` بلا مُدخَلٍ، ومُدخَلٌ بلا `ignore`، واختلافُ المجلّدِ أو نوعِ التحديث،
+  ونافذةٌ فوقَ 90 يومًا أو سالبة، ودليلٌ مفقود، وشكلٌ معطوب، وتكرار، وانقضاءُ الموعدِ بالإنفاذِ وحدَه (يومُ الموعدِ لا يُسقِط)، وموجبٌ على الملفّاتِ الحقيقيّة.
+- `check-dependency-deferrals.ts --enforce-expiry --today=2027-02-01` يخرجُ 1 بخمسِ مخالفات `expired`؛ وبلا `--today` يمرّ.
+- بعدَ رفعِ Bun إلى 1.4.5: `bun install` غيّرَ `bun.lock` في `@types/bun`/`bun-types` وحدَهما؛ `verify-container-build.sh` والأنواعُ وlint خضراء.

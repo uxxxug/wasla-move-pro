@@ -12,6 +12,11 @@
 # `verify` تبدأُ بـ`bun install --frozen-lockfile` — فكلُّ طلبٍ يفتحُه يُولَدُ أحمرَ.
 # والمعالجةُ آليّةٌ في `.github/workflows/dependabot-lockfile.yml`: يُعيدُ توليدَ
 # القفلِ على الفرعِ ويدفعُه ثمَّ يستدعي CI. **ولم يُخفَّفْ `--frozen-lockfile`.**
+#
+# **كلُّ `ignore` أدناه تأجيلٌ بموعدٍ (WR-85):** له مُدخَلٌ في `scripts/lib/dependency-deferrals.ts`
+# بسببٍ ودليلٍ ومالكٍ و`reevaluateBy` ≤ 90 يوماً. `scripts/check-dependency-deferrals.ts` في `ci`
+# يُسقِطُ على أيِّ `ignore` بلا مُدخَلٍ أو مُدخَلٍ بلا `ignore`، والسيرُ الدوريُّ
+# `.github/workflows/dependency-deferrals.yml` يُسقِطُ حينَ يمضي الموعد.
 
 version: 2
 
@@ -54,6 +59,8 @@ updates:
     # والتفصيلُ ومسارُ الهجرةِ المقيسُ في `docs/evidence/toolchain/D-09-20260917.md`.
     # **وهذا تأجيلٌ لبندِ خارطةٍ مُسجَّلٍ لا إسقاطٌ للتحديثِ**؛ يُرفَعُ التجاهلُ حينَ
     # يُنفَّذُ بندُ هجرةِ الجامعِ ويصيرُ القياسُ أخضرَ بلا تخفيفِ ميزانيةٍ.
+    # **مراجعةُ 2026-12-11:** التطبيقُ صارَ على `vite ^8.3.2` و`@vitejs/plugin-react ^6.1.1`، فالتجاهلُ
+    # يحجبُ اليومَ الرئيسَ التاليَ بلا قياسٍ له — موعدُ إعادةِ تقييمِه في سجلِّ التأجيلات.
     ignore:
       - dependency-name: vite
         update-types: ["version-update:semver-major"]
