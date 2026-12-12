@@ -124,6 +124,7 @@ cd9d8369f35457abe8d86a5618b55801574ad0f4aa693208b2b73e9167265e51  core.fulfillme
 | `transport/outbound-delivery.md` | `21e55afcae3266a1f6d1de58bc42201b9627549bd10f63767206337ab069f59f` | `CORE@0edb7af` | فقراتُ `B-26` (السياج) و`B-27` (الإحياء) و`B-28` (الإيقاف) حتّى `9e6a636` |
 | `transport/core-v1.yaml` | `baa73ec4f30315ecf7fce7350b3fe20a49cd7747412193eeedf8c8f8a635e51e` | `CORE@f58a7e9` | دمجُ شبكةِ الثقةِ في CORE (`771946c`) وتحديدُ الحدودِ داخلَ معاملةِ الكتابةِ (`8d8b5a8`) |
 | `transport/core-v1.yaml` | `2022d4e4341bef8ef6e0e9bf856bfa09fc1e1d918e9c0ba7c26413d4402b4f94` | `CORE@73f1467` | إضافةُ `GET /v1/identities/{identity_id}` و`IdentitySummary` في CORE (`15d470a`، 2026-12-09) |
+| `transport/core-v1.yaml` | `c775e1c3ee0e68973ad995c1273c18936e39dad6c9e0eb024b5516fc5a2d961d` | `CORE@15d470a` | طبقةُ ربطِ الحساباتِ في CORE (`b8fc6df`، ADR 0027، 2026-12-12) |
 
 ## البصمةُ محروسةٌ آليّاً الآنَ — ولِمَ صارَ ذلكَ لازماً
 
@@ -201,11 +202,30 @@ pin uxxxug/wasla-core 73f1467280d599286d431a2a43cb02ae3b595e81 contracts/events/
 | ما تغيّرَ | إضافةُ `GET /v1/identities/{identity_id}` و`components.schemas.IdentitySummary` |
 | أثرُه على MOVE | لا شيءَ في الشيفرة: MOVE لا يقرأُ هذا المسارَ بعدُ، و`check-core-contract-parity` أخضرُ بعدَ النقل |
 
-```
-c775e1c3ee0e68973ad995c1273c18936e39dad6c9e0eb024b5516fc5a2d961d  transport/core-v1.yaml
-```
+وبصمةُ هذا القسمِ (`c775e1c3…`) نُسِخَت في 2026-12-12 — انظرْ «إعادةُ نقلِ عقدِ النقلِ — طبقةُ ربطِ الحسابات» أدناه؛ وهيَ الآنَ في جدولِ البصماتِ المنسوخةِ.
 
 وبصمةُ `73f1467` (`2022d4e…`) لم تُمحَ: نُقِلَت إلى جدولِ البصماتِ المنسوخةِ.
+
+## إعادةُ نقلِ عقدِ النقلِ — طبقةُ ربطِ الحسابات (2026-12-12)
+
+مُقابِلُ الطزاجةِ حكمَ على **1 من 10** بـ«بائت»: `transport/core-v1.yaml` وحدَه، عندَ رأسِ CORE `709c6b0`
+(دمجُ CORE #108). والسببُ أنَّ CORE أضافَ في `b8fc6df` هويّةً مستقلّةً لكلِّ منتجٍ وطبقةَ ربطٍ بينَها
+(ADR 0027): `POST /v1/account-links` و`POST /v1/account-links/unlink` و`GET /v1/account-links/{account_id}`
+والمخطَّطَينِ `AccountLink` و`AccountLinkResult`. والفرقُ **إضافةٌ محضةٌ** (`+142` سطراً، لا حذفَ ولا تغييرَ
+لمسارٍ أو رمزِ رفضٍ قائم): `git diff 15d470a b8fc6df -- contracts/openapi/core-v1.yaml`.
+
+| الحقل | القيمة |
+|---|---|
+| المستودعُ المصدرُ | `uxxxug/wasla-core` |
+| الالتزامُ المقروءُ منه | `b8fc6df91d89bfa3894fa48764b402d3a16b3e3a` (آخرُ التزامٍ مسَّ العقدَ؛ مطابقٌ بايتاً لرأسِ `main` `709c6b0`) |
+| ما تغيّرَ | مساراتُ `/v1/account-links` الثلاثةُ ومخطَّطا `AccountLink` و`AccountLinkResult` |
+| أثرُه على MOVE | لا شيءَ في الشيفرةِ بعدُ: استهلاكُ MOVE لطبقةِ الربطِ دفعةٌ مسمّاةٌ (فكُّ تأجيلِ التكاملِ، O-7) |
+
+```
+aae30355a74d0a9b33ddef0fac403c30db39ddd8568af911ac4a61076232f36a  transport/core-v1.yaml
+```
+
+وبصمةُ `15d470a` (`c775e1c3…`) لم تُمحَ: نُقِلَت إلى جدولِ البصماتِ المنسوخةِ.
 
 ## لماذا نُسخةٌ في المستودعِ، لا قراءةٌ من CORE وقتَ البناءِ
 
@@ -254,7 +274,7 @@ pin uxxxug/wasla-core 511624b3439c51558dcf9e126d27fc1d2377f280 contracts/events/
 pin uxxxug/wasla-core 511624b3439c51558dcf9e126d27fc1d2377f280 contracts/events/move.job.accepted.v1.schema.json -> move.job.accepted.v1.schema.json
 pin uxxxug/wasla-core 511624b3439c51558dcf9e126d27fc1d2377f280 contracts/events/move.job.completed.v1.schema.json -> move.job.completed.v1.schema.json
 pin uxxxug/wasla-core 511624b3439c51558dcf9e126d27fc1d2377f280 contracts/events/move.job.rejected.v1.schema.json -> move.job.rejected.v1.schema.json
-pin uxxxug/wasla-core 15d470ab536c0a14a49cf5950a235f1489ad93b0 contracts/openapi/core-v1.yaml -> transport/core-v1.yaml
+pin uxxxug/wasla-core b8fc6df91d89bfa3894fa48764b402d3a16b3e3a contracts/openapi/core-v1.yaml -> transport/core-v1.yaml
 pin uxxxug/wasla-core f58a7e9416901ee4cb671a7ae88b96c8093963be docs/outbound-delivery.md -> transport/outbound-delivery.md
 ```
 
