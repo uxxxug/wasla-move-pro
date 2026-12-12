@@ -16,6 +16,7 @@
 | المقصدُ | الغرضُ | المصدرُ | موضعُ النداءِ | بوّابةُ التشغيلِ | أُزيلَ؟ |
 |---|---|---|---|---|---|
 | `core-events-ingress` | إيداعُ أحداثِ `move.job.*` في بابِ CORE الشبكيِّ (`POST /v1/events`) | بيئةٌ: `CORE_EVENTS_BASE_URL` · `CORE_EVENTS_BEARER_TOKEN` | `packages/infrastructure/wasla/core-event-shipper.ts` | نعم — `createGuardedFetch` | لا |
+| `core-account-links` | طبقةُ ربطِ الحساباتِ في CORE (`/v1/account-links`، CORE ADR 0027 · `ADR 0341`): تسجيلُ حسابِ Move Pro وقراءةُ ربطِه وفكُّه — CORE لا يملكُ الحسابَ | بيئةٌ: `CORE_API_BASE_URL` · `CORE_API_BEARER_TOKEN` | `packages/infrastructure/wasla/core-account-link-client.ts` | نعم — `createGuardedFetch` | لا |
 
 ### قناةُ المستخدمِ
 
@@ -78,5 +79,5 @@
 | المضيفُ | السببُ |
 |---|---|
 
-**العدُّ**: 27 مقصداً مُعلَناً · 2 تكاملاً تجاريّاً مباشراً ينتظرُ التسليمَ · 0 مضيفاً معفًى · **صفرَ مقصدٍ في MARKET**.
+**العدُّ**: 28 مقصداً مُعلَناً · 2 تكاملاً تجاريّاً مباشراً ينتظرُ التسليمَ · 0 مضيفاً معفًى · **صفرَ مقصدٍ في MARKET**.
 <!-- END GENERATED: egress-boundary -->

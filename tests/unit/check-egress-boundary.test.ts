@@ -76,8 +76,10 @@ describe("حدُّ الصادرِ — الحالةُ الراهنةُ مقيسة
     expect(WASLA_EGRESS_REGISTRY.filter((p) => p.system === "MARKET")).toEqual([]);
   });
 
-  test("بابُ CORE واحدٌ لا اثنانِ", () => {
-    expect(peersByClass("CORE").map((p) => p.id)).toEqual(["core-events-ingress"]);
+  // كانَ بابًا واحدًا حتّى 2026-12-12. الثاني طبقةُ ربطِ الحساباتِ (`ADR 0341` §3 الدفعة 2)، وكلاهما إلى CORE وحدَه،
+  // والقائمةُ مثبَّتةٌ حرفًا فأيُّ بابٍ ثالثٍ يُسقطُ هذا الاختبارَ حتّى يُعلَنَ بقرار.
+  test("بابا CORE مُعلَنانِ بأسمائِهما لا غيرُ", () => {
+    expect(peersByClass("CORE").map((p) => p.id)).toEqual(["core-events-ingress", "core-account-links"]);
   });
 
   test("قائمةُ الإعفاءاتِ فارغةٌ — لا ثقبَ مفتوحاً", () => {
