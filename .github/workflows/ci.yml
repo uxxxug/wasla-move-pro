@@ -1386,6 +1386,15 @@ jobs:
           TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/waslah
         run: bun test tests/integration/i1-concurrent-engagement-races.test.ts
 
+      # `WR-90` (`ADR 0342`) — منعُ الحجزِ المزدوجِ كاختبارِ تزامنٍ محميّ: ثمانيةُ
+      # إنشاءاتٍ متداخلةٍ متوازيةٍ على اتّصالاتٍ مستقلّةٍ لا يُثبَّتُ منها إلّا واحد،
+      # وغيرُ المتداخلةِ ينجحُ كلُّها، والمفتاحُ نفسُه تحتَ السباقِ يُنتِجُ صفًّا واحدًا.
+      # وقيدُ `EXCLUDE` في القاعدةِ هوَ الحكمُ، لا فحصٌ في التطبيقِ يُسبَقُ بسباق.
+      - name: الحجزُ بلا ازدواجٍ تحتَ التزامنِ على PostgreSQL حقيقيٍّ (WR-90)
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/waslah
+        run: bun test tests/integration/booking-concurrency-db.test.ts
+
       # `LOAD-01` (P4) · الدفعةُ الثامنةُ: قراءةُ لوحِ العروضِ بجولةِ قاعدةٍ واحدةٍ —
       # تكافؤٌ حرفيٌّ مع المسارِ القديمِ (لوحٌ + ملاحقٌ + أهليةٌ) وعدّادُ عباراتٍ = 1
       # على قاعدةٍ حقيقيةٍ، واللوحُ الفارغُ ورفضُ USER_NOT_FOUND كما كانَا.

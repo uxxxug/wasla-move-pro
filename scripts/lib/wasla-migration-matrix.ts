@@ -275,6 +275,8 @@ export const WASLA_MIGRATION_MATRIX: readonly MatrixEntry[] = [
   { ...noMigration("agent_outcomes") },
   { ...noMigration("attendance_log") },
   { ...noMigration("authority_data_requests") },
+  { ...noMigration("booking_availability_windows") },
+  { ...noMigration("bookings") },
   { ...noMigration("breach_incidents") },
   { ...noMigration("direct_calls") },
   { ...noMigration("direct_chat_attachments") },

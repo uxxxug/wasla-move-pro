@@ -140,6 +140,20 @@ export const SKIP_REGISTRY: readonly SkipEntry[] = [
     whyNotRun: null,
   },
   {
+    file: "tests/integration/booking-concurrency-db.test.ts",
+    suites: ["WR-90 — الحجزُ على قاعدةٍ حقيقيّة: عقدُ التكافؤِ ومنعُ التداخلِ تحتَ التزامن"],
+    skipped: 8,
+    gate: "TEST_DATABASE_URL",
+    reason:
+      "يُثبِت عقدَ منفذِ الحجزِ ومنعَ الحجزِ المزدوجِ تحتَ التزامنِ على PostgreSQL حقيقيّةٍ بالهجراتِ مطبَّقة: قيدُ EXCLUDE وسلوكُ المعاملاتِ تحتَ سباقٍ فعليٍّ لا يُثبِتُهما بديلٌ في الذاكرة، فالذاكرةُ لا تُنمذِجُ التزامنَ أصلًا.",
+    activation:
+      "تُضبَط TEST_DATABASE_URL على قاعدةٍ حقيقيّةٍ بالهجرات مطبَّقة. يفعله CI في الوظيفة «تكامل على PostgreSQL حقيقي»، ويفعله المطوّرُ محلّياً بحاويةِ postgres.",
+    owner: "منفّذ المستودع",
+    criticalPath: "دورةُ الرحلةِ والإسناد",
+    runsIn: "الحجزُ بلا ازدواجٍ تحتَ التزامنِ على PostgreSQL حقيقيٍّ (WR-90)",
+    whyNotRun: null,
+  },
+  {
     file: "tests/integration/wr-42-admin-order-intervention.test.ts",
     suites: ["WR-42 — التدخّلُ الإداريُّ في الطلباتِ العالقةِ"],
     skipped: 10,

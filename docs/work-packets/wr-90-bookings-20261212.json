@@ -1,0 +1,83 @@
+{
+  "id": "wr-90-bookings-20261212",
+  "goal": "WR-90 (شريحةٌ رأسيةٌ أولى): حجزُ موردٍ في فترةٍ زمنيّةٍ بمنعِ ازدواجٍ في القاعدةِ لا في التطبيق — قيدُ EXCLUDE على tstzrange بنصفِ فترةٍ مفتوحةٍ للحالاتِ النشطةِ فقط، ودورةُ حياةٍ مغلقةٌ ترفضُ الانتقالَ غيرَ القانونيّ، وإنشاءٌ ذرّيٌّ بمفتاحِ لا-تكرارٍ، وإلغاءٌ يُحرِّرُ الفترة، وتكافؤٌ بينَ PostgreSQL والبديلِ المرجعيِّ في الذاكرة، واختبارُ تزامنٍ حقيقيٍّ في CI.",
+  "canonical_source": [
+    "docs/roadmap/execution/STATUS.md",
+    "docs/wasla-pro/20-move-marketplace.md",
+    "docs/adr/0342-booking-overlap-exclusion-constraint.md"
+  ],
+  "implementation": [
+    "supabase/migrations/20261215120000_wr_90_bookings.sql",
+    "packages/domain/booking/booking-lifecycle.ts",
+    "packages/application/booking/ports.ts",
+    "packages/application/booking/create-booking.ts",
+    "packages/application/booking/transition-booking.ts",
+    "packages/application/booking/index.ts",
+    "packages/infrastructure/booking/memory-booking-repository.ts",
+    "packages/infrastructure/booking/postgres-booking-repository.ts",
+    "packages/infrastructure/booking/index.ts",
+    "packages/infrastructure/db/schema-contract.ts",
+    "packages/shared/config/retention-policy.ts",
+    "packages/shared/config/erasure-policy.ts",
+    "scripts/lib/wasla-boundary-registry.ts",
+    "scripts/lib/wasla-migration-matrix.ts",
+    "scripts/lib/skip-registry.ts",
+    ".github/workflows/ci.yml",
+    "tests/support/booking-contract.ts",
+    "tests/unit/booking-lifecycle.test.ts",
+    "tests/unit/booking-application.test.ts",
+    "tests/integration/booking-concurrency-db.test.ts",
+    "tests/unit/check-migration-matrix.test.ts",
+    "tests/unit/skip-audit.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/adr/0342-booking-overlap-exclusion-constraint.md",
+    "docs/evidence/architecture/WR-90-bookings-20261212.md",
+    "docs/migration/matrix.md",
+    "docs/roadmap/execution/STATUS.md",
+    "docs/wasla-pro/10-data.md",
+    "docs/wasla-pro/14-test-log.md",
+    "docs/wasla-pro/20-move-marketplace.md",
+    "docs/wasla/boundary-audit.md"
+  ],
+  "decision": "منعُ الحجزِ المزدوجِ قيدُ استبعادٍ في PostgreSQL (ADR 0342) لأنّ فحصَ التطبيقِ يُخسَرُ سباقًا حتميًّا، والفهرسُ الفريدُ لا يمنعُ تقاطُعَ المدَيات، والقفلُ الاستشاريُّ يُنسى في موضعٍ واحدٍ فيُعادُ العيبُ صامتًا. city_id عمودُ العزلِ الإلزاميِّ في المستودعِ لا حقلُ جغرافيا جديد، والجغرافيا خارجَ النطاق. لا مسارَ HTTP ولا تقييمَ في هذه الشريحة.",
+  "tests": [
+    "tests/unit/booking-lifecycle.test.ts",
+    "tests/unit/booking-application.test.ts",
+    "tests/integration/booking-concurrency-db.test.ts"
+  ],
+  "evidence": [
+    {
+      "command": "bun run typecheck",
+      "result": "0 — tsc مرّتانِ: الجذرُ وapps/miniapp"
+    },
+    {
+      "command": "bun test tests/unit/booking-lifecycle.test.ts tests/unit/booking-application.test.ts",
+      "result": "17 ناجحة · 0 فاشلة · 92 نداءَ توقُّع"
+    },
+    {
+      "command": "bun test",
+      "result": "9610 ناجحة · 2384 متخطّاة · 0 فاشلة · 935 ملفًّا"
+    },
+    {
+      "command": "bun run scripts/check-migration-safety.ts",
+      "result": "418 هجرةً، منها 340 مُحاكَمةً و78 دَيناً مُعلَناً مُجمَّداً — نجح"
+    },
+    {
+      "command": "bun run scripts/check-migration-matrix.ts",
+      "result": "108 جدولًا بلا زيادةٍ ولا نقصٍ — مطابقة"
+    },
+    {
+      "command": "bun run scripts/check-skip-classification.ts",
+      "result": "252 ملفًّا · 2057 حالةً مقيسةً — كلُّ تجاوزٍ مُصنَّف"
+    }
+  ],
+  "not_done": [
+    "اختبارُ التزامنِ على PostgreSQL لم يُشغَّلْ محلّيًّا لغيابِ TEST_DATABASE_URL؛ مُسجَّلٌ بخطوةِ CI مسمّاةٍ وبوّابةِ تشغيل.",
+    "التقييمُ بعدَ الإكمالِ (rating) ليسَ في هذه الشريحة.",
+    "كتالوجُ القدرةِ (service_offering · vehicle · provider_eligibility) لم يُنفَّذْ، فـresource_ref مرجعٌ نصيٌّ لا مفتاحٌ أجنبيٌّ.",
+    "لا مسارَ HTTP ولا واجهةَ مستخدمٍ؛ التركيبُ في البوّابةِ يحتاجُ عقدًا في docs/api.md وأدلّةَ ملكيّة."
+  ]
+}
