@@ -85,11 +85,11 @@ export function createSessionTelegramLoginRoutes(deps: SessionTelegramLoginDepen
       ) {
         return rejected(c, result.error.publicCode, 503);
       }
-      if (
-        result.error.publicCode === "INIT_DATA_MALFORMED" ||
-        result.error.publicCode === "INIT_DATA_MISSING"
-      ) {
-        return rejected(c, result.error.publicCode, 400);
+      if (result.error.publicCode === "INIT_DATA_MALFORMED") {
+        return rejected(c, "INIT_DATA_MALFORMED", 400);
+      }
+      if (result.error.publicCode === "INIT_DATA_MISSING") {
+        return rejected(c, "INIT_DATA_MISSING", 400);
       }
       return rejected(c, result.error.publicCode, 401);
     }
