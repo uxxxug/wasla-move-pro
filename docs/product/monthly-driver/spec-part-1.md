@@ -2,7 +2,7 @@
 <!-- لا يُحرَّرُ هذا النصُّ (`ح-1`). التحسيناتُ والمواءمةُ مع المستودعِ في `docs/product/monthly-driver/addendum.md`. -->
 <!-- بصمةُ الأصلِ كاملاً (sha256): d963419ca9262f3bd53bcc46434bb642f1b6b4b25c22a08b80bf39eae13e7f6b — الأجزاءُ بعدَ حذفِ هذه الترويسةِ ووصلِها بسطرٍ جديدٍ تُعيدُه. -->
 
-# Ceezr — Monthly Driver Marketplace + Existing Ride/Delivery Marketplace
+# WASLA Move Pro (formerly Ceezr) — Monthly Driver Marketplace + Existing Ride/Delivery Marketplace
 ## Product Specification & Agent Implementation Brief
 
 > **الغرض من هذا المستند:**  

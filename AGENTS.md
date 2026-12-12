@@ -60,7 +60,7 @@
 ```bash
 # حالةُ GitHub: رأسُ main، والطلباتُ المفتوحة، والفروع
 git fetch --prune origin && git log --oneline -1 origin/main
-gh pr list --repo uxxxug/ceezr --state open
+gh pr list --repo uxxxug/wasla-move-pro --state open   # ‏uxxxug/ceezr يُحالُ اليومَ إلى الأرشيفِ waslah-move
 git branch -r
 
 # الإنتاج (قراءةٌ عامّة لا تغيّرُ شيئًا)

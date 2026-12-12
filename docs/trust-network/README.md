@@ -15,7 +15,7 @@
 | `ADR 0077` و`0094` و`0136` و`0226` و`0234` و`0322` و`0323` و`0324` | موجودة في [`../adr/`](../adr/) |
 | رموز التصميم في `handoff/Design-System/tokens.json` | تطابق `apps/miniapp/src/styles/wasla-network/tokens.json` في كل القيم، ويختلف `meta` فقط (رقم الإصدار وحقول تعريفية مضافة) |
 
-أوامر التحقق: `git log --oneline -1 origin/main` و`gh pr list --repo uxxxug/ceezr --state open` و`git ls-remote --heads origin`.
+أوامر التحقق: `git log --oneline -1 origin/main` و`gh pr list --repo uxxxug/wasla-move-pro --state open` و`git ls-remote --heads origin`.
 
 ## ترتيب القراءة
 
