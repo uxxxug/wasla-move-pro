@@ -158,6 +158,21 @@ export const TABLE_RETENTION: Readonly<Record<string, RetentionClass>> = {
    */
   bookings: RETENTION_CLASSES.lifecycleBound,
   /**
+   * `WR-90` الشريحة 2: قائمةُ أسبابِ التدخّلِ الإداريِّ — بياناتٌ مرجعيّةٌ تعيشُ
+   * ما عاشَ المنتج، ولا بيانةَ شخصٍ فيها.
+   */
+  booking_rating_admin_reasons: RETENTION_CLASSES.lifecycleBound,
+  /**
+   * `WR-90` الشريحة 2: سجلُّ تدقيقِ التقييمِ للإلحاقِ فقط (مشغِّلٌ يرفضُ التعديلَ
+   * والحذف) — كسائرِ سجلّاتِ التدقيقِ حتّى يحكمَ `F12-10`.
+   */
+  booking_rating_audit: RETENTION_CLASSES.auditUnboundedUntilCompliance,
+  /**
+   * `WR-90` الشريحة 2: التقييمُ يحملُ تعليقًا يكتبُه المستخدمُ فهو بيانةٌ شخصيّةٌ
+   * محتمَلة؛ ولا مدّةَ محسومةً بعدُ، فيُعلَّقُ على قرارِ `F12-10` لا يُخترَع.
+   */
+  booking_ratings: RETENTION_CLASSES.pendingDecision,
+  /**
    * `F12-08`: سجلُّ حوادثِ اختراقِ البياناتِ الشخصيّةِ — المادةُ ٢٤ من اللائحةِ
    * التنفيذيّةِ لـPDPL تُلزِمُ بالاحتفاظِ بنسخِ البلاغاتِ والإجراءاتِ
    * التصحيحيّةِ والأدلّةِ. ولا مدّةَ محسومةً بعدُ (`pendingDecision`)،

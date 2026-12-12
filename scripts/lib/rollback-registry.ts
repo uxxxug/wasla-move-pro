@@ -2094,6 +2094,28 @@ export const ROLLBACK_DECLARATIONS: readonly RollbackDeclaration[] = [
     criticalPath: "دورةُ الرحلةِ والإسناد",
     documentedIn: null,
   },
+  {
+    migration: "20261215130000_wr_90_booking_ratings.sql",
+    change: "revoke_function:booking_record_json(1)",
+    why: "الهجرةُ `20261215130000` (`WR-90` الشريحة 2) تُعيدُ تعريفَ `booking_record_json` بـ`create or replace` لتزيدَ مفتاحًا واحدًا (`completed_at`) على الجوابِ، والباقي منسوخٌ حرفًا. والسحبُ بعدَه **إعادةُ قفلِ السطحِ كما كانَ لا تضييقٌ جديدٌ**: الدالّةُ مقفلةٌ عن `public/anon/authenticated` قبلَ التغييرِ وبعدَه. **والعودةُ بالكودِ وحدَه تكفي**: قارئُ النسخةِ السابقةِ يتجاهلُ المفتاحَ الزائد.",
+    breaksPreviousRelease: false,
+    rollbackPath: "code-only",
+    coupledDeploy: false,
+    owner: "منفّذ المستودع",
+    criticalPath: null,
+    documentedIn: null,
+  },
+  {
+    migration: "20261215130000_wr_90_booking_ratings.sql",
+    change: "revoke_function:transition_booking(2)",
+    why: "الهجرةُ `20261215130000` (`WR-90` الشريحة 2) تُعيدُ تعريفَ `transition_booking` بـ`create or replace` لتقبلَ انتقالًا إضافيًّا واحدًا (`requested → rejected`) ولتختمَ `completed_at` عندَ الإكمال؛ والانتقالاتُ السابقةُ كلُّها كما هي. والسحبُ بعدَه **إعادةُ قفلِ السطحِ كما كانَ**: الدالّةُ مقفلةٌ عن `public/anon/authenticated` قبلَ التغييرِ وبعدَه. **والعودةُ بالكودِ وحدَه تكفي**: النسخةُ السابقةُ لا تطلبُ `rejected`، وختمُ `completed_at` يبقى صحيحًا تحتَها. **وأثرُ العودةِ يُقالُ**: حجزٌ مرفوضٌ قبلَها يقرؤه القارئُ السابقُ حالةً مجهولةً فيُرجِعُ STORE_ERROR لذلكَ الحجزِ وحدَه — لا فقدُ بيانات.",
+    breaksPreviousRelease: false,
+    rollbackPath: "code-only",
+    coupledDeploy: false,
+    owner: "منفّذ المستودع",
+    criticalPath: null,
+    documentedIn: null,
+  },
 ];
 
 /**
