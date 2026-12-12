@@ -52,7 +52,6 @@ function readRating(value: unknown): BookingRating | null {
   const createdAt = readDate(row.created_at);
   const updatedAt = readDate(row.updated_at);
   const editClosesAt = readDate(row.edit_closes_at);
-  const comment = row.comment === null ? null : readString(row.comment);
   if (
     id === null ||
     bookingId === null ||
@@ -61,7 +60,6 @@ function readRating(value: unknown): BookingRating | null {
     createdAt === null ||
     updatedAt === null ||
     editClosesAt === null ||
-    (row.comment !== null && comment === null) ||
     typeof row.score !== "number" ||
     typeof row.hidden !== "boolean" ||
     typeof row.edit_count !== "number"
@@ -74,7 +72,6 @@ function readRating(value: unknown): BookingRating | null {
     cityId,
     raterRef,
     score: row.score,
-    comment,
     hidden: row.hidden,
     editCount: row.edit_count,
     createdAt,
@@ -127,8 +124,7 @@ export function createPostgresBookingRatingRepository(sql: Sql): BookingRatingRe
           select rate_booking(
             ${input.bookingId}::uuid,
             ${normalized.value.raterRef},
-            ${normalized.value.score}::integer,
-            ${normalized.value.comment}
+            ${normalized.value.score}::integer
           ) as result`,
       );
       return result.ok ? readOutcome(result.value) : result;

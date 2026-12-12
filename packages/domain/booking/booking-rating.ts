@@ -4,6 +4,8 @@
  *   `completedAt + نافذةُ التعديل`، ونافذةُ التعديلِ إعدادٌ مركزيٌّ
  *   (`booking_rating_edit_window_hours`، 72 افتراضًا بقرارِ المالك) لا ثابتٌ هنا.
  *   بعدَ النافذةِ لا يتدخّلُ إلّا المشرفُ بإخفاءٍ أو إظهارٍ وبسببٍ من قائمةٍ قياسيّة.
+ *   والتقييمُ درجةٌ بلا نصٍّ حرٍّ في هذه الشريحة: النصُّ بيانةٌ شخصيّةٌ محتمَلةٌ يجبُ
+ *   تنزيلُها لصاحبِها، وذاكَ يحتاجُ ربطَ المقيِّمِ بحسابِه (شريحةُ الأطراف · `WR-89`).
  * الحالة: منفّذ فعلياً — يستخدمُه البديلُ المرجعيُّ في الذاكرة؛ والقاعدةُ تفرضُ
  *   القواعدَ نفسَها في `rate_booking` و`moderate_booking_rating`.
  * ينتمي إلى: packages/domain/booking
@@ -16,7 +18,6 @@ import type { Booking, BookingFailure } from "./booking-lifecycle.ts";
 
 export const BOOKING_RATING_MIN_SCORE = 1;
 export const BOOKING_RATING_MAX_SCORE = 5;
-export const BOOKING_RATING_COMMENT_MAX = 1000;
 export const BOOKING_RATING_RATER_MAX = 200;
 
 export interface BookingRating {
@@ -25,7 +26,6 @@ export interface BookingRating {
   readonly cityId: string;
   readonly raterRef: string;
   readonly score: number;
-  readonly comment: string | null;
   readonly hidden: boolean;
   readonly editCount: number;
   readonly createdAt: Date;
@@ -37,7 +37,6 @@ export interface BookingRating {
 export interface NormalizedRatingInput {
   readonly raterRef: string;
   readonly score: number;
-  readonly comment: string | null;
 }
 
 function failure(code: BookingFailure["code"]): BookingFailure {
@@ -47,7 +46,6 @@ function failure(code: BookingFailure["code"]): BookingFailure {
 export function normalizeRatingInput(input: {
   readonly raterRef: string;
   readonly score: number;
-  readonly comment?: string | null;
 }): Result<NormalizedRatingInput, BookingFailure> {
   const raterRef = input.raterRef.trim();
   if (raterRef.length === 0 || raterRef.length > BOOKING_RATING_RATER_MAX) {
@@ -60,9 +58,7 @@ export function normalizeRatingInput(input: {
   ) {
     return err(failure("INVALID_RATING"));
   }
-  const trimmed = (input.comment ?? "").trim();
-  if (trimmed.length > BOOKING_RATING_COMMENT_MAX) return err(failure("INVALID_RATING"));
-  return ok({ raterRef, score: input.score, comment: trimmed.length === 0 ? null : trimmed });
+  return ok({ raterRef, score: input.score });
 }
 
 /** نهايةُ نافذةِ التعديل؛ تُرفَضُ النافذةُ غيرُ الموجبةِ لأنّها إعدادٌ مُفسَد. */

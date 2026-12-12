@@ -88,9 +88,9 @@ describe("قواعد تقييم الحجز النقيّة", () => {
     }
   });
 
-  it("التطبيعُ يقشِّرُ ويُحوِّلُ التعليقَ الفارغَ إلى null", () => {
-    const result = normalizeRatingInput({ raterRef: " u1 ", score: 3, comment: "   " });
-    expect(result).toEqual({ ok: true, value: { raterRef: "u1", score: 3, comment: null } });
+  it("التطبيعُ يقشِّرُ المرجعَ، ولا حقلَ نصٍّ حرٍّ في المُخرَج", () => {
+    const result = normalizeRatingInput({ raterRef: " u1 ", score: 3 });
+    expect(result).toEqual({ ok: true, value: { raterRef: "u1", score: 3 } });
   });
 
   it("كلُّ تغييرٍ يُكتَبُ في سجلِّ التدقيق، والإعادةُ المطابقةُ لا تكتب", async () => {

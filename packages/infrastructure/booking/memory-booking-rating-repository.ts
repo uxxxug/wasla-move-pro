@@ -74,7 +74,6 @@ export function createMemoryBookingRatingRepository(
           cityId: found.value.cityId,
           raterRef: normalized.value.raterRef,
           score: normalized.value.score,
-          comment: normalized.value.comment,
           hidden: false,
           editCount: 0,
           createdAt: at,
@@ -93,16 +92,12 @@ export function createMemoryBookingRatingRepository(
       if (existing.raterRef !== normalized.value.raterRef) {
         return err(failure("RATING_RATER_MISMATCH"));
       }
-      if (
-        existing.score === normalized.value.score &&
-        existing.comment === normalized.value.comment
-      ) {
+      if (existing.score === normalized.value.score) {
         return ok({ rating: existing, created: false, changed: false });
       }
       const rating: BookingRating = {
         ...existing,
         score: normalized.value.score,
-        comment: normalized.value.comment,
         editCount: existing.editCount + 1,
         updatedAt: at,
       };

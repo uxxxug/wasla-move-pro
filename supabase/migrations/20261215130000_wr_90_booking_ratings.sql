@@ -20,7 +20,10 @@
 --         للإلحاق فقط: المشغّل يرفض `update` و`delete`.
 --       - تقييم واحد لكلّ حجز (`unique (booking_id)`). والمقيِّم الثاني بمرجع مختلف
 --         ⇒ `RATING_RATER_MISMATCH`، فلا يكتب أحدٌ فوق تقييم غيره.
---       - النصّ يبقى في هذا المستودع ولا يُرسل إلى CORE (DEC-26: لا نصّ حسّاس إلى CORE).
+--       - درجة فقط بلا نصّ حرّ في هذه الشريحة. النصّ الحرّ بيانة شخصية محتملة،
+--         وحاجز الحذف والتنزيل (`check-erasure-policy`) يشترط أن تُنزَّل كلّ بيانة
+--         شخصية لصاحبها. ذلك يحتاج ربط المقيِّم بحسابه، فيأتي التعليق مع شريحة
+--         الأطراف (WR-89)، ولا يُرسل نصّه إلى CORE حينها أيضًا (DEC-26).
 --
 -- ## ما لا تفعله هذه الهجرة
 --   لا تربط `rater_ref` بطرف الحجز، فالحجز لا يحمل أطرافه بعد. ربط المقيِّم بالعميل
@@ -164,7 +167,6 @@ create table if not exists booking_ratings (
   city_id     uuid not null references cities(id),
   rater_ref   text not null,
   score       smallint not null,
-  comment     text,
   hidden      boolean not null default false,
   edit_count  integer not null default 0,
   created_at  timestamptz not null default now(),
@@ -172,13 +174,12 @@ create table if not exists booking_ratings (
   constraint booking_ratings_booking_unique unique (booking_id),
   constraint booking_ratings_score_valid check (score between 1 and 5),
   constraint booking_ratings_rater_valid check (length(btrim(rater_ref)) between 1 and 200),
-  constraint booking_ratings_comment_valid check (comment is null or length(comment) <= 1000),
   constraint booking_ratings_edit_count_valid check (edit_count >= 0)
 );
 alter table booking_ratings enable row level security;
 revoke all on table booking_ratings from public, anon, authenticated;
 comment on table booking_ratings is
-  'WR-90: تقييم حجز مكتمل، واحد لكل حجز، ويُعدَّل داخل النافذة المركزية فقط. KEEP / MOVE.';
+  'WR-90: تقييم حجز مكتمل (درجة بلا نصّ)، واحد لكل حجز، ويُعدَّل داخل النافذة المركزية فقط. KEEP / MOVE.';
 
 create table if not exists booking_rating_audit (
   id           bigint generated always as identity primary key,
@@ -234,7 +235,6 @@ as $fn$
     'city_id', r.city_id,
     'rater_ref', r.rater_ref,
     'score', r.score,
-    'comment', r.comment,
     'hidden', r.hidden,
     'edit_count', r.edit_count,
     'created_at', r.created_at,
@@ -248,8 +248,7 @@ revoke all on function booking_rating_json(booking_ratings, timestamptz)
 create or replace function rate_booking(
   p_booking_id uuid,
   p_rater_ref text,
-  p_score integer,
-  p_comment text
+  p_score integer
 ) returns jsonb
 language plpgsql
 volatile
@@ -260,15 +259,11 @@ declare
   v_booking  bookings;
   v_rating   booking_ratings;
   v_closes   timestamptz;
-  v_comment  text := nullif(btrim(coalesce(p_comment, '')), '');
 begin
   if p_rater_ref is null or length(btrim(p_rater_ref)) not between 1 and 200 then
     return jsonb_build_object('ok', false, 'error', 'INVALID_RATING');
   end if;
   if p_score is null or p_score not between 1 and 5 then
-    return jsonb_build_object('ok', false, 'error', 'INVALID_RATING');
-  end if;
-  if v_comment is not null and length(v_comment) > 1000 then
     return jsonb_build_object('ok', false, 'error', 'INVALID_RATING');
   end if;
 
@@ -290,8 +285,8 @@ begin
 
   select * into v_rating from booking_ratings where booking_id = p_booking_id;
   if not found then
-    insert into booking_ratings (booking_id, city_id, rater_ref, score, comment)
-    values (p_booking_id, v_booking.city_id, btrim(p_rater_ref), p_score, v_comment)
+    insert into booking_ratings (booking_id, city_id, rater_ref, score)
+    values (p_booking_id, v_booking.city_id, btrim(p_rater_ref), p_score)
     returning * into v_rating;
     insert into booking_rating_audit (rating_id, booking_id, action, actor_ref, new_score)
     values (v_rating.id, p_booking_id, 'created', v_rating.rater_ref, v_rating.score);
@@ -305,7 +300,7 @@ begin
     return jsonb_build_object('ok', false, 'error', 'RATING_RATER_MISMATCH');
   end if;
 
-  if v_rating.score = p_score and v_rating.comment is not distinct from v_comment then
+  if v_rating.score = p_score then
     return jsonb_build_object(
       'ok', true, 'created', false, 'changed', false,
       'rating', booking_rating_json(v_rating, v_closes)
@@ -316,7 +311,6 @@ begin
   values (v_rating.id, p_booking_id, 'edited', v_rating.rater_ref, v_rating.score, p_score);
   update booking_ratings
      set score = p_score,
-         comment = v_comment,
          edit_count = edit_count + 1,
          updated_at = now()
    where id = v_rating.id
@@ -328,7 +322,7 @@ begin
   );
 end;
 $fn$;
-revoke all on function rate_booking(uuid, text, integer, text) from public, anon, authenticated;
+revoke all on function rate_booking(uuid, text, integer) from public, anon, authenticated;
 
 create or replace function moderate_booking_rating(
   p_booking_id uuid,

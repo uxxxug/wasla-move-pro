@@ -17,7 +17,6 @@ export interface RateBookingCommand {
   readonly bookingId: string;
   readonly raterRef: string;
   readonly score: number;
-  readonly comment?: string | null;
 }
 
 export interface ModerateBookingRatingCommand {

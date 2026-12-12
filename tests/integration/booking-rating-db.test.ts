@@ -108,13 +108,13 @@ describeIf("WR-90 — تقييمُ الحجزِ على قاعدةٍ حقيقيّ
         await tx`update platform_settings set value = '1'::jsonb
                 where city_id = ${cityId}::uuid and key = 'booking_rating_edit_window_hours'`;
         const closed = await tx<{ result: { ok: boolean; error?: string } }[]>`
-        select rate_booking(${id}::uuid, 'u1', 5, null) as result`;
+        select rate_booking(${id}::uuid, 'u1', 5) as result`;
         expect(closed[0]?.result).toEqual({ ok: false, error: "RATING_WINDOW_CLOSED" });
 
         await tx`update platform_settings set value = '3'::jsonb
                 where city_id = ${cityId}::uuid and key = 'booking_rating_edit_window_hours'`;
         const open = await tx<{ result: { ok: boolean; created?: boolean } }[]>`
-        select rate_booking(${id}::uuid, 'u1', 5, null) as result`;
+        select rate_booking(${id}::uuid, 'u1', 5) as result`;
         expect(open[0]?.result).toMatchObject({ ok: true, created: true });
 
         await tx`delete from platform_settings
@@ -122,7 +122,7 @@ describeIf("WR-90 — تقييمُ الحجزِ على قاعدةٍ حقيقيّ
         let message = "";
         try {
           await tx`savepoint s`;
-          await tx`select rate_booking(${id}::uuid, 'u1', 4, null)`;
+          await tx`select rate_booking(${id}::uuid, 'u1', 4)`;
         } catch (error) {
           message = String((error as Error).message);
           await tx`rollback to savepoint s`;
@@ -185,7 +185,7 @@ describeIf("WR-90 — تقييمُ الحجزِ على قاعدةٍ حقيقيّ
     const audit = await sql<{ action: string; reason_code: string | null; actor_ref: string }[]>`
       select action, reason_code, actor_ref from booking_rating_audit
        where booking_id = ${id}::uuid order by id`;
-    expect(audit).toEqual([
+    expect([...audit]).toEqual([
       { action: "created", reason_code: null, actor_ref: "u1" },
       { action: "admin_hidden", reason_code: "personal_data", actor_ref: "a1" },
     ]);

@@ -96,7 +96,6 @@ export function defineBookingRatingContract(options: BookingRatingContractOption
         { raterRef: "u1", score: 6 },
         { raterRef: "u1", score: 2.5 },
         { raterRef: "   ", score: 4 },
-        { raterRef: "u1", score: 4, comment: "x".repeat(1001) },
       ]) {
         expectCode(await ratings.rate({ bookingId: id, ...bad }), "INVALID_RATING");
       }
@@ -107,25 +106,19 @@ export function defineBookingRatingContract(options: BookingRatingContractOption
       const { bookings, ratings } = options.make();
       const id = await bookingIn(bookings, ["confirmed", "completed"]);
       const booking = expectOk(await bookings.findById(id));
-      const first = expectOk(
-        await ratings.rate({ bookingId: id, raterRef: "u1", score: 4, comment: " جيد " }),
-      );
+      const first = expectOk(await ratings.rate({ bookingId: id, raterRef: "u1", score: 4 }));
       expect(first).toMatchObject({ created: true, changed: true });
-      expect(first.rating.comment).toBe("جيد");
       expect(first.rating.editClosesAt.getTime()).toBe(
         (booking?.completedAt?.getTime() ?? 0) + options.windowHours * HOUR_MS,
       );
 
-      const same = expectOk(
-        await ratings.rate({ bookingId: id, raterRef: "u1", score: 4, comment: "جيد" }),
-      );
+      const same = expectOk(await ratings.rate({ bookingId: id, raterRef: "u1", score: 4 }));
       expect(same).toMatchObject({ created: false, changed: false });
       expect(same.rating.editCount).toBe(0);
 
       const edited = expectOk(await ratings.rate({ bookingId: id, raterRef: "u1", score: 2 }));
       expect(edited).toMatchObject({ created: false, changed: true });
       expect(edited.rating.score).toBe(2);
-      expect(edited.rating.comment).toBeNull();
       expect(edited.rating.editCount).toBe(1);
       expect(edited.rating.id).toBe(first.rating.id);
 
