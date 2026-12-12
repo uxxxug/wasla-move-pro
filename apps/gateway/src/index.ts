@@ -87,6 +87,10 @@ import {
   createTelegramInitDataVerifier,
   TELEGRAM_INIT_DATA_MAX_AGE_SECONDS,
 } from "../../../packages/infrastructure/identity/telegram-init-data.ts";
+import {
+  createTelegramLoginWidgetVerifier,
+  TELEGRAM_LOGIN_MAX_AGE_SECONDS,
+} from "../../../packages/infrastructure/identity/telegram-login-widget.ts";
 import { createViewerAccountReader } from "../../../packages/infrastructure/identity/viewer-account.ts";
 import { createViewerAccountLanguageWriter } from "../../../packages/infrastructure/identity/viewer-language.ts";
 import {
@@ -771,6 +775,35 @@ const sessionTelegram =
         bootstrap: { snapshot: createSessionBootstrapSnapshotReader(container.sql) },
         // منظومةُ الإحالاتِ — كودُ `startapp` الموقَّعُ يُسجَّلُ لمسةً أولى في القاعدةِ.
         referrals: referralStore,
+        log,
+      };
+
+/**
+ * `WR-92`: «تسجيل الدخول بتيليجرام» (Login Widget) خارجَ تيليجرام — الموثِّقُ وحدَه يختلفُ
+ * (`SHA256(bot_token)` مفتاحًا)؛ والمُصدِرُ وسلسلةُ التجديدِ وحارسُ الإعادةِ أنفسُها. والبوتانِ
+ * الموقِّعانِ بوتا السائقِ والراكب؛ وبوتُ الشركاءِ خارجَه لأنَّ جلسةَ لوحتِه لها جمهورٌ مستقلّ.
+ */
+const sessionTelegramLogin =
+  miniappSessionIssuer === null
+    ? undefined
+    : {
+        exchange: {
+          verifier: createTelegramLoginWidgetVerifier({
+            bots: [
+              { name: "driver", token: config.driverBotToken },
+              { name: "rider", token: config.riderBotToken },
+            ],
+          }),
+          issuer: miniappSessionIssuer,
+          ...(refreshChain === undefined ? {} : { refreshChain }),
+          replayGuard: initDataReplayGuard,
+          initDataMaxAgeSeconds: TELEGRAM_LOGIN_MAX_AGE_SECONDS,
+          now: () => new Date(),
+          log,
+        },
+        limits: {
+          perAddress: limiterFor("POST", "/v1/session/telegram-login", "عنوانُ العميلِ"),
+        },
         log,
       };
 
@@ -2229,6 +2262,7 @@ const app = createServer({
       }),
   ...(paymentWebhook === undefined ? {} : { paymentWebhook }),
   ...(sessionTelegram === undefined ? {} : { sessionTelegram }),
+  ...(sessionTelegramLogin === undefined ? {} : { sessionTelegramLogin }),
   ...(sessionRefresh === undefined ? {} : { sessionRefresh }),
   ...(me === undefined ? {} : { me }),
   ...(onboarding === undefined ? {} : { onboarding }),

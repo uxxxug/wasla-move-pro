@@ -112,6 +112,10 @@ import {
   createSessionTelegramRoutes,
   type SessionTelegramDependencies,
 } from "./routes/session-telegram.ts";
+import {
+  createSessionTelegramLoginRoutes,
+  type SessionTelegramLoginDependencies,
+} from "./routes/session-telegram-login.ts";
 import { createSupportRoutes, type SupportRouteDependencies } from "./routes/support-tickets.ts";
 import {
   createSupportWebhookRoutes,
@@ -145,6 +149,8 @@ export interface ServerDependencies {
    * (`404`)، وحضورُه بلا تبعياتِ تحقّقٍ يعني تعطيلاً معلَناً (`503`).
    */
   readonly sessionTelegram?: SessionTelegramDependencies;
+  /** `WR-92`: «تسجيل الدخول بتيليجرام» (Login Widget) — المبادلةُ نفسُها بموثِّقِ الأداة. */
+  readonly sessionTelegramLogin?: SessionTelegramLoginDependencies;
   /**
    * مسارُ تجديدِ الجلسة (`F1-04`) — اختياريٌ بنفسِ منطقِ مسارِ الإنشاء:
    * غيابُه هنا = لا مسار (`404`)، وحضورُه بلا تبعياتٍ = تعطيلٌ معلَن (`503`).
@@ -369,6 +375,21 @@ export function createServer(deps: ServerDependencies): Hono {
           ...(deps.me?.viewer === undefined ? {} : { viewer: deps.me.viewer }),
           ...(deps.consents?.consent === undefined ? {} : { consent: deps.consents.consent }),
           ...(deps.sessionTelegram.bootstrap?.snapshot === undefined
+            ? {}
+            : { snapshot: deps.sessionTelegram.bootstrap.snapshot }),
+        },
+      }),
+    );
+  }
+  if (deps.sessionTelegramLogin !== undefined) {
+    app.route(
+      "/",
+      createSessionTelegramLoginRoutes({
+        ...deps.sessionTelegramLogin,
+        bootstrap: {
+          ...(deps.me?.viewer === undefined ? {} : { viewer: deps.me.viewer }),
+          ...(deps.consents?.consent === undefined ? {} : { consent: deps.consents.consent }),
+          ...(deps.sessionTelegram?.bootstrap?.snapshot === undefined
             ? {}
             : { snapshot: deps.sessionTelegram.bootstrap.snapshot }),
         },

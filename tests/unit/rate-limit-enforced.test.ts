@@ -313,6 +313,9 @@ describe("تحديدُ المعدَّلِ مقيسٌ على الردِّ لا م
       // `tests/unit/wr-66-mobility-routes.test.ts` (120/ساعة للنظرة، و60/ساعة للأوامر).
       "GET /v1/network/mobility",
       "POST /v1/network/mobility/commands",
+      // WR-92: «تسجيل الدخول بتيليجرام» — مقيسٌ بأرقامِ السِجلِّ حتى 429 في
+      // `tests/unit/telegram-login-widget.test.ts` (30/دقيقة للعنوان).
+      "POST /v1/session/telegram-login",
     ]);
     const unmeasured = limited.filter(
       (name) => !measured.has(name) && !measuredElsewhere.has(name),

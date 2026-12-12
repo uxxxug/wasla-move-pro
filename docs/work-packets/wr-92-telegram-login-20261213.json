@@ -1,0 +1,50 @@
+{
+  "id": "wr-92-telegram-login-20261213",
+  "goal": "WR-92: جلسةُ «تسجيل الدخول بتيليجرام» (Login Widget) خارجَ تيليجرام — تحقّقٌ على الخادمِ من التوقيعِ بمفتاحِ SHA256(bot_token) كالمواصفة، ومن الطزاجةِ (auth_date)، ومنعُ الإعادةِ بحارسِ SEC-17 نفسِه، والإصدارُ بالمُصدِرِ القائم.",
+  "canonical_source": [
+    "docs/roadmap/execution/STATUS.md",
+    "docs/api.md"
+  ],
+  "implementation": [
+    "packages/infrastructure/identity/telegram-login-widget.ts",
+    "apps/gateway/src/routes/session-telegram-login.ts",
+    "apps/gateway/src/server.ts",
+    "apps/gateway/src/index.ts",
+    "apps/gateway/src/rate-limit/policy.ts",
+    "scripts/lib/skip-registry.ts",
+    "tests/unit/telegram-login-widget.test.ts",
+    "tests/real-redis/telegram-login-replay-real.test.ts"
+  ],
+  "state": [
+    "docs/SYSTEM_STATE.md"
+  ],
+  "roadmap": [
+    "ROADMAP.md"
+  ],
+  "affected_docs": [
+    "docs/api.md",
+    "docs/roadmap/execution/STATUS.md",
+    "docs/wasla-pro/14-test-log.md",
+    "docs/wasla-pro/18-security.md"
+  ],
+  "decision": "الموثِّقُ مستقلٌّ عن موثِّقِ initData لأنّ مفتاحَ المواصفةِ مختلف (SHA256(bot_token) لا HMAC(WebAppData))، وخلطُهما يقبلُ توقيعَ أحدِهما في الآخر؛ والمبادلةُ والمُصدِرُ وحارسُ الإعادةِ مشتركةٌ فلا مصدرَ جلساتٍ ثانٍ. الحمولةُ تُحوَّلُ صيغةً قانونيّةً (مفاتيحُ مرتّبة) قبلَ التحقّقِ والاستهلاك، فإعادةُ الترتيبِ لا تتجاوزُ الحارس.",
+  "tests": [
+    "tests/unit/telegram-login-widget.test.ts",
+    "tests/real-redis/telegram-login-replay-real.test.ts"
+  ],
+  "evidence": [
+    {
+      "command": "bun test tests/unit/telegram-login-widget.test.ts",
+      "result": "16 ناجحة · 0 فاشلة"
+    },
+    {
+      "command": "tsc --noEmit",
+      "result": "0"
+    }
+  ],
+  "not_done": [
+    "ربطُ نطاقِ الأداةِ بالبوتِ (/setdomain في BotFather) إجراءُ مالك.",
+    "لا نشرَ إلى الإنتاج.",
+    "اختبارُ Redis الحقيقيِّ لم يُشغَّل محلّيًّا (لا قشرةَ REST محلّيّة)؛ حكمُه في وظيفةِ CI."
+  ]
+}

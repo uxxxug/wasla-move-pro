@@ -100,6 +100,26 @@
 التجاوز (`readBounded`)، لا بقراءة الجسم كاملاً ثم قياسه — وإلا لكانت الحماية
 وهمية. القياس بالبايت لا بالمحارف.
 
+### `POST /v1/session/telegram-login` — «تسجيل الدخول بتيليجرام» خارجَ تيليجرام (WR-92)
+
+مسارٌ قبلَ المصادقةِ لعملاءَ لا يعملونَ داخلَ تيليجرام (متصفّح، تطبيقٌ أصليّ) ويستعملونَ أداةَ
+[Telegram Login Widget](https://core.telegram.org/widgets/login). الجسمُ هوَ حمولةُ الأداةِ كما هيَ، كائنُ
+JSON مسطَّحٌ: `id` · `first_name` · `last_name?` · `username?` · `photo_url?` · `auth_date` · `hash`.
+
+| الفحص | الحكم |
+|---|---|
+| التوقيع | `hash = HMAC_SHA256(data_check_string, SHA256(bot_token))` بسلسلةِ `key=value` مرتّبةٍ أبجديًّا بفاصلِ سطرٍ وبلا `hash`؛ بوتا السائقِ والراكبِ موقِّعانِ، وبوتُ الشركاءِ خارجَه. توقيعُ `initData` (مفتاحُ `WebAppData`) **مرفوضٌ** هنا |
+| الطزاجة | `auth_date` لا أقدمَ من 300 ثانية ولا أبعدَ من 60 ثانيةً في المستقبل، ويُفحَصُ بعدَ التوقيع |
+| منعُ الإعادة | الحمولةُ القانونيّةُ (مفاتيحُ مرتّبة) تُستهلَكُ مرّةً واحدةً بحارسِ `SEC-17` نفسِه (`SET NX EX` على Redis)؛ فإعادةُ الحمولةِ أو إعادةُ ترتيبِ مفاتيحِها ⇒ `401` |
+| الشكل | كائنٌ مسطَّحٌ بقيمٍ نصّيّةٍ أو أعدادٍ صحيحةٍ، مفاتيحُ `[a-z_]`، حتّى 16 حقلًا و4KB |
+
+الردُّ `201` بالشكلِ نفسِه لـ`POST /v1/session/telegram` (`accessToken` · `tokenType` · `expiresAtMs` ·
+`expiresInSeconds` · `telegramUserId`، ورمزُ التجديدِ إن وُصِلَت سلسلتُه، و`viewer`/`consents` المضمَّنتان)؛
+والتجديدُ عبرَ `POST /v1/session/refresh`. الرفض: `400 INVALID_JSON | INVALID_BODY | INIT_DATA_MALFORMED`،
+`401 INIT_DATA_REJECTED | INIT_DATA_EXPIRED`، `413 PAYLOAD_TOO_LARGE`، `503 SESSION_NOT_AVAILABLE | SESSION_NOT_CONFIGURED`،
+و`429` بحدِّ 30 في الدقيقةِ لكلِّ عنوان. لا يُنشئُ حسابًا ولا يربطُ هويّةً بـCore ولا يمنحُ صلاحيّة؛ وربطُ نطاقِ
+الأداةِ بالبوتِ (`/setdomain` في BotFather) إجراءُ مالكٍ خارجَ المستودع.
+
 ### `GET /v1/me` — هويّةُ الناظر (WR-60 · ADR 0322)
 
 الحقولُ القائمةُ باقيةٌ بأسمائها ومعانيها: `role` · `status` · `languageCode`، والمحظورُ `403` كما كان.

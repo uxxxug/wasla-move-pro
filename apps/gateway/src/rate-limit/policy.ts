@@ -2233,6 +2233,25 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
 
   {
     method: "POST",
+    path: "/v1/session/telegram-login",
+    file: "apps/gateway/src/routes/session-telegram-login.ts",
+    exposure: "قبلَ المصادقةِ",
+    limits: [
+      {
+        limit: 30,
+        windowSeconds: 60,
+        keyDimension: "عنوانُ العميلِ",
+        wiredIn:
+          'apps/gateway/src/index.ts:limiterFor("POST", "/v1/session/telegram-login", "عنوانُ العميلِ")',
+        rationale:
+          "مبادلةُ حمولةِ أداةِ الدخولِ بجلسةٍ تحسبُ `HMAC` لكلِّ نداءٍ قبلَ أن يُعرَفَ المُنادي، كمبادلةِ `initData` تمامًا؛ فالحدُّ حدُّها (ثلاثونَ في الدقيقةِ من عنوانٍ واحد): فوقَ ما يبلغُه دخولُ إنسانٍ من متصفّحٍ وتحتَ ما يُزعِجُ حاصدًا يجرّبُ توقيعات.",
+      },
+    ],
+    exemption: null,
+  },
+
+  {
+    method: "POST",
     path: "/v1/session/telegram",
     file: "apps/gateway/src/routes/session-telegram.ts",
     exposure: "قبلَ المصادقةِ",
@@ -2542,9 +2561,12 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
  *   وبحصّةِ المحادثةِ المباشرةِ القائمة، ومطفأانِ (`404`) ما لم تُفعَّل `DIRECT_CHAT_CARDS`.
  * 212 → 213 في 2026-12-11 (WR-84، ADR 0340): `POST /admin/payments/:id/provider-refund` — طلبُ استردادٍ
  *   عندَ المزوّد من اللوحة، مُصادَقٌ بجلسةِ مسؤولٍ وCSRF كأخواتِه في اللوحة، ومفتاحُ تكرارٍ من النموذج.
+ * 213 → 214 و29 → 30 في 2026-12-13 (WR-92): `POST /v1/session/telegram-login` — «تسجيل الدخول بتيليجرام»
+ *   قبلَ المصادقة، محدودٌ بالعنوانِ كأختِه `POST /v1/session/telegram`، ومقيسٌ حتّى 429 في
+ *   `tests/unit/telegram-login-widget.test.ts`.
  */
-export const ROUTE_POLICY_COUNT = 213;
-export const LIMITED_ROUTE_COUNT = 29;
+export const ROUTE_POLICY_COUNT = 214;
+export const LIMITED_ROUTE_COUNT = 30;
 /** 4 → 5 في 2026-10-18 (ADR 0287): `/internal/realtime/rider-trip-signal` بسرٍّ مشتركٍ كأختِه.
  *  5 → 6 في 2026-10-30: `/internal/realtime/chat-signal` بسرٍّ مشتركٍ كأختَيه. */
 export const EXEMPT_ROUTE_COUNT = 6;
