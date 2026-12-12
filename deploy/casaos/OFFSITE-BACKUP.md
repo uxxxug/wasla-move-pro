@@ -291,7 +291,8 @@ bash wasla-offsite-restore-test.sh monthly/wasla-<TS>.tar.age
    - `sudo tar -C / -xzf config-<TS>.tgz`، فيعيدُ `/etc/wasla/*` و`/opt/wasla/{.env,compose.yml,haproxy.cfg}`.
    - ثمّ `sudo chmod 700 /etc/wasla && sudo chmod 600 /etc/wasla/*`.
 3. **الشيفرةُ والصور:**
-   - `sudo git clone https://github.com/uxxxug/ceezr /opt/wasla/src`، ثمّ `sudo git -C /opt/wasla/src checkout <TAG>`، والقيمةُ في سطرِ `TAG=` بـ`/opt/wasla/.env`.
+   - `sudo git clone https://github.com/uxxxug/wasla-move-pro /opt/wasla/src`، ثمّ `sudo git -C /opt/wasla/src checkout <TAG>`، والقيمةُ في سطرِ `TAG=` بـ`/opt/wasla/.env`.
+   - **تنبيهٌ (WR-86، 2026-12-12):** `uxxxug/wasla-move-pro` لقطةٌ بلا تاريخٍ سابقٍ من `waslah-move@0b0bc807` (أوّلُ التزامٍ `b33012e`). فإن كانَ `TAG` التزامًا أقدمَ من اللقطة (مثلَ `78841453` أو `554cb670`)، أو احتجتَ أساسَ الوسيطِ `099c1076` أدناه، فهو **لا يوجدُ إلّا في الأرشيفِ** `uxxxug/waslah-move` (الاسمُ السابقُ `uxxxug/ceezr`، قراءةٌ فقط): استنسخْه منه إلى `/opt/wasla/src` بدلًا من ذلك. التفصيلُ في `docs/governance/LEGACY_IDENTIFIERS.md` §1.
    - البوابة: `compose.yml` يبنيها من `/opt/wasla/src` (`docker/Dockerfile.gateway`) بالوسمِ `wasla/gateway:${TAG}`.
    - الوسيطُ لـRedis: أساسُه من الالتزامِ `099c1076`، وفوقَه تعديلُ النشرِ المحفوظُ في المستودع.
      ```bash

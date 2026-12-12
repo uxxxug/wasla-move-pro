@@ -1,0 +1,24 @@
+{
+  "id": "wr-86-naming-owner-directive-20261212",
+  "goal": "WR-86: تسجيلُ توجيهِ المالكِ الشاملِ (2026-12-12) في DEC-26 وفتحُ WR-87…WR-94؛ «WASLA Move Pro» اسمٌ حاليٌّ و«Ceezr» اسمٌ سابق، وسجلُّ المعرّفاتِ الموروثة، وتصحيحُ أوامرِ التشغيلِ التي تشيرُ إلى الأرشيف.",
+  "canonical_source": ["docs/decisions/DEC-26-20261212-master-completion-directive.md", "docs/governance/LEGACY_IDENTIFIERS.md"],
+  "implementation": [],
+  "state": ["docs/SYSTEM_STATE.md", "docs/governance/EXECUTION_STATE_2026-12.md"],
+  "roadmap": ["ROADMAP.md", "docs/roadmap/execution/STATUS.md"],
+  "affected_docs": [
+    "AGENTS.md",
+    "CONTRIBUTING.md",
+    "README.md",
+    "deploy/casaos/OFFSITE-BACKUP.md",
+    "docs/evidence/README.md",
+    "docs/governance/PRODUCTION_READINESS_GATE.md",
+    "docs/product/monthly-driver/spec-part-1.md",
+    "docs/trust-network/README.md"
+  ],
+  "decision": "الأدلّةُ والسجلّاتُ التاريخيّةُ لا تُعدَّل؛ روابطُ `uxxxug/ceezr` تاريخيّةٌ صحيحةٌ لأنّها تُحالُ إلى الأرشيفِ `uxxxug/waslah-move`، وكلُّ أمرٍ تشغيليٍّ حاليٍّ يشيرُ إلى `uxxxug/wasla-move-pro`. بادئةُ `ceezr:*` في `application_name` ومستودعُ `uxxxug/ceezr-backups` معرّفاتٌ حيّةٌ لا تُغيَّرُ إلّا بنشرٍ ذرّيٍّ أو بقرارِ المالك. لا شيفرةَ ولا هجرةَ ولا نشر.",
+  "tests": ["bun run ci (بواباتُ الوثائقِ والحوكمة)"],
+  "evidence": [
+    { "command": "gh repo view uxxxug/ceezr --json nameWithOwner,isArchived", "result": "uxxxug/waslah-move · isArchived=false (قديمٌ للقراءةِ وحدَها بأمرِ المالك، ولم يُؤرشَفْ على GitHub)" },
+    { "command": "git log --reverse --format=%h | head -1", "result": "b33012e — لقطةٌ بلا تاريخٍ سابقٍ من waslah-move@0b0bc807" }
+  ]
+}
