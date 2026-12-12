@@ -8,5 +8,7 @@
  *   شيفرةِ تشغيلٍ إلّا PostgreSQL.
  */
 
+export { createMemoryBookingRatingRepository } from "./memory-booking-rating-repository.ts";
 export { createMemoryBookingRepository } from "./memory-booking-repository.ts";
+export { createPostgresBookingRatingRepository } from "./postgres-booking-rating-repository.ts";
 export { createPostgresBookingRepository } from "./postgres-booking-repository.ts";

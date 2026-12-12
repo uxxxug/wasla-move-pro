@@ -21,7 +21,13 @@
 
 import { err, ok, type Result } from "../../shared/result/index.ts";
 
-export const BOOKING_STATUSES = ["requested", "confirmed", "cancelled", "completed"] as const;
+export const BOOKING_STATUSES = [
+  "requested",
+  "confirmed",
+  "rejected",
+  "cancelled",
+  "completed",
+] as const;
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
 
 /**
@@ -29,8 +35,10 @@ export type BookingStatus = (typeof BOOKING_STATUSES)[number];
  * و`completed` نهائيّتانِ: الحجزُ المنتهي لا يُعادُ فتحُه ولا يُلغى بعدَ إكمالِه.
  */
 export const BOOKING_TRANSITIONS: Readonly<Record<BookingStatus, readonly BookingStatus[]>> = {
-  requested: ["confirmed", "cancelled"],
+  requested: ["confirmed", "rejected", "cancelled"],
   confirmed: ["cancelled", "completed"],
+  // WR-90 الشريحة 2: الرفضُ قرارُ المزوّدِ على طلبٍ معلَّقٍ فقط، نهائيٌّ ويُحرِّرُ الفترة.
+  rejected: [],
   cancelled: [],
   completed: [],
 };
@@ -45,6 +53,13 @@ export const BOOKING_ERROR_CODES = [
   "IDEMPOTENCY_CONFLICT",
   "BOOKING_NOT_FOUND",
   "ILLEGAL_TRANSITION",
+  // WR-90 الشريحة 2 — التقييمُ بعدَ الإكمال.
+  "BOOKING_NOT_COMPLETED",
+  "RATING_WINDOW_CLOSED",
+  "RATING_RATER_MISMATCH",
+  "RATING_NOT_FOUND",
+  "INVALID_RATING",
+  "INVALID_ADMIN_REASON",
   "STORE_ERROR",
 ] as const;
 
@@ -69,6 +84,8 @@ export interface Booking {
   readonly idempotencyKey: string;
   readonly createdAt: Date;
   readonly updatedAt: Date;
+  /** وقتُ الإكمالِ الفعليُّ، ومرساةُ نافذةِ التقييم؛ `null` لغيرِ المكتمل. */
+  readonly completedAt: Date | null;
 }
 
 export interface AvailabilityWindow {

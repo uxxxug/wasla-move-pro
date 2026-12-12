@@ -126,6 +126,7 @@ export function createMemoryBookingRepository(
         idempotencyKey: idempotencyKey.value,
         createdAt,
         updatedAt: createdAt,
+        completedAt: null,
       };
       bookings.set(booking.id, booking);
       return ok({ booking, created: true });
@@ -140,7 +141,13 @@ export function createMemoryBookingRepository(
       if (booking.status === to) return ok({ booking, changed: false });
       if (!canTransition(booking.status, to)) return err(failure("ILLEGAL_TRANSITION"));
 
-      const updated: Booking = { ...booking, status: to, updatedAt: now() };
+      const at = now();
+      const updated: Booking = {
+        ...booking,
+        status: to,
+        updatedAt: at,
+        completedAt: to === "completed" ? at : booking.completedAt,
+      };
       bookings.set(bookingId, updated);
       return ok({ booking: updated, changed: true });
     },
