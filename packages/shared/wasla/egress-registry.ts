@@ -140,6 +140,17 @@ export const WASLA_EGRESS_REGISTRY: readonly EgressPeer[] = [
     runtimeGate: { kind: "gated" },
     removed: false,
   },
+  {
+    id: "core-account-links",
+    purpose:
+      "طبقةُ ربطِ الحساباتِ في CORE (`/v1/account-links`، CORE ADR 0027 · `ADR 0341`): تسجيلُ حسابِ Move Pro وقراءةُ ربطِه وفكُّه — CORE لا يملكُ الحسابَ",
+    peerClass: "CORE",
+    system: "CORE",
+    source: { kind: "env", envKeys: ["CORE_API_BASE_URL", "CORE_API_BEARER_TOKEN"] },
+    callSite: "packages/infrastructure/wasla/core-account-link-client.ts",
+    runtimeGate: { kind: "gated" },
+    removed: false,
+  },
 
   // ── القناةُ ───────────────────────────────────────────────────────────────
   {

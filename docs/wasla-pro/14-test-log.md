@@ -213,3 +213,17 @@ image line, مع تحقّقٍ داخليٍّ من أنّ النصَّ تغيّر
   ونافذةٌ فوقَ 90 يومًا أو سالبة، ودليلٌ مفقود، وشكلٌ معطوب، وتكرار، وانقضاءُ الموعدِ بالإنفاذِ وحدَه (يومُ الموعدِ لا يُسقِط)، وموجبٌ على الملفّاتِ الحقيقيّة.
 - `check-dependency-deferrals.ts --enforce-expiry --today=2027-02-01` يخرجُ 1 بخمسِ مخالفات `expired`؛ وبلا `--today` يمرّ.
 - بعدَ رفعِ Bun إلى 1.4.5: `bun install` غيّرَ `bun.lock` في `@types/bun`/`bun-types` وحدَهما؛ `verify-container-build.sh` والأنواعُ وlint خضراء.
+
+## 2026-12-12 — استئنافُ تكاملِ CORE (`O-9` · ADR 0341)
+
+- إعفاءُ `O-9` في `ROADMAP_ID_EXEMPTIONS` (`scripts/check-blocker-registry.ts`) بالسبيلِ نفسِه الذي سلكَه `O-5` و`O-7` و`O-8`، لا بإضعافِ الحارس:
+  `check-blocker-registry.ts` نجحَ (18 حاجزًا، 15 مفتوحًا)، و`check-adr-numbering.ts` نجحَ (341 قرارًا بأرقامٍ فريدة)، و`check-deferred-area.ts`
+  نجحَ (11 هجرةً مؤجَّلةً بلا توأم، ولا استيرادَ من `deferred/`).
+- `bun test tests/unit/check-blocker-registry.test.ts tests/unit/check-deferred-area.test.ts`: 33 نجحَ، 0 فشل.
+- `check-docs-budget.ts` و`check-docs-hygiene.ts` و`check-execution-roadmap.ts` و`check-roadmap.mjs` خضراء. لا شيفرةَ منتجٍ ولا هجرةَ في هذه الدفعة.
+- **الدفعة 2 — عميلُ `/v1/account-links`:** `tests/unit/core-account-link-client.test.ts` 18/18. يقيسُ شكلَ الطلبِ (أربعةُ حقولٍ لا حقلَ منتجٍ فيها)، والترميزَ في المسار،
+  وكلَّ حكم: `409` تعارضٌ بنداءٍ واحدٍ بلا إعادة، و`400/401/403` رفض، و`429/500/503`/شبكة إعادة، ومضيفٌ غيرُ المضبوطِ في `CORE_API_BASE_URL` يُرفَضُ بلا نداء،
+  وجسمٌ يخالفُ العقدَ يُرفَض، وربطٌ بلا `verified_at` صالحٍ يُرفَضُ محليًّا قبلَ الشبكة. وهو `fetch` مُحَلٌّ: قياسُ حكمٍ لا ادّعاءُ تكاملٍ حيٍّ مع CORE.
+- `check-egress-boundary.test.ts`: اختبارُ «بابُ CORE واحدٌ» صارَ يثبّتُ البابَين بأسمائِهما (`core-events-ingress` و`core-account-links`) حرفًا، فبابٌ ثالثٌ يُسقطُه. 50/50.
+- `check-egress-boundary.ts` (28 مقصدًا، CORE=2، والوثيقةُ المولَّدةُ أُعيدَ توليدُها)، و`check-env-drift.ts` (`CORE_API_BASE_URL`/`CORE_API_BEARER_TOKEN` في `.env.example`)،
+  و`check-core-contract-parity.ts` و`check-skip-classification.ts` و`bun run typecheck` خضراء. `bun test tests/unit`: 7982 نجحَ، 0 فشل بعدَ التعديل.
