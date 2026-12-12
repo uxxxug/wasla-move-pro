@@ -213,3 +213,11 @@ image line, مع تحقّقٍ داخليٍّ من أنّ النصَّ تغيّر
   ونافذةٌ فوقَ 90 يومًا أو سالبة، ودليلٌ مفقود، وشكلٌ معطوب، وتكرار، وانقضاءُ الموعدِ بالإنفاذِ وحدَه (يومُ الموعدِ لا يُسقِط)، وموجبٌ على الملفّاتِ الحقيقيّة.
 - `check-dependency-deferrals.ts --enforce-expiry --today=2027-02-01` يخرجُ 1 بخمسِ مخالفات `expired`؛ وبلا `--today` يمرّ.
 - بعدَ رفعِ Bun إلى 1.4.5: `bun install` غيّرَ `bun.lock` في `@types/bun`/`bun-types` وحدَهما؛ `verify-container-build.sh` والأنواعُ وlint خضراء.
+
+## 2026-12-12 — استئنافُ تكاملِ CORE (`O-9` · ADR 0341)
+
+- إعفاءُ `O-9` في `ROADMAP_ID_EXEMPTIONS` (`scripts/check-blocker-registry.ts`) بالسبيلِ نفسِه الذي سلكَه `O-5` و`O-7` و`O-8`، لا بإضعافِ الحارس:
+  `check-blocker-registry.ts` نجحَ (18 حاجزًا، 15 مفتوحًا)، و`check-adr-numbering.ts` نجحَ (341 قرارًا بأرقامٍ فريدة)، و`check-deferred-area.ts`
+  نجحَ (11 هجرةً مؤجَّلةً بلا توأم، ولا استيرادَ من `deferred/`).
+- `bun test tests/unit/check-blocker-registry.test.ts tests/unit/check-deferred-area.test.ts`: 33 نجحَ، 0 فشل.
+- `check-docs-budget.ts` و`check-docs-hygiene.ts` و`check-execution-roadmap.ts` و`check-roadmap.mjs` خضراء. لا شيفرةَ منتجٍ ولا هجرةَ في هذه الدفعة.

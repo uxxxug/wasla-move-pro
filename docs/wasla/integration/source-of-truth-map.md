@@ -15,12 +15,17 @@
 
 ## الهويّةُ والحساب
 
+> **تصحيحُ 2026-12-12 (`O-9` · [ADR 0341](../../adr/0341-resume-core-integration-independent-product-identity.md)):** Move Pro مصدرُ حقيقةِ
+> حساباتِه وجلساتِه، وCore **طبقةُ ربطٍ** بين حساباتِ المنتجات (`/v1/account-links`، CORE ADR 0027). صفُّ «معرّفِ الربط» أدناه جديد،
+> وصفوفُ الهويّةِ الثلاثةُ صُحِّحَ مالكُها النهائيُّ من Core إلى Move Pro.
+
 | الكيان | المالكُ النهائيّ | مكانُه اليوم | الحالة | العقد | الخطوةُ التالية |
 |---|---|---|---|---|---|
-| الهويّة (`identity`) | Core | Move `users` (حيّ، الإنتاج) · Core `identity` (مخطّطٌ بلا صفوف) | وصيٌّ مؤقّت | لا يوجد — `move.identity.linked.v1` مقترَح (`ADR 0339` I1) | عقدُ الربط في Core |
-| ربطُ القنوات (`identity_link`: telegram) | Core | Move `users.telegram_id` | وصيٌّ مؤقّت | كما فوق | كما فوق |
-| Wasla ID (`WSL-…`) وإصدارُ QR | Core | Move `wasla_identities` (53 صفًّا في الإنتاج) + `wasla_code_tombstones` · Core `identity_public_handle` (شكلٌ فقط) | وصيٌّ مؤقّت؛ **الرموزُ لا تتغيّر** | متّجهاتُ `wasla-code.vectors.json` مشتركة | اختبارُ توافقٍ على المتّجهات في المستودعين |
-| الجلسة | Core | Move (initData من Telegram + توكن الجلسة) | تكرارٌ قائم | — | يُقرَّرُ مع I3، لا قبلَه |
+| هويّةُ الحسابِ في Move Pro | **Move Pro** (`O-9` · ADR 0341) | Move `users` (حيّ، الإنتاج) | مصدرُ حقيقةٍ مستقلّ؛ Core لا يملكُها | — | لا نقل |
+| ربطُ القنوات (telegram) | **Move Pro** | Move `users.telegram_id` | مصدرُ حقيقةٍ مستقلّ | — | لا نقل؛ ولا يُستعمَلُ أساسًا لربطِ حساباتِ المنتجات (لا ربطَ بتشابهِ البيانات) |
+| Wasla ID (`WSL-…`) وإصدارُ QR | **Move Pro** (الإصدارُ لا ينتقل — أُلغيَت I3) | Move `wasla_identities` (53 صفًّا في الإنتاج) + `wasla_code_tombstones` · Core `identity_public_handle` (شكلٌ فقط) | وصيٌّ مؤقّت؛ **الرموزُ لا تتغيّر** | متّجهاتُ `wasla-code.vectors.json` مشتركة | اختبارُ توافقٍ على المتّجهات في المستودعين |
+| معرّفُ الربطِ بين المنتجات | **Core** (ADR 0027) | Core `account_link` (هجرة 0026) | عقدٌ قائم؛ عميلُ Move خلفَ رايةٍ مطفأة (`ADR 0341` §3 الدفعة 2) | `core-v1.yaml` عندَ `b8fc6df` (PR #53) | عميلُ الربطِ في Move |
+| الجلسة | **كلُّ منتجٍ لنفسِه** | Move (initData من Telegram + توكن الجلسة) | منفصلةٌ بقرار (`ADR 0341` §2.2) | — | لا توحيد؛ أُلغيَت I3 |
 | الأدوارُ والقدرات | Core (Role · Permission grant · Membership) | Move `driver_capabilities` + جسرُ القدرات (`ADR 0333`) · Core `membership_roles_effective` (0019) | تكرارٌ في المفردات | — | الدفعةُ 3: قاموسٌ واحدٌ في Core، وMove يُسقِطُ عليه |
 
 ## الشبكةُ والثقة
