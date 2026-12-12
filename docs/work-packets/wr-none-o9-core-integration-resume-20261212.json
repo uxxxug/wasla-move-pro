@@ -1,0 +1,37 @@
+{
+  "id": "wr-none-o9-core-integration-resume-20261212",
+  "goal": "O-9 (توجيه المالك 2026-12-12): إلغاء تأجيل تكامل Move Pro مع CORE مع بقاء Move Pro مصدر الحقيقة لهويته؛ ADR 0341 وتحديث ADR 0094/0095 والوثائق المتعارضة، والدفعة 2: عميل `core-account-links` لطبقة الربط في CORE (غير مُركَّب في أي عملية بعد).",
+  "canonical_source": ["docs/adr/0341-resume-core-integration-independent-product-identity.md"],
+  "implementation": [
+    "packages/infrastructure/wasla/core-account-link-client.ts",
+    "packages/shared/wasla/egress-registry.ts",
+    "scripts/check-blocker-registry.ts",
+    "tests/unit/check-egress-boundary.test.ts",
+    "tests/unit/core-account-link-client.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "README.md",
+    "deferred/core-integration/README.md",
+    "docs/adr/0094-move-is-a-standalone-commercial-product.md",
+    "docs/adr/0095-deferred-area-for-core-integration.md",
+    "docs/adr/0341-resume-core-integration-independent-product-identity.md",
+    "docs/wasla-pro/09-integrations.md",
+    "docs/wasla-pro/14-test-log.md",
+    "docs/wasla-pro/19-identity-link.md",
+    "docs/wasla/egress-boundary.md",
+    "docs/wasla/integration/source-of-truth-map.md"
+  ],
+  "decision": "Move Pro يحتفظ بهوية مستقلة؛ الربط عبر `POST /v1/account-links` في CORE (ADR 0027 في Core) على معرّف موثَّق مطابق فقط، و409 يذهب إلى مراجعة بشرية تحت B-2، ولا ربط على تشابه البيانات. I3 من ADR 0339 ملغى وI2 مستبدَل. `core.fulfillment.created` v1 بلا مدينة، والقاعدة 0.4 تمنع عمودًا مختلقًا، فيلزم سجل جغرافيا في CORE ثم عقد v2. لا تركيب للعميل في عملية إنتاجية ولا نشر في هذا الطلب.",
+  "tests": [
+    "tests/unit/core-account-link-client.test.ts",
+    "tests/unit/check-egress-boundary.test.ts",
+    "bun test tests/unit"
+  ],
+  "evidence": [
+    {"command": "bun test tests/unit/core-account-link-client.test.ts", "result": "18/18"},
+    {"command": "bun test tests/unit/check-egress-boundary.test.ts", "result": "50/50"},
+    {"command": "bun test tests/unit", "result": "7982 pass / 0 fail"}
+  ]
+}
