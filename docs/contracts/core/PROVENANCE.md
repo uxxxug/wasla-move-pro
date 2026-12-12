@@ -125,7 +125,7 @@ cd9d8369f35457abe8d86a5618b55801574ad0f4aa693208b2b73e9167265e51  core.fulfillme
 | `transport/core-v1.yaml` | `baa73ec4f30315ecf7fce7350b3fe20a49cd7747412193eeedf8c8f8a635e51e` | `CORE@f58a7e9` | دمجُ شبكةِ الثقةِ في CORE (`771946c`) وتحديدُ الحدودِ داخلَ معاملةِ الكتابةِ (`8d8b5a8`) |
 | `transport/core-v1.yaml` | `2022d4e4341bef8ef6e0e9bf856bfa09fc1e1d918e9c0ba7c26413d4402b4f94` | `CORE@73f1467` | إضافةُ `GET /v1/identities/{identity_id}` و`IdentitySummary` في CORE (`15d470a`، 2026-12-09) |
 | `transport/core-v1.yaml` | `c775e1c3ee0e68973ad995c1273c18936e39dad6c9e0eb024b5516fc5a2d961d` | `CORE@15d470a` | طبقةُ ربطِ الحساباتِ في CORE (`b8fc6df`، ADR 0027، 2026-12-12) |
-| `transport/core-v1.yaml` | `aae30355a74d0a9b33ddef0fac403c30db39ddd8568af911ac4a61076232f36a` | `CORE@b8fc6df` | مراجعةُ تعارضاتِ ربطِ الحساباتِ في CORE (`fdfaca8`، ADR 0031، 2026-12-12) |
+| `transport/core-v1.yaml` | `aae30355a74d0a9b33ddef0fac403c30db39ddd8568af911ac4a61076232f36a` | `CORE@b8fc6df` | مراجعةُ تعارضاتِ ربطِ الحساباتِ في CORE (`fdfaca8`، دُمجَ في `992183e`، ADR 0031، 2026-12-12) |
 
 ## البصمةُ محروسةٌ آليّاً الآنَ — ولِمَ صارَ ذلكَ لازماً
 
@@ -227,7 +227,7 @@ pin uxxxug/wasla-core 73f1467280d599286d431a2a43cb02ae3b595e81 contracts/events/
 ## إعادةُ نقلِ عقدِ النقلِ — مراجعةُ تعارضاتِ ربطِ الحسابات (2026-12-12)
 
 مُقابِلُ الطزاجةِ حكمَ على `transport/core-v1.yaml` بالتقادمِ بعدَ أن أضافَ CORE نظامَ مراجعةِ
-تعارضاتِ ربطِ الحسابات (ADR 0031، `fdfaca8`): سبعةُ مساراتٍ تحتَ `/v1/account-link-review-cases`
+تعارضاتِ ربطِ الحسابات (ADR 0031، `992183e`): سبعةُ مساراتٍ تحتَ `/v1/account-link-review-cases`
 — الطابورُ والقراءةُ والتعيينُ وطلبُ المعلوماتِ والردُّ والقرارُ والاستئناف — والمخطَّطُ
 `AccountLinkReviewCase`. والفرقُ **إضافةٌ محضةٌ**: لا حذفَ ولا تغييرَ لمسارٍ أو رمزِ رفضٍ قائم،
 وكلُّ ما أُضيفَ سطحٌ موجَّهٌ إلى المراجعينَ لا يستدعيه MOVE بعدُ.
@@ -235,7 +235,7 @@ pin uxxxug/wasla-core 73f1467280d599286d431a2a43cb02ae3b595e81 contracts/events/
 | الحقل | القيمة |
 |---|---|
 | المستودعُ المصدرُ | `uxxxug/wasla-core` |
-| الالتزامُ المقروءُ منه | `fdfaca8e39cbc5d81085f859fc8bb76bcec441ca` (آخرُ التزامٍ مسَّ العقدَ) |
+| الالتزامُ المقروءُ منه | `992183e86ac48c9e7f0290234f6c33e89c81ca3d` (دمجُ CORE #112؛ بايتاتُ `fdfaca8` نفسُها بعدَ الضغطِ) |
 | ما تغيّرَ | مساراتُ `/v1/account-link-review-cases` السبعةُ ومخطَّطُ `AccountLinkReviewCase` |
 | أثرُه على MOVE | لا شيءَ في الشيفرةِ: MOVE لا يقرأُ طابورَ المراجعةِ، و`check-core-contract-parity` أخضرُ بعدَ النقل |
 
@@ -292,7 +292,7 @@ pin uxxxug/wasla-core 511624b3439c51558dcf9e126d27fc1d2377f280 contracts/events/
 pin uxxxug/wasla-core 511624b3439c51558dcf9e126d27fc1d2377f280 contracts/events/move.job.accepted.v1.schema.json -> move.job.accepted.v1.schema.json
 pin uxxxug/wasla-core 511624b3439c51558dcf9e126d27fc1d2377f280 contracts/events/move.job.completed.v1.schema.json -> move.job.completed.v1.schema.json
 pin uxxxug/wasla-core 511624b3439c51558dcf9e126d27fc1d2377f280 contracts/events/move.job.rejected.v1.schema.json -> move.job.rejected.v1.schema.json
-pin uxxxug/wasla-core fdfaca8e39cbc5d81085f859fc8bb76bcec441ca contracts/openapi/core-v1.yaml -> transport/core-v1.yaml
+pin uxxxug/wasla-core 992183e86ac48c9e7f0290234f6c33e89c81ca3d contracts/openapi/core-v1.yaml -> transport/core-v1.yaml
 pin uxxxug/wasla-core f58a7e9416901ee4cb671a7ae88b96c8093963be docs/outbound-delivery.md -> transport/outbound-delivery.md
 ```
 
