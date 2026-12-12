@@ -148,6 +148,16 @@ export const TABLE_RETENTION: Readonly<Record<string, RetentionClass>> = {
   attendance_log: RETENTION_CLASSES.pendingDecision,
   audit_log: RETENTION_CLASSES.auditUnboundedUntilCompliance,
   /**
+   * `WR-90`: نافذةُ توفّرٍ إعلانٌ قابلٌ للإلغاءِ لموردٍ — عمرُها عمرُ الموردِ
+   * الذي تصفُه، ولا معنى لبقائها بعدَه. فلا مؤقِّتَ يحذفُ منها.
+   */
+  booking_availability_windows: RETENTION_CLASSES.lifecycleBound,
+  /**
+   * `WR-90`: الحجزُ سجلُّ التزامٍ على فترةٍ — يبقى ما دامَ موردُه قائمًا لأنّ
+   * حذفَه يُفرِغُ سجلَّ ما وقعَ فعلًا. والتنظيفُ قرارُ دورةِ حياةٍ لا مؤقِّت.
+   */
+  bookings: RETENTION_CLASSES.lifecycleBound,
+  /**
    * `F12-08`: سجلُّ حوادثِ اختراقِ البياناتِ الشخصيّةِ — المادةُ ٢٤ من اللائحةِ
    * التنفيذيّةِ لـPDPL تُلزِمُ بالاحتفاظِ بنسخِ البلاغاتِ والإجراءاتِ
    * التصحيحيّةِ والأدلّةِ. ولا مدّةَ محسومةً بعدُ (`pendingDecision`)،

@@ -128,11 +128,13 @@ describe("مصفوفةُ الهجرةِ — الحالةُ الحاضرةُ في
   // ثمَّ من 104 إلى **105** بجدولِ `direct_chat_attachments` (`WR-73` · ADR 0335 · 2026-12-02)، `NONE`
   // في الموجةِ ٠ لأنَّ مرفقَ المحادثةِ المباشرةِ امتدادُ `direct_messages` الباقي في MOVE.
   // ثمَّ من 105 إلى **106** بجدولِ `provider_refunds` (`WR-84` · ADR 0340 · 2026-12-11)، يُسلَّمُ إلى CORE
+  // ثمَّ من 106 إلى **108** بجدولَي `bookings` و`booking_availability_windows` (`WR-90` · ADR 0342 · 2026-12-12):
+  // منعُ الحجزِ المزدوجِ قيدُ `EXCLUDE` في القاعدةِ لا فحصٌ في التطبيقِ، والزيادةُ جدولانِ لا تخفيفٌ لحاجز.
   // بمرجعٍ معتِمٍ في الموجةِ ٣ معَ `payment_transactions` لأنَّه أثرُ معاملتِه عندَ المزوّد.
   // والأرقامُ السابقةُ محفوظةٌ لا ممحوّةٌ (`ح-8`).
   it("تغطّي كلَّ جدولٍ في جردِ الحدودِ بلا زيادةٍ", () => {
-    expect(WASLA_MIGRATION_MATRIX.length).toBe(106);
-    expect(new Set(WASLA_MIGRATION_MATRIX.map((e) => e.table)).size).toBe(106);
+    expect(WASLA_MIGRATION_MATRIX.length).toBe(108);
+    expect(new Set(WASLA_MIGRATION_MATRIX.map((e) => e.table)).size).toBe(108);
   });
 
   it("لا مُدخلَ يدّعي تنفيذاً اليومَ — ولا خطّةَ عمودٍ", () => {

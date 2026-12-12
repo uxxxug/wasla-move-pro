@@ -295,6 +295,33 @@ export const TABLE_ERASURE: Readonly<Record<string, ErasureRule>> = {
   },
 
   /**
+   * `WR-90`: نافذةُ توفّرٍ لموردٍ — لا هويّةَ شخصٍ فيها: `resource_ref` مرجعٌ
+   * عتادِيٌّ أو خدميٌّ، والمدينةُ عمودُ عزلٍ لا بيانةُ إنسان. فحذفُ حسابٍ لا
+   * يمسُّها، ولا تُصدَّرُ في بياناتِ أحد.
+   */
+  booking_availability_windows: {
+    disposition: D.notPersonal,
+    subjects: [],
+    linkedBy: null,
+    basis: null,
+    exportSection: null,
+    deferredTo: null,
+  },
+
+  /**
+   * `WR-90`: الحجزُ فترةٌ على موردٍ وحالتُها — لا اسمَ حاجزٍ ولا معرّفَ مستخدمٍ
+   * في صفِّه. فحذفُ حسابٍ لا يمسُّ الحجز، ولا يُصدَّرُ في بياناتِ صاحبِه.
+   */
+  bookings: {
+    disposition: D.notPersonal,
+    subjects: [],
+    linkedBy: null,
+    basis: null,
+    exportSection: null,
+    deferredTo: null,
+  },
+
+  /**
    * `F12-09`: طلبُ تزويدِ الهيئةِ بالبياناتِ — سجلُّ طلبٍ تشغيليٌّ.
    * `requested_by` مرجعُ منشئِ الطلبِ، والحزمةُ بياناتٌ مُجمَّعةٌ لا بياناتِ
    * شخصٍ. فالحذفُ لا يمسُّ الحزمةَ ولا الطلبَ.
