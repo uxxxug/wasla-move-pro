@@ -2566,6 +2566,20 @@ export const SKIP_REGISTRY: readonly SkipEntry[] = [
     whyNotRun: null,
   },
   {
+    file: "tests/real-redis/telegram-login-replay-real.test.ts",
+    suites: ["WR-92 — منعُ إعادةِ «تسجيل الدخول بتيليجرام» على Redis حقيقيّ"],
+    skipped: 1,
+    gate: "UPSTASH_REDIS_REST_URL",
+    reason:
+      "يُثبِتُ أنَّ حارسَ الإعادةِ الإنتاجيَّ (`SET NX EX`) يمنعُ إعادةَ حمولةِ «تسجيل الدخول بتيليجرام» عبرَ المسارِ الحقيقيِّ، وأنَّ سباقَ مبادلاتٍ متوازيةٍ للحمولةِ نفسِها يُصدِرُ جلسةً واحدة — والذرّيّةُ خاصّيّةُ الخادمِ فلا يشهدُ عليها مزدوجٌ في الذاكرة.",
+    activation:
+      "يُضبَط UPSTASH_REDIS_REST_URL وUPSTASH_REDIS_REST_TOKEN على قشرةِ REST التي تنشرُها وظيفةُ CI نفسُها فوقَ خادمِ `redis:7-alpine` مُستضافٍ في الشغلةِ (`S-3` · ADR 0096) — لا سرَّ خارجيٌّ ولا حسابٌ عندَ مُزوِّدٍ. ويفعلُه المطوّرُ محلّياً بالقشرةِ نفسِها فوقَ `redis-server`.",
+    owner: "منفّذ المستودع",
+    criticalPath: "الهويةُ والجلسةُ والصلاحيات",
+    runsIn: "اختبارات الجلسات على Redis حقيقي",
+    whyNotRun: null,
+  },
+  {
     file: "tests/real-redis/rate-limit-routes-real.test.ts",
     suites: ["حدُّ المسارِ المكشوفِ نافذةٌ واحدةٌ بينَ نسختَينِ على Redis حقيقيٍّ (SEC-07)"],
     skipped: 2,
