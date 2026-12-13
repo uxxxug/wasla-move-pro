@@ -159,7 +159,7 @@ export const SKIP_REGISTRY: readonly SkipEntry[] = [
   {
     file: "tests/integration/booking-rating-db.test.ts",
     suites: ["WR-90 — تقييمُ الحجزِ على قاعدةٍ حقيقيّة"],
-    skipped: 9,
+    skipped: 10,
     gate: "TEST_DATABASE_URL",
     reason:
       "يُثبِتُ تقييمَ الحجزِ بعدَ إكمالِه على PostgreSQL حقيقيّةٍ: نافذةُ التعديلِ تُقرأُ من platform_settings فعلًا، وتقييمانِ متزامنانِ يتسلسلانِ تحتَ قفلِ صفِّ الحجز، وسجلُّ التدقيقِ للإلحاقِ فقط بمشغِّلٍ — ولا يُثبِتُ شيئًا من ذلك بديلٌ في الذاكرة.",

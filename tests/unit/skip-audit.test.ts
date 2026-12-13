@@ -1170,7 +1170,9 @@ describe("السجلُّ الحقيقيُّ — أرقامٌ مقيسةٌ مُث
     // زيادةٌ (WR-92 · 2026-12-13): 2058 — حالةُ `telegram-login-replay-real.test.ts` على Redis حقيقيّ.
     // زيادةٌ (WR-90 · الشريحةُ 2 · 2026-12-13): 2071 — أربعُ حالاتٍ في `booking-concurrency-db.test.ts`
     // (عقدُ الرفضِ وثلاثُ معاملاتٍ مُمسَكة) وتسعٌ في `booking-rating-db.test.ts`.
-    expect(SKIP_REGISTRY.reduce((sum, entry) => sum + entry.skipped, 0)).toBe(2071);
+    // زيادةٌ (WR-90 · تصحيحُ القاعدة 0.4 · 2026-12-13): 2072 — حالةُ الأسبابِ لكلِّ مدينةٍ
+    // في `booking-rating-db.test.ts`.
+    expect(SKIP_REGISTRY.reduce((sum, entry) => sum + entry.skipped, 0)).toBe(2072);
     // زيادةٌ (WR-42 · التدخّلُ الإداريُّ · 2026-11-04): 1834 — حالاتُ
     // `wr-42-admin-order-intervention.test.ts` الثماني، ثمَّ 1836 بعدَ ملاحظتَي
     // المراجعةِ: حالتا `NULL` و`scheduled`.
