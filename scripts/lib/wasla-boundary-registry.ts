@@ -752,6 +752,30 @@ export const WASLA_BOUNDARY_INVENTORY: readonly BoundaryEntry[] = [
       "عنوانُ منزلِ المستخدمِ وعملِه داتٌ لا أثرُ مهمّةٍ: الواحدُ لا يُعيدُ حفظَ بيتِه في كلِّ تطبيقٍ، ومن أعادَ فالثاني نسخةٌ تنحرفُ. فمصيرُها مصيرُ `users` (`W-3`)، وتُنفَّذُ اليومَ في MOVE لأنَّ شاشةَ `SR-02` ههنا ولا بابَ أماكنَ في CORE — واقعٌ مُعلَنٌ لا وجهةٌ نهائيّةٌ. وأمّا **آخرُ الوجهاتِ** فلا صفَّ لها ألبتّةَ: قراءةٌ من `orders` وهيَ أثرُ مهمّةٍ يملكُه MOVE.",
   },
   {
+    table: "service_domains",
+    concern: "مجالاتُ سوقِ Move لكلِّ مدينة (تنقّلٌ، مساعدةُ مركبات، بضائع، خدماتٌ ميدانيّة…)",
+    owner: "MOVE",
+    disposition: "KEEP",
+    rationale:
+      "تصنيفُ منتجِ السوقِ قرارٌ ميدانيٌّ يملكُه MOVE (`docs/wasla-pro/20-move-marketplace.md` §٢)، ولا معنى له خارجَه؛ و`city_id` عمودُ العزلِ الإلزاميُّ لا حقلُ جغرافيا.",
+  },
+  {
+    table: "service_kinds",
+    concern: "أنواعُ المركباتِ والخدماتِ ومواصفةُ سماتِها — صفٌّ لكلِّ نوعٍ يُضافُ بلا هجرة",
+    owner: "MOVE",
+    disposition: "KEEP",
+    rationale:
+      "قابليّةُ التوسّعِ بأنواعِ مركباتٍ وخدماتٍ جديدةٍ (§5.4) قدرةُ منتجٍ يملكُها MOVE؛ CORE لا يعرفُ سطحةً ولا سبّاكًا.",
+  },
+  {
+    table: "service_offerings",
+    concern: "عرضُ قدرةٍ لمزوّدٍ (نوعٌ وسمات) هوَ موردُ الحجز — بلا سعرٍ ولا نصٍّ حرّ",
+    owner: "MOVE",
+    disposition: "KEEP",
+    rationale:
+      "العرضُ يُحجَزُ في MOVE ويمنعُ تداخلَه قيدُ `bookings_no_overlap` هنا؛ و`provider_ref` مرجعٌ معتمٌ لا هويّةُ CORE حتّى يربطَه `WR-87`.",
+  },
+  {
     table: "subscription_invoices",
     concern: "فاتورةُ اشتراكٍ",
     owner: "CORE",

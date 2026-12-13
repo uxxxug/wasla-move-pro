@@ -1112,7 +1112,8 @@ describe("السجلُّ الحقيقيُّ — أرقامٌ مقيسةٌ مُث
     // زيادةٌ (WR-92 · تسجيلُ الدخولِ بتيليجرام · 2026-12-13 · حزمةُ `wr-92-telegram-login-20261213`): 253 —
     // ملفُّ `tests/real-redis/telegram-login-replay-real.test.ts` (حالةٌ على Redis حقيقيٍّ).
     // زيادةٌ (WR-90 · الشريحةُ 2 · 2026-12-13): 254 — ملفُّ `tests/integration/booking-rating-db.test.ts`.
-    expect(SKIP_REGISTRY).toHaveLength(254);
+    // زيادةٌ (WR-89 · كتالوجُ القدرة · 2026-12-13): 255 — ملفُّ `tests/integration/service-catalog-db.test.ts`.
+    expect(SKIP_REGISTRY).toHaveLength(255);
     // زيادةٌ (WR-39 · المحوُ الفوريُّ للوسائطِ · 2026-11-04): 227 —
     // `wr-39-erasure-media-purge.test.ts` (ستُّ حالاتٍ على PostgreSQL حقيقيٍّ
     // في وظيفةِ التكاملِ).
@@ -1172,7 +1173,8 @@ describe("السجلُّ الحقيقيُّ — أرقامٌ مقيسةٌ مُث
     // (عقدُ الرفضِ وثلاثُ معاملاتٍ مُمسَكة) وتسعٌ في `booking-rating-db.test.ts`.
     // زيادةٌ (WR-90 · تصحيحُ القاعدة 0.4 · 2026-12-13): 2072 — حالةُ الأسبابِ لكلِّ مدينةٍ
     // في `booking-rating-db.test.ts`.
-    expect(SKIP_REGISTRY.reduce((sum, entry) => sum + entry.skipped, 0)).toBe(2072);
+    // زيادةٌ (WR-89 · كتالوجُ القدرة · 2026-12-13): 2085 — حالاتُ `service-catalog-db.test.ts` الثلاثَ عشرة.
+    expect(SKIP_REGISTRY.reduce((sum, entry) => sum + entry.skipped, 0)).toBe(2085);
     // زيادةٌ (WR-42 · التدخّلُ الإداريُّ · 2026-11-04): 1834 — حالاتُ
     // `wr-42-admin-order-intervention.test.ts` الثماني، ثمَّ 1836 بعدَ ملاحظتَي
     // المراجعةِ: حالتا `NULL` و`scheduled`.

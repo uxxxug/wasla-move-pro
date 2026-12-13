@@ -63,7 +63,11 @@ function readDate(value: unknown): Date | null {
   return Number.isFinite(parsed.getTime()) ? parsed : null;
 }
 
-function readBooking(value: unknown): Booking | null {
+/**
+ * يقرأُ حمولةَ `booking_record_json` بلا افتراض؛ مُصدَّرٌ لأنَّ `book_offering`
+ * و`reschedule_booking` (WR-89) تُعيدانِ الشكلَ نفسَه.
+ */
+export function readBookingPayload(value: unknown): Booking | null {
   const payload = asRecord(value);
   if (payload === null) return null;
   const id = readString(payload.id);
@@ -207,7 +211,7 @@ export function createPostgresBookingRepository(sql: Sql): BookingRepository {
       if (payload.created !== true && payload.created !== false) {
         return err(failure("STORE_ERROR"));
       }
-      const booking = readBooking(payload.booking);
+      const booking = readBookingPayload(payload.booking);
       if (booking === null) return err(failure("STORE_ERROR"));
       return ok({ booking, created: payload.created });
     },
@@ -234,7 +238,7 @@ export function createPostgresBookingRepository(sql: Sql): BookingRepository {
       if (payload.changed !== true && payload.changed !== false) {
         return err(failure("STORE_ERROR"));
       }
-      const booking = readBooking(payload.booking);
+      const booking = readBookingPayload(payload.booking);
       if (booking === null) return err(failure("STORE_ERROR"));
       return ok({ booking, changed: payload.changed });
     },
@@ -255,7 +259,7 @@ export function createPostgresBookingRepository(sql: Sql): BookingRepository {
       const failed = readError(payload);
       if (failed !== null) return err(failed);
       if (payload.booking === null) return ok(null);
-      const booking = readBooking(payload.booking);
+      const booking = readBookingPayload(payload.booking);
       if (booking === null) return err(failure("STORE_ERROR"));
       return ok(booking);
     },

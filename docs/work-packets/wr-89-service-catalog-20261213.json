@@ -1,0 +1,78 @@
+{
+  "id": "wr-89-service-catalog-20261213",
+  "goal": "WR-89 (الشريحةُ الأولى) ومعها WR-90 (الثالثة): كتالوجُ قدرةٍ قابلٌ للتوسّعِ بأنواعِ مركباتٍ وخدماتٍ بلا تغييرِ المخطّط (§5.4)، وربطُ الحجزِ بعرضٍ منشور، وإعادةُ حجزٍ ذرّيّة، واستكشافٌ مفتوحٌ بلا مرجعِ المزوّد — كلُّه تحتَ قيدِ منعِ التداخلِ القائمِ وتزامنٍ حقيقيّ.",
+  "canonical_source": [
+    "docs/roadmap/execution/STATUS.md",
+    "docs/wasla-pro/20-move-marketplace.md",
+    "docs/adr/0342-booking-overlap-exclusion-constraint.md"
+  ],
+  "implementation": [
+    ".github/workflows/ci.yml",
+    "packages/application/catalog/index.ts",
+    "packages/application/catalog/ports.ts",
+    "packages/domain/catalog/service-catalog.ts",
+    "packages/infrastructure/booking/postgres-booking-repository.ts",
+    "packages/infrastructure/catalog/index.ts",
+    "packages/infrastructure/catalog/postgres-catalog-repository.ts",
+    "packages/infrastructure/db/schema-contract.ts",
+    "packages/shared/config/erasure-policy.ts",
+    "packages/shared/config/retention-policy.ts",
+    "scripts/lib/skip-registry.ts",
+    "scripts/lib/wasla-boundary-registry.ts",
+    "scripts/lib/wasla-migration-matrix.ts",
+    "supabase/migrations/20261215140000_wr_89_service_catalog.sql",
+    "supabase/migrations/20261215140100_wr_89_booking_links_validate.sql",
+    "tests/integration/service-catalog-db.test.ts",
+    "tests/unit/check-migration-matrix.test.ts",
+    "tests/unit/service-catalog.test.ts",
+    "tests/unit/skip-audit.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/migration/matrix.md",
+    "docs/roadmap/execution/STATUS.md",
+    "docs/wasla-pro/10-data.md",
+    "docs/wasla-pro/14-test-log.md",
+    "docs/wasla/boundary-audit.md"
+  ],
+  "decision": "الأنواعُ والمجالاتُ جداولُ لكلِّ مدينةٍ لا enum (القاعدة 0.4 تُلزِمُ city_id، ومدينةٌ تُفعِّلُ نوعًا وحدَها)؛ والسماتُ لغةٌ مغلقةٌ بأربعةِ أنواعٍ بلا نصٍّ حرٍّ ولا سعر (§2.1 وحاجزُ المحو)؛ والعرضُ موردُ حجزٍ بـresource_ref = 'offering:<id>' فلا يُكرَّرُ قيدُ EXCLUDE؛ وbook_offering يُفوِّضُ create_booking نفسَها (القفلُ الاستشاريُّ ومفتاحُ اللا-تكرارِ ومنعُ التداخلِ هناك)؛ وreschedule_booking يقفلُ صفَّ القديمِ ثمّ قفلَ الموردِ ويُلغي ويُنشِئُ في معاملةٍ فرعيّةٍ تتراجعُ برمزِ WR901 عندَ الفشل؛ ومؤشّرُ الاستكشافِ معرِّفٌ وحدَه يُقرأُ وقتُه في القاعدةِ بدقّةِ الميكروثانية. لا بديلَ في الذاكرةِ لأنَّ الحكمَ كلَّه في القاعدة. ومدينةٌ تُضافُ لاحقًا تُبذَرُ بمُنبِّهٍ على cities (seed_service_catalog) كإعداداتِ المنصّة، والمجالاتُ والأنواعُ تُحذَفُ معَ مدينةٍ بلا عروض.",
+  "tests": ["tests/unit/service-catalog.test.ts", "tests/integration/service-catalog-db.test.ts"],
+  "evidence": [
+    {
+      "command": "CI_REQUIRE_DB=1 TEST_DATABASE_URL=… bun test tests/integration/service-catalog-db.test.ts",
+      "result": "13/13 ناجحة على PostgreSQL 18 محلّيًّا بكلِّ الهجرات (426)"
+    },
+    {
+      "command": "for i in $(seq 1 20); do … bun test tests/integration/service-catalog-db.test.ts; done",
+      "result": "20/20 بلا إخفاق، ولا deadlock من قاعدةِ الاختبارِ في سجلِّ الخادم"
+    },
+    {
+      "command": "drop trigger cities_seed_service_catalog ثمّ bun test tests/integration/service-catalog-db.test.ts",
+      "result": "ضابطٌ سلبيّ: 12 نجح و1 سقط (مدينةٌ جديدةٌ بلا كتالوج)؛ بعدَ إعادةِ المُنبِّه 13/13"
+    },
+    {
+      "command": "psql -f <reschedule_booking بلا raise> ثمّ bun test tests/integration/service-catalog-db.test.ts",
+      "result": "ضابطٌ سلبيّ: 12 نجح و1 سقط (الفاشلةُ تتركُ القديمَ كما كان)؛ بعدَ إعادةِ تطبيقِ الهجرة 13/13"
+    },
+    {
+      "command": "DATABASE_URL=… bun run scripts/migrate.ts --from 20261215130300 (مرّتين)",
+      "result": "الهجرتانِ تُطبَّقانِ مرّتينِ بلا خطأ (تكراريّة)"
+    },
+    {
+      "command": "bun test tests/unit/service-catalog.test.ts tests/unit/skip-audit.test.ts tests/unit/check-migration-matrix.test.ts",
+      "result": "76 ناجحة · 0 فاشلة"
+    },
+    {
+      "command": "حلقةُ خطواتِ verify في ci.yml (120 فاحصًا)",
+      "result": "كلُّها ناجحةٌ عدا ثلاثةٍ تحتاجُ بيئةَ CI (performance-budget وsingle-origin-assets يقرآنِ مُخرَجَ البناء، وrun-manifest يحتاجُ JOB_NAME)"
+    }
+  ],
+  "not_done": [
+    "مسارُ HTTP وعقدُه في البوّابة (الاستكشافُ وحجزُ العرضِ وإعادةُ الحجز) ومخزونُ المساراتِ (SEC-07).",
+    "ربطُ provider_ref بحسابٍ موثَّقٍ (WR-87)، وعندَه إعادةُ تصنيفِ service_offerings بيانةً شخصيّةً بقسمِ تنزيل.",
+    "واجهاتُ المزوّدِ والعميلِ والإدارة.",
+    "بديلٌ في الذاكرةِ للكتالوج.",
+    "النشرُ والهجرةُ الإنتاجيّة."
+  ]
+}
