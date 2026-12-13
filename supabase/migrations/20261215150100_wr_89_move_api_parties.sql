@@ -195,13 +195,46 @@ security definer
 set search_path = public, pg_temp
 as $fn$
 declare
-  v_user users;
+  v_user     users;
+  v_after_at timestamptz;
 begin
   v_user := move_actor(p_user_id);
   if v_user.id is null then
     return jsonb_build_object('ok', false, 'error', 'ACCOUNT_NOT_FOUND');
   end if;
-  return search_service_offerings(v_user.city_id, p_domain_code, p_kind_code, p_after_id, p_limit);
+  -- مراجعةُ PR #61: الاستكشافُ عبرَ الشبكةِ يعرضُ العروضَ **المربوطةَ بمزوّدٍ** وحدَها — عرضٌ أُنشئَ
+  -- بالدالّةِ الداخليّةِ بمرجعٍ معتمٍ لا صاحبَ له يقبلُ حجزَه أو يرفضُه، فحجزُه يبقى معلَّقًا.
+  -- الترتيبُ والمؤشّرُ كـ`search_service_offerings` حرفًا، ولا `city_id` ولا `provider_ref` في العنصر.
+  if p_limit is null or p_limit not between 1 and 100 then
+    return jsonb_build_object('ok', false, 'error', 'INVALID_REQUEST');
+  end if;
+  if p_after_id is not null then
+    select o.created_at into v_after_at from service_offerings o
+      join move_offering_providers p on p.offering_id = o.id
+     where o.id = p_after_id and o.city_id = v_user.city_id;
+    if not found then
+      return jsonb_build_object('ok', false, 'error', 'INVALID_REQUEST');
+    end if;
+  end if;
+  return jsonb_build_object('ok', true, 'items', coalesce((
+    select jsonb_agg(page.item order by page.created_at desc, page.id desc)
+      from (
+        select o.id, o.created_at,
+               jsonb_build_object(
+                 'id', o.id, 'kind_code', o.kind_code, 'domain_code', k.domain_code,
+                 'label_ar', k.label_ar, 'attributes', o.attributes,
+                 'bookable', k.bookable, 'created_at', o.created_at) as item
+          from service_offerings o
+          join move_offering_providers p on p.offering_id = o.id
+          join service_kinds k on k.city_id = o.city_id and k.code = o.kind_code
+         where o.city_id = v_user.city_id
+           and o.status = 'published'
+           and k.is_active
+           and (p_domain_code is null or k.domain_code = p_domain_code)
+           and (p_kind_code is null or o.kind_code = p_kind_code)
+           and (p_after_id is null or (o.created_at, o.id) < (v_after_at, p_after_id))
+         order by o.created_at desc, o.id desc
+         limit p_limit) page), '[]'::jsonb));
 end;
 $fn$;
 revoke all on function move_explore(uuid, text, text, uuid, integer) from public, anon, authenticated;
@@ -227,6 +260,10 @@ begin
   select * into v_offering from service_offerings
    where id = p_offering_id and city_id = v_user.city_id;
   if not found then
+    return jsonb_build_object('ok', false, 'error', 'OFFERING_NOT_FOUND');
+  end if;
+  -- مراجعةُ PR #61: عرضٌ بلا مزوّدٍ مربوطٍ لا يُرى عبرَ الشبكة (لا أحدَ يقبلُ حجزَه).
+  if not exists (select 1 from move_offering_providers p where p.offering_id = v_offering.id) then
     return jsonb_build_object('ok', false, 'error', 'OFFERING_NOT_FOUND');
   end if;
   v_mine := exists (select 1 from move_offering_providers p
@@ -454,6 +491,10 @@ begin
     return jsonb_build_object('ok', false, 'error', 'OFFERING_NOT_FOUND');
   end if;
   select p.user_id into v_owner from move_offering_providers p where p.offering_id = v_offering.id;
+  -- مراجعةُ PR #61: عرضٌ بلا مزوّدٍ مربوطٍ كالمعدوم — حجزُه لا يقبلُه ولا يرفضُه أحد.
+  if v_owner is null then
+    return jsonb_build_object('ok', false, 'error', 'OFFERING_NOT_FOUND');
+  end if;
   if v_owner = v_user.id then
     return jsonb_build_object('ok', false, 'error', 'SELF_BOOKING');
   end if;
@@ -558,6 +599,14 @@ begin
   -- العميلُ يُلغي وحدَه؛ القبولُ والرفضُ والإكمالُ للمزوّد.
   if v_role = 'customer' and p_to <> 'cancelled' then
     return jsonb_build_object('ok', false, 'error', 'NOT_ALLOWED');
+  end if;
+  -- مراجعةُ PR #61 (قرارُ المالكِ §4.2: التقييمُ بعدَ معاملةٍ مكتملةٍ موثَّقة): لا يُختَمُ إكمالُ حجزٍ
+  -- لم يبدأْ وقتُه بعد — وإلّا فتحَ المزوّدُ نافذةَ التقييمِ لخدمةٍ لم تقع. القفلُ قبلَ الفحص.
+  if p_to = 'completed' then
+    select * into v_booking from bookings where id = p_booking_id for update;
+    if v_booking.status = 'confirmed' and now() < v_booking.starts_at then
+      return jsonb_build_object('ok', false, 'error', 'BOOKING_NOT_STARTED');
+    end if;
   end if;
   v_result := transition_booking(p_booking_id, p_to);
   if not coalesce((v_result ->> 'ok')::boolean, false) then

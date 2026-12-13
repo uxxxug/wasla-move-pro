@@ -110,6 +110,12 @@ async function publishedOffering(owner: Who | number = "provider"): Promise<stri
   return id;
 }
 
+/** يُعيدُ وقتَ الحجزِ إلى الماضي (ساعتانِ قبلَ الآنَ) ليصيرَ إكمالُه قانونيًّا — بلا تغييرٍ في الحالة. */
+async function startedAlready(bookingId: string): Promise<void> {
+  await sql`update bookings set starts_at = now() - interval '2 hours', ends_at = now() - interval '1 hour'
+             where id = ${bookingId}`;
+}
+
 const book = (who: Who | number, offeringId: string, from: number, to: number, key?: string) =>
   command(who, {
     type: "book_offering",
@@ -211,6 +217,11 @@ describeIf("WR-89/WR-90 — سوقُ Move عبرَ HTTP على قاعدةٍ حق
     });
     expect(confirmed.status).toBe(200);
     expect(confirmed.json.booking).toMatchObject({ status: "confirmed", role: "provider" });
+    // مراجعةُ PR #61: لا إكمالَ قبلَ بدءِ الوقت — وإلّا فُتِحَت نافذةُ التقييمِ لخدمةٍ لم تقع.
+    expect(
+      await command("provider", { type: "transition_booking", bookingId, to: "completed" }),
+    ).toEqual({ status: 409, json: { ok: false, error: "BOOKING_NOT_STARTED" } });
+    await startedAlready(bookingId);
     const completed = await command("provider", {
       type: "transition_booking",
       bookingId,
@@ -312,6 +323,29 @@ describeIf("WR-89/WR-90 — سوقُ Move عبرَ HTTP على قاعدةٍ حق
       ok: false,
       error: "SELF_BOOKING",
     });
+  });
+
+  it("مراجعةُ PR #61: عرضٌ بلا مزوّدٍ مربوطٍ لا يُستكشَفُ ولا يُفصَّلُ ولا يُحجَزُ عبرَ الشبكة", async () => {
+    const [made] = await sql<{ r: { offering: { id: string } } }[]>`
+      select create_service_offering(${cityId}::uuid, 'opaque-unlinked', 'car', '{"seats": 4}'::jsonb) as r`;
+    const id = made?.r.offering.id as string;
+    await sql`select set_service_offering_status(${id}::uuid, 'opaque-unlinked', 'published')`;
+    const explore = await as("customer", "GET", "/v1/move/explore?kind=car&limit=50");
+    expect(explore.status).toBe(200);
+    expect(explore.json.items.some((i: { id: string }) => i.id === id)).toBe(false);
+    expect(explore.json.items.every((i: { city_id?: string }) => i.city_id === undefined)).toBe(
+      true,
+    );
+    expect(await as("customer", "GET", `/v1/move/offerings/${id}`)).toEqual({
+      status: 404,
+      json: { ok: false, error: "OFFERING_NOT_FOUND" },
+    });
+    expect(await book("customer", id, 9, 10)).toEqual({
+      status: 404,
+      json: { ok: false, error: "OFFERING_NOT_FOUND" },
+    });
+    // والمؤشّرُ على عرضٍ غيرِ مربوطٍ مرفوضٌ كالمجهول.
+    expect((await as("customer", "GET", `/v1/move/explore?after=${id}`)).status).toBe(400);
   });
 
   it("العميلُ يُلغي وحدَه، والمزوّدُ يرفضُ، والانتقالُ غيرُ القانونيِّ 409", async () => {
@@ -418,6 +452,7 @@ describeIf("WR-89/WR-90 — سوقُ Move عبرَ HTTP على قاعدةٍ حق
       bookingId: done,
       to: "confirmed",
     });
+    await startedAlready(done);
     await command(provider.telegramId, {
       type: "transition_booking",
       bookingId: done,
