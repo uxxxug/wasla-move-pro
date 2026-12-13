@@ -1815,7 +1815,9 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 20
     env:
       # التزامُ CORE الذي تُقاسُ عليه الرحلة. CORE يُعلِنُ `engines.node >=26`.
-      WASLA_CORE_SHA: 0453cb3384730d8b45a03293c62b9810d384e7f1
+      # تحديثٌ (2026-12-13): من 0453cb3 إلى main الحاليِّ effbaa5 — الفرقُ ثلاثةُ commits (books/registry)
+      # لا تمسُّ ربطَ الحسابات، والرحلةُ 8/8 عليه محلّيًّا.
+      WASLA_CORE_SHA: effbaa5e3ec76c7b8b1bd49afccf27935ceecc59
       PG_ADMIN_URL: postgres://postgres:postgres@127.0.0.1:5432
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
