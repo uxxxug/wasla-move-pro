@@ -159,7 +159,7 @@ export const SKIP_REGISTRY: readonly SkipEntry[] = [
   {
     file: "tests/integration/booking-rating-db.test.ts",
     suites: ["WR-90 — تقييمُ الحجزِ على قاعدةٍ حقيقيّة"],
-    skipped: 10,
+    skipped: 11,
     gate: "TEST_DATABASE_URL",
     reason:
       "يُثبِتُ تقييمَ الحجزِ بعدَ إكمالِه على PostgreSQL حقيقيّةٍ: نافذةُ التعديلِ تُقرأُ من platform_settings فعلًا، وتقييمانِ متزامنانِ يتسلسلانِ تحتَ قفلِ صفِّ الحجز، وسجلُّ التدقيقِ للإلحاقِ فقط بمشغِّلٍ — ولا يُثبِتُ شيئًا من ذلك بديلٌ في الذاكرة.",
@@ -182,6 +182,20 @@ export const SKIP_REGISTRY: readonly SkipEntry[] = [
     owner: "منفّذ المستودع",
     criticalPath: null,
     runsIn: "كتالوجُ القدرةِ وحجزُ العرضِ وإعادةُ الحجزِ على PostgreSQL حقيقيٍّ (WR-89 · WR-90)",
+    whyNotRun: null,
+  },
+  {
+    file: "tests/integration/move-market-api.test.ts",
+    suites: ["WR-89/WR-90 — سوقُ Move عبرَ HTTP على قاعدةٍ حقيقيّة"],
+    skipped: 11,
+    gate: "TEST_DATABASE_URL",
+    reason:
+      "يُثبِتُ سوقَ Move عبرَ البوّابةِ الحقيقيّةِ وجلسةٍ موقَّعةٍ على PostgreSQL حقيقيّة: عزلُ الأطرافِ بصفوفِ الربط، والحجزُ المتزامنُ عبرَ HTTP بلا تداخل، والتصديرُ والمحوُ لصفوفِ الربط، وصلاحيّاتُ الدوالِّ وRLS — ولا بديلَ في الذاكرةِ يُنمذِجُ ذلك.",
+    activation:
+      "تُضبَط TEST_DATABASE_URL على قاعدةٍ حقيقيّةٍ بالهجرات مطبَّقة. يفعله CI في الوظيفة «تكامل على PostgreSQL حقيقي»، ويفعله المطوّرُ محلّياً بحاويةِ postgres.",
+    owner: "منفّذ المستودع",
+    criticalPath: null,
+    runsIn: "سوقُ Move عبرَ HTTP بجلسةٍ حقيقيّةٍ على PostgreSQL حقيقيٍّ (WR-89 · WR-90)",
     whyNotRun: null,
   },
   {

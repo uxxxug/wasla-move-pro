@@ -77,6 +77,7 @@ import {
   type OperatingCityRouteDependencies,
 } from "./routes/me-operating-city.ts";
 import { createPlacesRoutes, type PlacesRouteDependencies } from "./routes/me-places.ts";
+import { createMoveMarketRoutes, type MoveMarketRouteDependencies } from "./routes/move-market.ts";
 import {
   createNegotiationRoutes,
   type NegotiationRouteDependencies,
@@ -186,6 +187,8 @@ export interface ServerDependencies {
   readonly networkResolve?: NetworkResolveRouteDependencies;
   /** WR-64 (ADR 0326): العلاقاتُ والدوائرُ وبطاقةُ الثقةِ والتزكيات. */
   readonly trustNetwork?: TrustNetworkRouteDependencies;
+  /** WR-89/WR-90: سوقُ Move — الكتالوجُ والاستكشافُ والعروضُ والحجزُ والتقييم (`/v1/move/*`). */
+  readonly moveMarket?: MoveMarketRouteDependencies;
   /** R1 · ADR 0252: المدينةُ التشغيليّةُ للراكبِ من آخرِ موقعٍ صالح — بنمطِ أخواتِها. */
   readonly operatingCity?: OperatingCityRouteDependencies;
   readonly notificationPrefs?: NotificationPrefsRouteDependencies;
@@ -425,6 +428,9 @@ export function createServer(deps: ServerDependencies): Hono {
   }
   if (deps.trustNetwork !== undefined) {
     app.route("/", createTrustNetworkRoutes(deps.trustNetwork));
+  }
+  if (deps.moveMarket !== undefined) {
+    app.route("/", createMoveMarketRoutes(deps.moveMarket));
   }
   if (deps.operatingCity !== undefined) {
     app.route("/", createOperatingCityRoutes(deps.operatingCity));

@@ -139,6 +139,36 @@ describeIf("WR-90 — تقييمُ الحجزِ على قاعدةٍ حقيقيّ
     expect(restored[0]?.value).toBe(72);
   });
 
+  it("نافذةٌ كسريّة: الإعدادُ يُقرأُ كما هوَ ولا يُقرَّبُ إلى ساعةٍ صحيحة (P4)", async () => {
+    const id = await completedBooking();
+    await sql`update bookings set completed_at = now() - interval '40 minutes' where id = ${id}::uuid`;
+    await sql
+      .begin(async (tx) => {
+        // التقريبُ السابقُ (`::integer`) جعلَ 0.5 ساعةً واحدةً فبقيت النافذةُ مفتوحةً بعد 40 دقيقة.
+        await tx`update platform_settings set value = '0.5'::jsonb
+                where city_id = ${cityId}::uuid and key = 'booking_rating_edit_window_hours'`;
+        const closed = await tx<{ result: { ok: boolean; error?: string } }[]>`
+        select rate_booking(${id}::uuid, 'u1', 5) as result`;
+        expect(closed[0]?.result).toEqual({ ok: false, error: "RATING_WINDOW_CLOSED" });
+
+        // والتقريبُ نفسُه جعلَ 0.4 صفرًا فأغلقَها فورًا؛ 0.75 (45 دقيقة) تُبقيها مفتوحة.
+        await tx`update platform_settings set value = '0.75'::jsonb
+                where city_id = ${cityId}::uuid and key = 'booking_rating_edit_window_hours'`;
+        const open = await tx<{ result: { ok: boolean; rating?: unknown } }[]>`
+        select rate_booking(${id}::uuid, 'u1', 5) as result`;
+        expect(open[0]?.result).toMatchObject({ ok: true, created: true });
+        const exact = await tx<{ exact: boolean }[]>`
+        select (find_booking_rating(${id}::uuid) -> 'rating' ->> 'edit_closes_at')::timestamptz
+                 = b.completed_at + interval '45 minutes' as exact
+          from bookings b where b.id = ${id}::uuid`;
+        expect(exact[0]?.exact).toBe(true);
+        throw new Error("ROLLBACK_ON_PURPOSE");
+      })
+      .catch((error: unknown) => {
+        if (String((error as Error).message) !== "ROLLBACK_ON_PURPOSE") throw error;
+      });
+  });
+
   it("تقييمانِ أوّلانِ متزامنانِ من مقيِّمَينِ ⇒ صفٌّ واحدٌ وسطرُ إنشاءٍ واحد", async () => {
     const id = await completedBooking();
     const results = await Promise.all(

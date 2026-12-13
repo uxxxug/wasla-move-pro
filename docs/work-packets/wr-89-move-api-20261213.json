@@ -1,0 +1,85 @@
+{
+  "id": "wr-89-move-api-20261213",
+  "goal": "WR-89 (الشريحةُ الثانية) ومعها WR-90 (الرابعة): واجهةُ سوقِ Move عبرَ HTTP — الاستكشافُ والعروضُ والحجزُ وإعادةُ الحجزِ والتقييمُ بجلسةٍ موقَّعةٍ وحدٍّ لكلِّ مستخدمٍ وعقدٍ مكتوبٍ مقارَنٍ بالشيفرة، وربطُ المزوّدِ والعميلِ بحساباتِهما (فيُحسَمُ مَن يملكُ ماذا ويشملُهما التصديرُ والمحو)، وإصلاحُ تقريبِ نافذةِ التقييمِ الكسريّة (P4).",
+  "canonical_source": [
+    "docs/roadmap/execution/STATUS.md",
+    "docs/wasla-pro/20-move-marketplace.md",
+    "docs/wasla-pro/21-move-api.md",
+    "docs/adr/0342-booking-overlap-exclusion-constraint.md"
+  ],
+  "implementation": [
+    ".env.example",
+    ".github/workflows/ci.yml",
+    "apps/gateway/src/index.ts",
+    "apps/gateway/src/rate-limit/policy.ts",
+    "apps/gateway/src/routes/move-market.ts",
+    "apps/gateway/src/server.ts",
+    "packages/application/catalog/move-market.ts",
+    "packages/infrastructure/catalog/postgres-move-market-store.ts",
+    "packages/infrastructure/db/schema-contract.ts",
+    "packages/shared/config/erasure-policy.ts",
+    "packages/shared/config/retention-policy.ts",
+    "scripts/lib/rollback-registry.ts",
+    "scripts/lib/skip-registry.ts",
+    "scripts/lib/wasla-boundary-registry.ts",
+    "scripts/lib/wasla-migration-matrix.ts",
+    "supabase/migrations/20261215150000_wr_90_rating_window_exact.sql",
+    "supabase/migrations/20261215150100_wr_89_move_api_parties.sql",
+    "tests/integration/booking-rating-db.test.ts",
+    "tests/integration/move-market-api.test.ts",
+    "tests/unit/check-migration-matrix.test.ts",
+    "tests/unit/move-api-contract.test.ts",
+    "tests/unit/move-market-routes.test.ts",
+    "tests/unit/rate-limit-enforced.test.ts",
+    "tests/unit/skip-audit.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/migration/matrix.md",
+    "docs/roadmap/execution/STATUS.md",
+    "docs/wasla-pro/10-data.md",
+    "docs/wasla-pro/14-test-log.md",
+    "docs/wasla-pro/21-move-api.md",
+    "docs/wasla/boundary-audit.md"
+  ],
+  "decision": "النسبةُ إلى إنسانٍ في صفَّي ربطٍ (move_offering_providers وmove_booking_customers) لا في الأعمدةِ القائمة: service_offerings وbookings وbooking_ratings تبقى بلا معرّفِ حساب (provider_ref = 'linked' وrater_ref = 'customer')، فالمحوُ حذفُ صفِّ الربطِ بعدَ إلغاءِ النشطِ وأرشفةِ العروض ويبقى ما وقعَ شهادةً بلا إنسان. وكلُّ أمرٍ دالّةُ move_* واحدةٌ تأخذُ معرّفَ الحسابِ من الجلسةِ وتفوّضُ الدوالَّ القائمةَ (book_offering ← create_booking بقفلِها وقيدِ EXCLUDE) فلا يُكرَّرُ منطقُ التزامن. وغيرُ الطرفِ يرى «غيرَ موجود» لا «غيرَ مسموح». والمساراتُ مركَّبةٌ دائمًا ومُطفأةٌ بمخزنٍ غيرِ محقونٍ ما لم يكن MOVE_MARKET_API=enabled، لأنَّ السوقَ لا يُفتَحُ لمزوّدينَ حقيقيّينَ قبلَ إثباتِ ربطِ الهويّة. ونافذةُ التقييمِ بالثواني (make_interval(secs => …)) لا بتقريبِ الساعات.",
+  "tests": [
+    "tests/unit/move-market-routes.test.ts",
+    "tests/unit/move-api-contract.test.ts",
+    "tests/integration/move-market-api.test.ts",
+    "tests/integration/booking-rating-db.test.ts"
+  ],
+  "evidence": [
+    {
+      "command": "CI_REQUIRE_DB=1 TEST_DATABASE_URL=… bun test tests/integration/move-market-api.test.ts",
+      "result": "11/11 ناجحة على PostgreSQL 18 محلّيًّا بكلِّ الهجرات (426) على قاعدةٍ جديدة"
+    },
+    {
+      "command": "CI_REQUIRE_DB=1 TEST_DATABASE_URL=… bun test tests/integration/booking-rating-db.test.ts (على تعريفِ 20261215130000 ثمّ بعدَ 20261215150000)",
+      "result": "ضابطٌ سلبيّ: 10 نجح و1 سقط قبلَ الإصلاح؛ 11/11 بعدَه"
+    },
+    {
+      "command": "23 ملفَّ تكاملٍ تمسُّ erase_my_account/export_my_data أو الحجوز، وملفّاتُ الصلاحيّاتِ وRLS",
+      "result": "كلُّها ناجحة؛ وwr-62-tombstones-restrict يسقطُ على main أيضًا محلّيًّا (PostgreSQL 18 يُبلِغُ 23001) — ليسَ من التغيير"
+    },
+    {
+      "command": "bun test tests/unit",
+      "result": "8047 ناجحة · 0 فاشلة (قبلَ إضافةِ move-api-contract، و4/4 لها)"
+    },
+    {
+      "command": "bun run lint && bun run typecheck",
+      "result": "نظيفان"
+    },
+    {
+      "command": "حلقةُ خطواتِ verify في ci.yml",
+      "result": "كلُّها ناجحةٌ عدا ثلاثةٍ تحتاجُ بيئةَ CI (performance-budget وsingle-origin-assets يقرآنِ مُخرَجَ البناء، وrun-manifest يحتاجُ JOB_NAME)"
+    }
+  ],
+  "not_done": [
+    "سحبُ التقييمِ (§5.2)، وتقييمُ المزوّدِ للعميل، وقناةُ تواصلٍ بينَ الطرفَين.",
+    "تفعيلُ MOVE_MARKET_API لمزوّدينَ حقيقيّينَ قبلَ إثباتِ ربطِ الهويّة (P-1.7).",
+    "واجهاتُ المزوّدِ والعميلِ والإدارةِ في Mini App.",
+    "النشرُ والهجرةُ الإنتاجيّة."
+  ]
+}

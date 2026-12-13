@@ -316,6 +316,14 @@ describe("تحديدُ المعدَّلِ مقيسٌ على الردِّ لا م
       // WR-92: «تسجيل الدخول بتيليجرام» — مقيسٌ بأرقامِ السِجلِّ حتى 429 في
       // `tests/unit/telegram-login-widget.test.ts` (30/دقيقة للعنوان).
       "POST /v1/session/telegram-login",
+      // WR-89/WR-90: سوقُ Move — الستّةُ مقيسةٌ بأرقامِ السِجلِّ حتى 429 في
+      // `tests/unit/move-market-routes.test.ts` («الحدودُ الستّةُ بأرقامِ السِجلِّ نفسِها حتى 429»).
+      "GET /v1/move/catalog",
+      "GET /v1/move/explore",
+      "GET /v1/move/offerings/:offeringId",
+      "GET /v1/move/me",
+      "GET /v1/move/bookings/:bookingId",
+      "POST /v1/move/commands",
     ]);
     const unmeasured = limited.filter(
       (name) => !measured.has(name) && !measuredElsewhere.has(name),
