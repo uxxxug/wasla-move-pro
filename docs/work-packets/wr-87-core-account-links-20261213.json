@@ -1,0 +1,84 @@
+{
+  "id": "wr-87-core-account-links-20261213",
+  "goal": "WR-87: تركيبُ عميلِ core-account-links في البوّابة — ربطُ حسابِ Move بهويّةِ CORE بفعلٍ صريحٍ ومعرّفٍ مُتحقَّق (initData تيليجرامَ موقَّعٍ لصاحبِ الجلسة)، والتعارضُ حالةُ مراجعةٍ مركزيّةٌ في CORE، والفكُّ بعدَ الحكمِ بفعلِ مشغِّلٍ بمساواةِ المعرّف، ومرآةٌ وسجلٌّ إلحاقيّ، وإثباتُ الرحلةِ كاملةً على خادمِ CORE حقيقيّ.",
+  "canonical_source": [
+    "docs/roadmap/execution/STATUS.md",
+    "docs/wasla-pro/19-identity-link.md",
+    "docs/adr/0341-resume-core-integration-independent-product-identity.md"
+  ],
+  "implementation": [
+    ".env.example",
+    ".github/workflows/ci.yml",
+    ".gitignore",
+    "apps/gateway/src/index.ts",
+    "apps/gateway/src/rate-limit/policy.ts",
+    "apps/gateway/src/routes/move-core-link.ts",
+    "apps/gateway/src/server.ts",
+    "package.json",
+    "packages/application/identity/core-account-link.ts",
+    "packages/infrastructure/db/schema-contract.ts",
+    "packages/infrastructure/identity/postgres-core-account-link-store.ts",
+    "packages/infrastructure/wasla/core-account-link-client.ts",
+    "packages/shared/config/erasure-policy.ts",
+    "packages/shared/config/retention-policy.ts",
+    "scripts/ci/core-live-up.sh",
+    "scripts/core-account-link-review-unlink.ts",
+    "scripts/lib/skip-registry.ts",
+    "scripts/lib/wasla-boundary-registry.ts",
+    "scripts/lib/wasla-migration-matrix.ts",
+    "supabase/migrations/20261218120000_wr_87_core_account_links.sql",
+    "tests/core-live/core-account-link-live.test.ts",
+    "tests/unit/check-migration-matrix.test.ts",
+    "tests/unit/core-account-link-client.test.ts",
+    "tests/unit/move-core-link-routes.test.ts",
+    "tests/unit/rate-limit-enforced.test.ts",
+    "tests/unit/skip-audit.test.ts"
+  ],
+  "state": [
+    "docs/SYSTEM_STATE.md"
+  ],
+  "roadmap": [
+    "ROADMAP.md"
+  ],
+  "affected_docs": [
+    "docs/api.md",
+    "docs/migration/matrix.md",
+    "docs/roadmap/execution/STATUS.md",
+    "docs/wasla-pro/14-test-log.md",
+    "docs/wasla-pro/19-identity-link.md",
+    "docs/wasla/boundary-audit.md"
+  ],
+  "decision": "لا ربطَ إلّا بفعلٍ صريحٍ و`initData` تيليجرامَ موقَّعٍ طازجٍ يساوي معرّفُه معرّفَ الجلسة، و`verified_at` وقتُ التوقيع؛ لا هاتفَ ولا اسمَ ولا تشابه. تعارضُ CORE يبقى حالةَ مراجعةٍ في CORE تُقرأُ حيّةً — لا جدولَ مراجعةٍ في Move. الفكُّ بعدَ حكمِ upheld أمرُ مشغِّلٍ مُسمّى يشترطُ أن يكونَ ربطُ الحسابِ المُسمّى النشطُ عندَ CORE هوَ الربطَ الحاجبَ عينَه، ولا يُعيدُ ربطَ الطالبِ آليًّا. المرآةُ تُكتَبُ بعدَ جوابِ CORE وحدَه؛ والمحوُ يحذفُها ولا يفكُّ عندَ CORE ويقولُها في الإيصال. والمساراتُ مُطفأةٌ ما لم يكن MOVE_CORE_ACCOUNT_LINKS=enabled.",
+  "tests": [
+    "tests/core-live/core-account-link-live.test.ts",
+    "tests/unit/move-core-link-routes.test.ts",
+    "tests/unit/core-account-link-client.test.ts"
+  ],
+  "evidence": [
+    {
+      "command": "scripts/ci/core-live-up.sh ثمّ TEST_DATABASE_URL=… bun run test:core-live",
+      "result": "8/8 على خادمِ CORE حقيقيٍّ (0453cb3، NODE_ENV=production) وPostgreSQL 18 محلّيًّا بكلِّ الهجرات (427)؛ وcheck-no-skipped-tests على السجلّ: 8 ناجحة · 0 متجاوَزة"
+    },
+    {
+      "command": "bun test tests/unit",
+      "result": "كلُّها ناجحةٌ بعدَ تحديثِ عدّاداتِ السجلّاتِ بتاريخِها (skip-registry 257/2105، مصفوفةُ الهجرة 118، rate-limit-enforced)"
+    },
+    {
+      "command": "bun test tests/integration (قاعدةٌ جديدةٌ بكلِّ الهجرات)",
+      "result": "انظر سجلَّ الاختبارِ في docs/wasla-pro/14-test-log.md"
+    },
+    {
+      "command": "bunx tsc --noEmit && biome check",
+      "result": "نظيفان"
+    },
+    {
+      "command": "حلقةُ خطواتِ verify في ci.yml",
+      "result": "كلُّها ناجحةٌ عدا ثلاثةٍ تحتاجُ بيئةَ CI (performance-budget وsingle-origin-assets يقرآنِ مُخرَجَ البناء، وrun-manifest يحتاجُ JOB_NAME)"
+    }
+  ],
+  "not_done": [
+    "رمزُ خدمةِ wasla-move الإنتاجيُّ من مالكِ CORE وتفعيلُ الرايةِ في النشر (قرارُ مالك).",
+    "واجهةُ Mini App لزرِّ الربطِ وعرضِ حالةِ المراجعة.",
+    "النشرُ والهجرةُ الإنتاجيّة."
+  ]
+}
