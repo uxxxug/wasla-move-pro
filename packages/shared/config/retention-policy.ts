@@ -191,6 +191,12 @@ export const TABLE_RETENTION: Readonly<Record<string, RetentionClass>> = {
   move_offering_providers: RETENTION_CLASSES.lifecycleBound,
   move_booking_customers: RETENTION_CLASSES.lifecycleBound,
   /**
+   * `WR-87` (`20261218120000`): مرآةُ ربطِ CORE تعيشُ ما عاشَ الحسابُ وتُحذَفُ بالمحو؛ وسجلُّها
+   * الإلحاقيُّ تدقيقٌ بلا إنسانٍ كـ`booking_rating_audit`، لا مؤقِّتَ يحذفُ منه.
+   */
+  move_core_account_links: RETENTION_CLASSES.lifecycleBound,
+  move_core_account_link_events: RETENTION_CLASSES.auditUnboundedUntilCompliance,
+  /**
    * `F12-08`: سجلُّ حوادثِ اختراقِ البياناتِ الشخصيّةِ — المادةُ ٢٤ من اللائحةِ
    * التنفيذيّةِ لـPDPL تُلزِمُ بالاحتفاظِ بنسخِ البلاغاتِ والإجراءاتِ
    * التصحيحيّةِ والأدلّةِ. ولا مدّةَ محسومةً بعدُ (`pendingDecision`)،

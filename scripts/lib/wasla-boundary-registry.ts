@@ -477,6 +477,22 @@ export const WASLA_BOUNDARY_INVENTORY: readonly BoundaryEntry[] = [
       "الحجزُ وتقييمُه في MOVE (`DEC-26`)، وصفُّ الربطِ هوَ وحدَه ما ينسبُهما إلى حسابٍ فيُحذَفُ بالمحوِ؛ يشيرُ إلى `users` اليومَ ويُعادُ توجيهُه إلى هويّةِ CORE في موجتِها لا يُنقَلُ إليها.",
   },
   {
+    table: "move_core_account_link_events",
+    concern: "سجلُّ إلحاقِ أفعالِ ربطِ الحسابِ بـCORE بمرجعٍ معتم (WR-87)",
+    owner: "MOVE",
+    disposition: "KEEP",
+    rationale:
+      "تدقيقُ فعلِ المنتجِ نفسِه على طبقةِ الربط (ربطٌ، تعارضٌ أُحيلَ إلى مراجعةِ CORE، فكٌّ صريح)؛ سجلُّ الربطِ نفسُه ومراجعتُه في CORE (ADR 0027 · 0031)، وهذا شاهدُ Move على ما طلبَ وما أُجيب.",
+  },
+  {
+    table: "move_core_account_links",
+    concern: "مرآةُ حالةِ ربطِ حسابِ Move بطبقةِ الربطِ في CORE (WR-87)",
+    owner: "MOVE",
+    disposition: "KEEP",
+    rationale:
+      "CORE مصدرُ حقيقةِ الربطِ وحالاتِ مراجعتِه؛ وهذه مرآةٌ لحسابٍ في Move تعرضُ حالتَه ومعرّفَ مراجعتِه بلا طابورٍ موازٍ، وتُحذَفُ بالمحو. لا تُنقَلُ إلى CORE لأنَّ لـCORE سجلَّه.",
+  },
+  {
     table: "move_event_outbox",
     concern: "صندوقُ صادرِ أحداثِ `move.job.*`",
     owner: "MOVE",

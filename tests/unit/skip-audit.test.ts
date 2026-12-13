@@ -1114,7 +1114,8 @@ describe("السجلُّ الحقيقيُّ — أرقامٌ مقيسةٌ مُث
     // زيادةٌ (WR-90 · الشريحةُ 2 · 2026-12-13): 254 — ملفُّ `tests/integration/booking-rating-db.test.ts`.
     // زيادةٌ (WR-89 · كتالوجُ القدرة · 2026-12-13): 255 — ملفُّ `tests/integration/service-catalog-db.test.ts`.
     // زيادةٌ (WR-89/WR-90 · سوقُ Move عبرَ HTTP · 2026-12-13): 256 — ملفُّ `tests/integration/move-market-api.test.ts`.
-    expect(SKIP_REGISTRY).toHaveLength(256);
+    // زيادةٌ (WR-87 · رحلةُ ربطِ CORE الحيّة · 2026-12-13): 257 — ملفُّ `tests/core-live/core-account-link-live.test.ts`.
+    expect(SKIP_REGISTRY).toHaveLength(257);
     // زيادةٌ (WR-39 · المحوُ الفوريُّ للوسائطِ · 2026-11-04): 227 —
     // `wr-39-erasure-media-purge.test.ts` (ستُّ حالاتٍ على PostgreSQL حقيقيٍّ
     // في وظيفةِ التكاملِ).
@@ -1177,7 +1178,8 @@ describe("السجلُّ الحقيقيُّ — أرقامٌ مقيسةٌ مُث
     // زيادةٌ (WR-89 · كتالوجُ القدرة · 2026-12-13): 2085 — حالاتُ `service-catalog-db.test.ts` الثلاثَ عشرة.
     // زيادةٌ (WR-89/WR-90 · سوقُ Move عبرَ HTTP · 2026-12-13): 2097 — حالاتُ `move-market-api.test.ts`
     // الإحدى عشرة، وحالةُ النافذةِ الكسريّةِ (P4) في `booking-rating-db.test.ts`.
-    expect(SKIP_REGISTRY.reduce((sum, entry) => sum + entry.skipped, 0)).toBe(2097);
+    // زيادةٌ (WR-87 · رحلةُ ربطِ CORE الحيّة · 2026-12-13): 2105 — حالاتُ `core-account-link-live.test.ts` الثماني.
+    expect(SKIP_REGISTRY.reduce((sum, entry) => sum + entry.skipped, 0)).toBe(2105);
     // زيادةٌ (WR-42 · التدخّلُ الإداريُّ · 2026-11-04): 1834 — حالاتُ
     // `wr-42-admin-order-intervention.test.ts` الثماني، ثمَّ 1836 بعدَ ملاحظتَي
     // المراجعةِ: حالتا `NULL` و`scheduled`.

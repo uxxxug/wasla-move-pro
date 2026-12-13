@@ -1954,6 +1954,63 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
 
   {
     method: "GET",
+    path: "/v1/move/identity/core-link",
+    file: "apps/gateway/src/routes/move-core-link.ts",
+    exposure: "مُصادَقٌ بجلسةٍ",
+    limits: [
+      {
+        limit: 120,
+        windowSeconds: 3600,
+        keyDimension: "جلسةٌ موقَّعةٌ منّا",
+        wiredIn:
+          'apps/gateway/src/index.ts:limiterFor("GET", "/v1/move/identity/core-link", "جلسةٌ موقَّعةٌ منّا")',
+        rationale:
+          "حالةُ ربطِ الحسابِ بـCORE وحالةُ مراجعتِه تُقرأُ عندَ فتحِ صفحةِ الهويّةِ وبعدَ كلِّ فعل؛ والتعارضُ يُسأَلُ CORE عنه حيًّا، فمئةٌ وعشرونَ في الساعةِ تسعُ متابعةَ مراجعةٍ وتمنعُ أن يصيرَ المسارُ مضخّةً نحوَ CORE.",
+      },
+    ],
+    exemption: null,
+  },
+
+  {
+    method: "POST",
+    path: "/v1/move/identity/core-link",
+    file: "apps/gateway/src/routes/move-core-link.ts",
+    exposure: "مُصادَقٌ بجلسةٍ",
+    limits: [
+      {
+        limit: 10,
+        windowSeconds: 3600,
+        keyDimension: "جلسةٌ موقَّعةٌ منّا",
+        wiredIn:
+          'apps/gateway/src/index.ts:limiterFor("POST", "/v1/move/identity/core-link", "جلسةٌ موقَّعةٌ منّا")',
+        rationale:
+          "الربطُ فعلٌ صريحٌ نادر: كلُّ نداءٍ تحقّقٌ من initData ونداءٌ إلى CORE قد يفتحُ حالةَ مراجعة. عشرةٌ في الساعةِ تسعُ إعادةَ محاولةٍ بعدَ فشلِ شبكةٍ وبعدَ حكمِ مراجعة، وتمنعُ إغراقَ CORE بالتعارضات.",
+      },
+    ],
+    exemption: null,
+  },
+
+  {
+    method: "POST",
+    path: "/v1/move/identity/core-link/unlink",
+    file: "apps/gateway/src/routes/move-core-link.ts",
+    exposure: "مُصادَقٌ بجلسةٍ",
+    limits: [
+      {
+        limit: 10,
+        windowSeconds: 3600,
+        keyDimension: "جلسةٌ موقَّعةٌ منّا",
+        wiredIn:
+          'apps/gateway/src/index.ts:limiterFor("POST", "/v1/move/identity/core-link/unlink", "جلسةٌ موقَّعةٌ منّا")',
+        rationale:
+          "الفكُّ الصريحُ بطلبِ صاحبِ الحسابِ نادرٌ كالربط، وكلُّه نداءٌ إلى CORE يُدقَّقُ هناك وهنا: عشرةٌ في الساعةِ كالربطِ تمنعُ تذبذبَ ربطٍ وفكٍّ آليًّا.",
+      },
+    ],
+    exemption: null,
+  },
+
+  {
+    method: "GET",
     path: "/v1/me/operating-city",
     file: "apps/gateway/src/routes/me-operating-city.ts",
     exposure: "مُصادَقٌ بجلسةٍ",
@@ -2680,9 +2737,12 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
  * 214 → 220 و30 → 36 في 2026-12-13 (WR-89/WR-90): `/v1/move/catalog` و`/v1/move/explore` و
  *   `/v1/move/offerings/:offeringId` و`/v1/move/me` و`/v1/move/bookings/:bookingId` و`POST /v1/move/commands`
  *   — سوقُ Move، مُصادَقةٌ بجلسةٍ ومحدودةٌ بالمستخدم، ومقيسةٌ حتّى 429 في `tests/unit/move-market-routes.test.ts`.
+ * 220 → 223 و36 → 39 في 2026-12-13 (WR-87): `GET`/`POST /v1/move/identity/core-link` و
+ *   `POST /v1/move/identity/core-link/unlink` — ربطُ الحسابِ بطبقةِ الربطِ في CORE، مُصادَقةٌ بجلسةٍ
+ *   ومحدودةٌ بالمستخدم، ومقيسةٌ حتّى 429 في `tests/unit/move-core-link-routes.test.ts`.
  */
-export const ROUTE_POLICY_COUNT = 220;
-export const LIMITED_ROUTE_COUNT = 36;
+export const ROUTE_POLICY_COUNT = 223;
+export const LIMITED_ROUTE_COUNT = 39;
 /** 4 → 5 في 2026-10-18 (ADR 0287): `/internal/realtime/rider-trip-signal` بسرٍّ مشتركٍ كأختِه.
  *  5 → 6 في 2026-10-30: `/internal/realtime/chat-signal` بسرٍّ مشتركٍ كأختَيه. */
 export const EXEMPT_ROUTE_COUNT = 6;
