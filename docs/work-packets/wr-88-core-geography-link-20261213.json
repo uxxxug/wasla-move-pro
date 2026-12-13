@@ -12,7 +12,8 @@
     "scripts/lib/skip-registry.ts",
     "supabase/migrations/20261216100000_wr_88_core_geography_link.sql",
     "tests/integration/core-geography-link-db.test.ts",
-    "tests/unit/core-geography-link.test.ts"
+    "tests/unit/core-geography-link.test.ts",
+    "tests/unit/skip-audit.test.ts"
   ],
   "state": ["docs/SYSTEM_STATE.md"],
   "roadmap": ["ROADMAP.md"],
@@ -38,6 +39,10 @@
     {
       "command": "bun test tests/unit/core-geography-link.test.ts",
       "result": "10/10"
+    },
+    {
+      "command": "bun run scripts/check-state-sync.ts origin/main HEAD",
+      "result": "سببُ إخفاقِ CI (run 49070476908): الـcommit الثاني 58bcfbfb عدّلَ tests/unit/skip-audit.test.ts (عدّاداتُ السجلّ 257/2100) بعدَ كتابةِ الـmanifest فلم يُصرَّح به في implementation. أُضيفَ إليه؛ البوابةُ تسقطُ بدونِه وتمرُّ به محلّيًّا، بلا تعديلٍ في البوابة"
     }
   ]
 }
