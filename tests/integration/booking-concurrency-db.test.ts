@@ -114,6 +114,41 @@ describeIf("WR-90 — الحجزُ على قاعدةٍ حقيقيّة: عقدُ 
     expect(persisted[0]?.count).toBe(1);
   });
 
+  // تحتَ الحمل: نجاحُ سباقٍ منفردٍ ليسَ دليلًا (قد يتسلسلُ صدفة). جولاتٌ متتاليةٌ
+  // من اثني عشرَ إنشاءً متداخلًا متوازيًا، ولكلِّ جولةٍ موردٌ جديد: في كلِّ جولةٍ فائزٌ
+  // واحدٌ والباقي BOOKING_OVERLAP حرفًا — لا STORE_ERROR من «deadlock detected» (40P01)
+  // كانَ يُسقِطُ الخاسرينَ قبلَ قفلِ التسلسلِ في 20261215130300.
+  it("تحتَ الحمل: ستُّ جولاتٍ × ١٢ إنشاءً متداخلًا — فائزٌ واحدٌ لكلِّ جولةٍ ولا STORE_ERROR", async () => {
+    const rounds = 6;
+    const width = 12;
+    for (let round = 0; round < rounds; round += 1) {
+      const ref = resource(`load-${round}`);
+      await avail(ref);
+      const results = await Promise.all(
+        Array.from({ length: width }, (_, index) =>
+          withConnection((repository) =>
+            repository.create({
+              cityId,
+              resourceRef: ref,
+              // نوافذُ مختلفةٌ متداخلةٌ كلُّها في الساعةِ ١٠–١١، لا نافذةٌ واحدةٌ مكرَّرة.
+              startsAt: at(9 + (index % 2)),
+              endsAt: at(11 + (index % 3)),
+              idempotencyKey: crypto.randomUUID(),
+            }),
+          ),
+        ),
+      );
+      const winners = results.filter((result) => result.ok && result.value.created);
+      expect(winners.length).toBe(1);
+      expect(codes(results)).toEqual(Array.from({ length: width - 1 }, () => "BOOKING_OVERLAP"));
+      const persisted = await sql<{ count: number }[]>`
+          select count(*)::int as count from bookings
+           where city_id = ${cityId}::uuid and resource_ref = ${ref}
+             and status in ('requested', 'confirmed')`;
+      expect(persisted[0]?.count).toBe(1);
+    }
+  }, 30_000);
+
   it("حجزانِ غيرُ متداخلَينِ متوازيانِ ينجحانِ كلاهما", async () => {
     const ref = resource("parallel-ok");
     await avail(ref);

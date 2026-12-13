@@ -2116,6 +2116,17 @@ export const ROLLBACK_DECLARATIONS: readonly RollbackDeclaration[] = [
     criticalPath: null,
     documentedIn: null,
   },
+  {
+    migration: "20261215130300_wr_90_booking_create_serialize.sql",
+    change: "revoke_function:create_booking(5)",
+    why: "الهجرةُ `20261215130300` (`WR-90`) تُعيدُ تعريفَ `create_booking` بـ`create or replace` بالتوقيعِ نفسِه لتضيفَ قفلَ معاملةٍ استشاريًّا لكلِّ (مدينة، مورد) قبلَ الإدراج، فيزولُ «deadlock detected» بينَ إدراجاتٍ متداخلةٍ متوازيةٍ في فحصِ قيدِ EXCLUDE، والباقي منسوخٌ حرفًا. والسحبُ بعدَه **إعادةُ قفلِ السطحِ كما كانَ لا تضييقٌ جديدٌ**: الدالّةُ مقفلةٌ عن `public/anon/authenticated` قبلَ التغييرِ وبعدَه. **والعودةُ بالكودِ وحدَه تكفي**: الجوابُ وشكلُه لم يتغيّرا، والقيدُ لم يُمَسّ؛ وأثرُ العودةِ إلى التعريفِ السابقِ عودةُ STORE_ERROR للخاسرينَ تحتَ التزامنِ لا حجزٌ مزدوج.",
+    breaksPreviousRelease: false,
+    rollbackPath: "code-only",
+    coupledDeploy: false,
+    owner: "منفّذ المستودع",
+    criticalPath: null,
+    documentedIn: null,
+  },
 ];
 
 /**

@@ -40,8 +40,9 @@
 --   و`postgres-booking-repository.ts`.
 --
 -- ## التراجع (آمن قبل أيّ كتابة حقيقية)
---   `drop function rate_booking, moderate_booking_rating, find_booking_rating;`
+--   `drop function rate_booking, moderate_booking_rating, find_booking_rating, booking_rating_json;`
 --   `drop table booking_rating_audit, booking_ratings, booking_rating_admin_reasons;`
+--   `drop function booking_rating_audit_append_only;` (بعد حذف الجدول ومشغّلاته)
 --   ثمّ إعادة `transition_booking` و`booking_record_json` من الهجرة 20261215120000،
 --   وإعادة قيد الحالة بلا `rejected`، وحذف `completed_at` وصفّ الإعداد.
 -- ============================================================================
@@ -208,6 +209,9 @@ begin
   raise exception 'BOOKING_RATING_AUDIT_APPEND_ONLY' using errcode = 'P0001';
 end;
 $fn$;
+-- دالّةُ مشغّلٍ لا تُنادى مباشرةً؛ وتنفيذُها يُسحَبُ من الأدوارِ العامّةِ كسابقةِ
+-- `circle_consent_log_append_only` (20261201120000)، فسطحُ الصلاحيّاتِ صفرٌ.
+revoke all on function booking_rating_audit_append_only() from public, anon, authenticated;
 
 drop trigger if exists booking_rating_audit_no_update on booking_rating_audit;
 create trigger booking_rating_audit_no_update
