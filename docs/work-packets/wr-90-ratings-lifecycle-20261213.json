@@ -24,6 +24,8 @@
     "scripts/lib/wasla-boundary-registry.ts",
     "scripts/lib/wasla-migration-matrix.ts",
     "supabase/migrations/20261215130000_wr_90_booking_ratings.sql",
+    "supabase/migrations/20261215130100_wr_90_booking_status_contract.sql",
+    "supabase/migrations/20261215130200_wr_90_booking_status_validate.sql",
     "tests/integration/booking-concurrency-db.test.ts",
     "tests/integration/booking-rating-db.test.ts",
     "tests/support/booking-contract.ts",
@@ -65,6 +67,10 @@
     {
       "command": "npx tsc --noEmit",
       "result": "0 خطأٍ خارجَ apps/miniapp (تبعيّاتُ vite غيرُ مثبّتةٍ في الشجرةِ المحلّيّة؛ يُحكَمُ في CI)"
+    },
+    {
+      "command": "DATABASE_URL=<قاعدة فارغة PG 18.7> bun run scripts/migrate.ts",
+      "result": "421 هجرةً بالترتيب — نجح؛ والتوسيعُ/العقدُ/المصادقةُ في ثلاثةِ ملفّاتٍ بحسبِ check-migration-safety"
     }
   ],
   "not_done": [

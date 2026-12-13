@@ -116,7 +116,7 @@ MOVE: هجراتُ التأجيل تصعدُ على قاعدةٍ فارغةٍ ب
 
 ## زيادةٌ 2026-12-13 — تقييمُ الحجزِ و`rejected` و`completed_at` (`WR-90` الشريحة 2)
 
-- `bookings.status` صارَ خمسَ حالاتٍ بإضافةِ `rejected` (من `requested` وحدَه، نهائيّة، خارجَ قيدِ التداخل)، و`bookings.completed_at` يُختَمُ عندَ الإكمالِ وقيدُ `bookings_completed_at_coherent` يشترطُ وجودَه للمكتملِ وحدَه.
+- `bookings.status` صارَ خمسَ حالاتٍ بإضافةِ `rejected` (من `requested` وحدَه، نهائيّة، خارجَ قيدِ التداخل)، و`bookings.completed_at` يُختَمُ عندَ الإكمالِ وقيدُ `bookings_completed_at_coherent` يشترطُ وجودَه للمكتملِ وحدَه. توسيعُ القيدِ وإضافةُ قيدِ الاتّساقِ في طورِ العقد (`20261215130100`) بـ`not valid`، والمصادقةُ في `20261215130200`.
 - `booking_ratings` — تقييمٌ واحدٌ لكلِّ حجزٍ مكتمل: `rater_ref` مرجعٌ معتمٌ، و`score` 1..5، و`hidden`، و`edit_count`. **لا نصَّ حرَّ** حتّى يُربَطَ المقيِّمُ بحسابِه (`WR-89`).
 - `booking_rating_audit` — سجلُّ إلحاقٍ فقط (`created` · `edited` · `admin_hidden` · `admin_restored`)، والإجراءُ الإداريُّ يشترطُ `reason_code` من `booking_rating_admin_reasons`.
 - `platform_settings.booking_rating_edit_window_hours` — 72 لكلِّ مدينة (قرارُ المالك في `DEC-26`)، تُقرأُ في `rate_booking` بـ`get_setting_number`.

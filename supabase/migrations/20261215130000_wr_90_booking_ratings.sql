@@ -52,13 +52,9 @@ alter table bookings add column if not exists completed_at timestamptz;
 update bookings set completed_at = updated_at
  where status = 'completed' and completed_at is null;
 
-alter table bookings drop constraint if exists bookings_status_valid;
-alter table bookings add constraint bookings_status_valid
-  check (status in ('requested', 'confirmed', 'rejected', 'cancelled', 'completed'));
-
-alter table bookings drop constraint if exists bookings_completed_at_coherent;
-alter table bookings add constraint bookings_completed_at_coherent
-  check ((status = 'completed') = (completed_at is not null));
+-- توسيعُ قيدِ الحالةِ وقيدُ اتّساقِ `completed_at` في طورِ العقدِ
+-- (`20261215130100_wr_90_booking_status_contract.sql`) ثمّ المصادقة
+-- (`20261215130200_wr_90_booking_status_validate.sql`)، كما في سابقة 20261018090100.
 
 create or replace function booking_record_json(b bookings)
 returns jsonb
