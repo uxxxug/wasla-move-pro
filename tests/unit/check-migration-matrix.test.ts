@@ -137,8 +137,10 @@ describe("مصفوفةُ الهجرةِ — الحالةُ الحاضرةُ في
   // و`service_kinds` و`service_offerings`، `NONE` في الموجةِ ٠ لأنّها باقيةٌ في MOVE.
   // والأرقامُ السابقةُ محفوظةٌ لا ممحوّةٌ (`ح-8`).
   it("تغطّي كلَّ جدولٍ في جردِ الحدودِ بلا زيادةٍ", () => {
-    expect(WASLA_MIGRATION_MATRIX.length).toBe(114);
-    expect(new Set(WASLA_MIGRATION_MATRIX.map((e) => e.table)).size).toBe(114);
+    // ثمَّ إلى **116** بصفَّي ربطِ الأطرافِ (`WR-89`/`WR-90` · `20261215150100` · 2026-12-13):
+    // `move_booking_customers` و`move_offering_providers` — بلا هجرةٍ إلى CORE (KEEP).
+    expect(WASLA_MIGRATION_MATRIX.length).toBe(116);
+    expect(new Set(WASLA_MIGRATION_MATRIX.map((e) => e.table)).size).toBe(116);
   });
 
   it("لا مُدخلَ يدّعي تنفيذاً اليومَ — ولا خطّةَ عمودٍ", () => {

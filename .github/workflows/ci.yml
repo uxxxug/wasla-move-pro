@@ -1411,6 +1411,13 @@ jobs:
           TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/waslah
         run: bun test tests/integration/service-catalog-db.test.ts
 
+      # WR-89/WR-90: سوقُ Move عبرَ HTTP — البوّابةُ الحقيقيّةُ وجلسةٌ موقَّعةٌ وصفوفُ ربطِ الأطراف:
+      # عزلُ الأطراف، وحجزٌ متزامنٌ بثماني طلباتٍ بلا تداخل، والتصديرُ والمحوُ، والصلاحيّاتُ وRLS.
+      - name: سوقُ Move عبرَ HTTP بجلسةٍ حقيقيّةٍ على PostgreSQL حقيقيٍّ (WR-89 · WR-90)
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/waslah
+        run: bun test tests/integration/move-market-api.test.ts
+
       # `LOAD-01` (P4) · الدفعةُ الثامنةُ: قراءةُ لوحِ العروضِ بجولةِ قاعدةٍ واحدةٍ —
       # تكافؤٌ حرفيٌّ مع المسارِ القديمِ (لوحٌ + ملاحقٌ + أهليةٌ) وعدّادُ عباراتٍ = 1
       # على قاعدةٍ حقيقيةٍ، واللوحُ الفارغُ ورفضُ USER_NOT_FOUND كما كانَا.

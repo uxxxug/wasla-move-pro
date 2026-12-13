@@ -1841,6 +1841,119 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
 
   {
     method: "GET",
+    path: "/v1/move/catalog",
+    file: "apps/gateway/src/routes/move-market.ts",
+    exposure: "مُصادَقٌ بجلسةٍ",
+    limits: [
+      {
+        limit: 120,
+        windowSeconds: 3600,
+        keyDimension: "جلسةٌ موقَّعةٌ منّا",
+        wiredIn:
+          'apps/gateway/src/index.ts:limiterFor("GET", "/v1/move/catalog", "جلسةٌ موقَّعةٌ منّا")',
+        rationale:
+          "كتالوجُ مدينةِ السائل (مجالاتٌ وأنواعٌ ومواصفاتُ سماتٍ): يُقرأُ عندَ فتحِ السوقِ وعندَ إنشاءِ عرض، ومئةٌ وعشرونَ في الساعةِ تسعُ جلسةً كاملةً وتمنعُ الاستطلاعَ الآليّ. والجوابُ مرجعيٌّ لا شخصيّ.",
+      },
+    ],
+    exemption: null,
+  },
+
+  {
+    method: "GET",
+    path: "/v1/move/explore",
+    file: "apps/gateway/src/routes/move-market.ts",
+    exposure: "مُصادَقٌ بجلسةٍ",
+    limits: [
+      {
+        limit: 240,
+        windowSeconds: 3600,
+        keyDimension: "جلسةٌ موقَّعةٌ منّا",
+        wiredIn:
+          'apps/gateway/src/index.ts:limiterFor("GET", "/v1/move/explore", "جلسةٌ موقَّعةٌ منّا")',
+        rationale:
+          "الاستكشافُ مفتوحٌ لكلِّ حساب (§5.4) ويُتصفَّحُ بمؤشّرٍ وصفحاتٍ حتّى 50 عنصرًا: مئتانِ وأربعونَ في الساعةِ تسعُ تصفّحًا طويلًا بالمرشّحاتِ وتُبطِئُ نسخَ سوقِ المدينةِ كلِّه آليًّا.",
+      },
+    ],
+    exemption: null,
+  },
+
+  {
+    method: "GET",
+    path: "/v1/move/offerings/:offeringId",
+    file: "apps/gateway/src/routes/move-market.ts",
+    exposure: "مُصادَقٌ بجلسةٍ",
+    limits: [
+      {
+        limit: 240,
+        windowSeconds: 3600,
+        keyDimension: "جلسةٌ موقَّعةٌ منّا",
+        wiredIn:
+          'apps/gateway/src/index.ts:limiterFor("GET", "/v1/move/offerings/:offeringId", "جلسةٌ موقَّعةٌ منّا")',
+        rationale:
+          "تفصيلُ عرضٍ ونوافذُه وفتراتُه المشغولة يُقرأُ قبلَ كلِّ حجزٍ وبعدَه: مئتانِ وأربعونَ في الساعةِ كالاستكشافِ الذي يقودُ إليه، ويُبطِئُ رصدَ جدولِ مزوّدٍ آليًّا.",
+      },
+    ],
+    exemption: null,
+  },
+
+  {
+    method: "GET",
+    path: "/v1/move/me",
+    file: "apps/gateway/src/routes/move-market.ts",
+    exposure: "مُصادَقٌ بجلسةٍ",
+    limits: [
+      {
+        limit: 120,
+        windowSeconds: 3600,
+        keyDimension: "جلسةٌ موقَّعةٌ منّا",
+        wiredIn: 'apps/gateway/src/index.ts:limiterFor("GET", "/v1/move/me", "جلسةٌ موقَّعةٌ منّا")',
+        rationale:
+          "«سوقي» (عروضي وحجوزي والواردُ على عروضي) يُقرأُ عندَ الفتحِ وبعدَ كلِّ أمر: مئةٌ وعشرونَ في الساعةِ كنظرةِ «شبكتي» تسعُ جلسةً نشطةً وتمنعُ الاستطلاعَ الآليّ.",
+      },
+    ],
+    exemption: null,
+  },
+
+  {
+    method: "GET",
+    path: "/v1/move/bookings/:bookingId",
+    file: "apps/gateway/src/routes/move-market.ts",
+    exposure: "مُصادَقٌ بجلسةٍ",
+    limits: [
+      {
+        limit: 240,
+        windowSeconds: 3600,
+        keyDimension: "جلسةٌ موقَّعةٌ منّا",
+        wiredIn:
+          'apps/gateway/src/index.ts:limiterFor("GET", "/v1/move/bookings/:bookingId", "جلسةٌ موقَّعةٌ منّا")',
+        rationale:
+          "تفصيلُ حجزٍ يتابعُه طرفاه حتّى الإكمالِ والتقييم: مئتانِ وأربعونَ في الساعةِ تسعُ متابعةَ عدّةِ حجوزٍ، وغيرُ الطرفِ يلقى `404` فلا يُفيدُه التكرار.",
+      },
+    ],
+    exemption: null,
+  },
+
+  {
+    method: "POST",
+    path: "/v1/move/commands",
+    file: "apps/gateway/src/routes/move-market.ts",
+    exposure: "مُصادَقٌ بجلسةٍ",
+    limits: [
+      {
+        limit: 60,
+        windowSeconds: 3600,
+        keyDimension: "جلسةٌ موقَّعةٌ منّا",
+        wiredIn:
+          'apps/gateway/src/index.ts:limiterFor("POST", "/v1/move/commands", "جلسةٌ موقَّعةٌ منّا")',
+        rationale:
+          "كلُّ كتابةٍ في السوق (عرضٌ وحالتُه ونافذةُ توفّرٍ وحجزٌ وإعادةُ جدولةٍ وانتقالٌ وتقييم) أمرٌ واحد: ستّونَ في الساعةِ كأوامرِ الشبكةِ تسعُ إعدادَ عرضٍ بنوافذِه وحجوزًا عدّة، ومنعُ التداخلِ واللا-تكرارِ في القاعدةِ لا في الحدّ.",
+      },
+    ],
+    exemption: null,
+  },
+
+  {
+    method: "GET",
     path: "/v1/me/operating-city",
     file: "apps/gateway/src/routes/me-operating-city.ts",
     exposure: "مُصادَقٌ بجلسةٍ",
@@ -2564,9 +2677,12 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
  * 213 → 214 و29 → 30 في 2026-12-13 (WR-92): `POST /v1/session/telegram-login` — «تسجيل الدخول بتيليجرام»
  *   قبلَ المصادقة، محدودٌ بالعنوانِ كأختِه `POST /v1/session/telegram`، ومقيسٌ حتّى 429 في
  *   `tests/unit/telegram-login-widget.test.ts`.
+ * 214 → 220 و30 → 36 في 2026-12-13 (WR-89/WR-90): `/v1/move/catalog` و`/v1/move/explore` و
+ *   `/v1/move/offerings/:offeringId` و`/v1/move/me` و`/v1/move/bookings/:bookingId` و`POST /v1/move/commands`
+ *   — سوقُ Move، مُصادَقةٌ بجلسةٍ ومحدودةٌ بالمستخدم، ومقيسةٌ حتّى 429 في `tests/unit/move-market-routes.test.ts`.
  */
-export const ROUTE_POLICY_COUNT = 214;
-export const LIMITED_ROUTE_COUNT = 30;
+export const ROUTE_POLICY_COUNT = 220;
+export const LIMITED_ROUTE_COUNT = 36;
 /** 4 → 5 في 2026-10-18 (ADR 0287): `/internal/realtime/rider-trip-signal` بسرٍّ مشتركٍ كأختِه.
  *  5 → 6 في 2026-10-30: `/internal/realtime/chat-signal` بسرٍّ مشتركٍ كأختَيه. */
 export const EXEMPT_ROUTE_COUNT = 6;

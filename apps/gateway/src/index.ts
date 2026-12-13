@@ -37,6 +37,7 @@ import { createFulfillmentLifecycle } from "../../../packages/application/wasla/
 import { isSupportedLanguage } from "../../../packages/domain/i18n-translation/value-objects.ts";
 import { parseCitySettings, subscriptionPriceFor } from "../../../packages/domain/policy/entity.ts";
 import type { SubscriptionPlan } from "../../../packages/domain/subscription/entity.ts";
+import { createPostgresMoveMarketStore } from "../../../packages/infrastructure/catalog/postgres-move-market-store.ts";
 import {
   createConsentRecordReader,
   createConsentRecordWriter,
@@ -1159,6 +1160,31 @@ const trustNetwork =
         log,
       };
 
+/**
+ * WR-89/WR-90 — سوقُ Move عبرَ الشبكة (`docs/wasla-pro/21-move-api.md`). المساراتُ تُركَّبُ ما دامَ
+ * سرُّ الجلسةِ مهيّأً، والمخزنُ لا يُحقَنُ إلّا بـ`MOVE_MARKET_API=enabled` حرفًا: السوقُ لا يُفتَحُ
+ * لمزوّدينَ حقيقيّينَ قبلَ إثباتِ ربطِ الهويّة (`20-move-marketplace.md` §8)، فالافتراضيُّ `503`.
+ */
+const moveMarketEnabled = process.env.MOVE_MARKET_API === "enabled";
+const moveMarket =
+  networkViewer === undefined
+    ? undefined
+    : {
+        viewer: networkViewer,
+        ...(moveMarketEnabled ? { store: createPostgresMoveMarketStore(container.sql) } : {}),
+        limits: {
+          catalogPerUser: limiterFor("GET", "/v1/move/catalog", "جلسةٌ موقَّعةٌ منّا"),
+          explorePerUser: limiterFor("GET", "/v1/move/explore", "جلسةٌ موقَّعةٌ منّا"),
+          // biome-ignore format: حارسُ تغطيةِ المعدّلِ يطابقُ النداءَ حرفيًّا في سطرٍ واحد.
+          offeringPerUser: limiterFor("GET", "/v1/move/offerings/:offeringId", "جلسةٌ موقَّعةٌ منّا"),
+          overviewPerUser: limiterFor("GET", "/v1/move/me", "جلسةٌ موقَّعةٌ منّا"),
+          // biome-ignore format: حارسُ تغطيةِ المعدّلِ يطابقُ النداءَ حرفيًّا في سطرٍ واحد.
+          bookingPerUser: limiterFor("GET", "/v1/move/bookings/:bookingId", "جلسةٌ موقَّعةٌ منّا"),
+          commandsPerUser: limiterFor("POST", "/v1/move/commands", "جلسةٌ موقَّعةٌ منّا"),
+        },
+        log,
+      };
+
 /** R1 · ADR 0252: المدينةُ التشغيليّةُ للراكبِ — نفسُ سرِّ الجلسةِ ونفسُ نمطِ جهةِ الطوارئ. */
 const operatingCity =
   config.miniappSessionSecret === null
@@ -2273,6 +2299,7 @@ const app = createServer({
   ...(waslaCard === undefined ? {} : { waslaCard }),
   ...(networkResolve === undefined ? {} : { networkResolve }),
   ...(trustNetwork === undefined ? {} : { trustNetwork }),
+  ...(moveMarket === undefined ? {} : { moveMarket }),
   ...(operatingCity === undefined ? {} : { operatingCity }),
   ...(destinations === undefined ? {} : { destinations }),
   ...(quote === undefined ? {} : { quote }),

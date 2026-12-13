@@ -128,3 +128,9 @@ MOVE: هجراتُ التأجيل تصعدُ على قاعدةٍ فارغةٍ ب
 - `bookings.offering_id` و`bookings.rebooked_from` — مفتاحانِ أجنبيّانِ `not valid` في التوسيعِ ثمّ المصادقةُ في `20261215140100`.
 - الدوالُّ كلُّها `security definer` ومسحوبةٌ من `public/anon/authenticated`: `service_attributes_error` · `upsert_service_kind` · `create_service_offering` · `set_service_offering_status` · `add_offering_availability` · `book_offering` · `reschedule_booking` · `search_service_offerings`.
 
+## زيادةٌ 2026-12-13 — ربطُ أطرافِ سوقِ Move بحساباتِهم (`WR-89`/`WR-90`)
+
+- `move_offering_providers(offering_id pk → service_offerings, city_id, user_id → users, unique(user_id, offering_id))` و`move_booking_customers(booking_id pk → bookings, city_id, user_id → users, unique(user_id, booking_id))` — **النسبةُ الوحيدةُ إلى إنسانٍ** في السوق؛ `service_offerings` و`bookings` و`booking_ratings` تبقى بلا معرّفِ حساب (`provider_ref = 'linked'` و`rater_ref = 'customer'` ثابتان). RLS مفعَّلٌ وكلُّ الصلاحيّاتِ مسحوبة.
+- الدوالُّ (`security definer`، مسحوبةٌ من `public/anon/authenticated`): `move_catalog` · `move_explore` · `move_find_offering` · `move_find_booking` · `move_overview` · `move_create_offering` · `move_set_offering_status` · `move_add_offering_availability` · `move_book_offering` · `move_reschedule_booking` · `move_transition_booking` · `move_rate_booking`، ومساعداتُها `move_actor` (يستبعدُ المحذوفَ والمحظور) و`move_*_view` (لا `provider_ref` ولا `resource_ref` ولا مفتاحَ لا-تكرار).
+- `export_my_data` يُضيفُ `moveOfferings` و`moveBookings`؛ و`erase_my_account` يُلغي الحجوزَ النشطةَ التي الحسابُ طرفٌ فيها ويؤرشفُ عروضَه ثمّ يحذفُ صفوفَ الربط، ويسجّلُ العددَ في الإيصال (`erased.moveBookings/moveOfferings` و`anonymized.moveBookingsCancelled/moveOfferingsArchived`).
+- `20261215150000`: `rate_booking`/`moderate_booking_rating`/`find_booking_rating` تحسبُ النافذةَ بـ`make_interval(secs => ساعات * 3600)` — كانَ `::integer` يُقرِّبُ 0.5 ساعةٍ إلى ساعةٍ و0.4 إلى صفر.

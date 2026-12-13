@@ -469,12 +469,28 @@ export const WASLA_BOUNDARY_INVENTORY: readonly BoundaryEntry[] = [
       "جدولُ التوصيلِ المتكرّرِ (WR-66، ADR 0328) مهمّةُ نقلٍ يملكُها MOVE: تُبنى على دوائرِ CORE (`circles`) وتُسلِّمُ يومَها إلى `orders` عند اعتذارِ السائق، ولا يستعملُها منتجٌ آخر؛ فتبقى ههنا (KEEP) وتقرأُ العضويّةَ من مالكِها.",
   },
   {
+    table: "move_booking_customers",
+    concern: "حجزٌ ← حسابُ عميلِه — نسبةُ الحجزِ إلى إنسانٍ في سوقِ Move",
+    owner: "MOVE",
+    disposition: "KEEP",
+    rationale:
+      "الحجزُ وتقييمُه في MOVE (`DEC-26`)، وصفُّ الربطِ هوَ وحدَه ما ينسبُهما إلى حسابٍ فيُحذَفُ بالمحوِ؛ يشيرُ إلى `users` اليومَ ويُعادُ توجيهُه إلى هويّةِ CORE في موجتِها لا يُنقَلُ إليها.",
+  },
+  {
     table: "move_event_outbox",
     concern: "صندوقُ صادرِ أحداثِ `move.job.*`",
     owner: "MOVE",
     disposition: "KEEP",
     rationale:
       "يُصرَّفُ إلى بابِ CORE ولا يسكنُه؛ ومفتاحُ `dedup_key` يمنعُ حدثاً ثانياً لنفسِ الحادثِ (ADR 0081 · 0082).",
+  },
+  {
+    table: "move_offering_providers",
+    concern: "عرضٌ ← حسابُ مزوّدِه — نسبةُ العرضِ إلى إنسانٍ في سوقِ Move",
+    owner: "MOVE",
+    disposition: "KEEP",
+    rationale:
+      "العرضُ موردُ حجزٍ في MOVE، وصفُّ الربطِ يحسمُ الملكيّةَ (لا يُعدِّلُ العرضَ غيرُ صاحبِه ولا يحجزُه)؛ يُحذَفُ بالمحوِ، ويُعادُ توجيهُه إلى هويّةِ CORE في موجتِها.",
   },
   {
     table: "network_endorsements",

@@ -434,7 +434,9 @@ export const WASLA_MIGRATION_MATRIX: readonly MatrixEntry[] = [
   { ...noMigration("mobility_routine_days") },
   { ...noMigration("mobility_routine_passengers") },
   { ...noMigration("mobility_routines") },
+  { ...noMigration("move_booking_customers") },
   { ...noMigration("move_event_outbox") },
+  { ...noMigration("move_offering_providers") },
   {
     table: "network_endorsements",
     mechanism: "HANDOVER_WITH_OPAQUE_REFERENCE",
