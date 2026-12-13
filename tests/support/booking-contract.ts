@@ -273,5 +273,44 @@ export function defineBookingRepositoryContract(options: BookingContractOptions)
       expect(replacement.created).toBe(true);
       expect(replacement.booking.id).not.toBe(first.booking.id);
     });
+
+    it("الرفضُ على المعلَّقِ وحدَه، نهائيٌّ، ويُحرِّرُ الفترة؛ والإكمالُ يختمُ completedAt", async () => {
+      const repository = options.makeRepository();
+      const ref = resource("reject");
+      expectOk(
+        await repository.addAvailability({
+          cityId: cityId(),
+          resourceRef: ref,
+          startsAt: at(8),
+          endsAt: at(18),
+        }),
+      );
+      const request = async () =>
+        expectOk(
+          await repository.create({
+            cityId: cityId(),
+            resourceRef: ref,
+            startsAt: at(9),
+            endsAt: at(10),
+            idempotencyKey: crypto.randomUUID(),
+          }),
+        ).booking;
+
+      const first = await request();
+      expect(first.completedAt).toBeNull();
+      const rejected = expectOk(await repository.transition(first.id, "rejected"));
+      expect(rejected.booking.status).toBe("rejected");
+      expect(rejected.booking.completedAt).toBeNull();
+      expectCode(await repository.transition(first.id, "confirmed"), "ILLEGAL_TRANSITION");
+
+      const second = await request();
+      expect(second.id).not.toBe(first.id);
+      expectOk(await repository.transition(second.id, "confirmed"));
+      expectCode(await repository.transition(second.id, "rejected"), "ILLEGAL_TRANSITION");
+      const completed = expectOk(await repository.transition(second.id, "completed"));
+      expect(completed.booking.completedAt).toBeInstanceOf(Date);
+      const reread = expectOk(await repository.findById(second.id));
+      expect(reread?.completedAt?.getTime()).toBe(completed.booking.completedAt?.getTime());
+    });
   });
 }

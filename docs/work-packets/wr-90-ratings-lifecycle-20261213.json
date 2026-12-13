@@ -1,0 +1,96 @@
+{
+  "id": "wr-90-ratings-lifecycle-20261213",
+  "goal": "WR-90 (الشريحةُ الثانية): إثباتُ قيدِ التداخلِ تحتَ تزامنٍ حقيقيٍّ بمعاملاتٍ مُمسَكة، وحالةُ rejected وختمُ completed_at، وتقييمٌ بعدَ الإكمالِ فقط بنافذةِ تعديلٍ مركزيّةٍ (platform_settings، 72 ساعةً)، وبعدَها تدخّلُ المشرفِ وحدَه بسببٍ قياسيٍّ وسجلِّ تدقيقٍ للإلحاقِ فقط.",
+  "canonical_source": [
+    "docs/roadmap/execution/STATUS.md",
+    "docs/wasla-pro/20-move-marketplace.md",
+    "docs/adr/0342-booking-overlap-exclusion-constraint.md"
+  ],
+  "implementation": [
+    ".github/workflows/ci.yml",
+    "packages/application/booking/index.ts",
+    "packages/application/booking/rating-ports.ts",
+    "packages/domain/booking/booking-lifecycle.ts",
+    "packages/domain/booking/booking-rating.ts",
+    "packages/infrastructure/booking/index.ts",
+    "packages/infrastructure/booking/memory-booking-rating-repository.ts",
+    "packages/infrastructure/booking/memory-booking-repository.ts",
+    "packages/infrastructure/booking/postgres-booking-rating-repository.ts",
+    "packages/infrastructure/booking/postgres-booking-repository.ts",
+    "packages/infrastructure/db/schema-contract.ts",
+    "packages/shared/config/erasure-policy.ts",
+    "packages/shared/config/retention-policy.ts",
+    "scripts/lib/rollback-registry.ts",
+    "scripts/lib/skip-registry.ts",
+    "scripts/lib/wasla-boundary-registry.ts",
+    "scripts/lib/wasla-migration-matrix.ts",
+    "supabase/migrations/20261215130000_wr_90_booking_ratings.sql",
+    "supabase/migrations/20261215130100_wr_90_booking_status_contract.sql",
+    "supabase/migrations/20261215130200_wr_90_booking_status_validate.sql",
+    "supabase/migrations/20261215130300_wr_90_booking_create_serialize.sql",
+    "tests/integration/booking-concurrency-db.test.ts",
+    "tests/integration/booking-rating-db.test.ts",
+    "tests/support/booking-contract.ts",
+    "tests/support/booking-rating-contract.ts",
+    "tests/unit/booking-lifecycle.test.ts",
+    "tests/unit/booking-rating.test.ts",
+    "tests/unit/check-migration-matrix.test.ts",
+    "tests/unit/skip-audit.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/migration/matrix.md",
+    "docs/roadmap/execution/STATUS.md",
+    "docs/wasla-pro/10-data.md",
+    "docs/wasla-pro/14-test-log.md",
+    "docs/wasla/boundary-audit.md"
+  ],
+  "decision": "التقييمُ بعدَ حجزٍ مكتملٍ فقط ونافذتُه إعدادٌ مركزيٌّ لكلِّ مدينةٍ يُقرأُ بـget_setting_number بلا بديلٍ صامت (DEC-26: 72 ساعة)؛ بعدَ النافذةِ المشرفُ يُخفي أو يُظهِرُ بسببٍ قياسيٍّ ولا يُغيِّرُ الدرجة؛ والتدقيقُ للإلحاقِ فقط بمشغِّل. لا نصَّ حرَّ في التقييمِ حتّى يُربَطَ المقيِّمُ بحسابِه (WR-89) لأنّ حاجزَ الحذفِ يشترطُ تنزيلَ كلِّ بيانةٍ شخصيّة. الهجرةُ 20261215130000 بعدَ 20261215120000 لأنّ الإنتاجَ يُطبِّقُ --from آخرِ هجرةٍ، فإعادةُ تسميةِ السابقةِ إلى تاريخٍ أقدمَ تُسقطُها صامتًا.",
+  "tests": [
+    "tests/unit/booking-rating.test.ts",
+    "tests/unit/booking-lifecycle.test.ts",
+    "tests/integration/booking-rating-db.test.ts",
+    "tests/integration/booking-concurrency-db.test.ts"
+  ],
+  "evidence": [
+    {
+      "command": "TEST_DATABASE_URL=… bun test tests/integration/booking-concurrency-db.test.ts tests/integration/booking-rating-db.test.ts tests/unit/booking-rating.test.ts",
+      "result": "29 ناجحة · 0 فاشلة على PostgreSQL 18.7 محلّيًّا بكلِّ الهجرات (12 + 9 + 8)"
+    },
+    {
+      "command": "bun run scripts/check-erasure-policy.ts",
+      "result": "111 جدولاً محكوماً — نجح"
+    },
+    {
+      "command": "npx tsc --noEmit",
+      "result": "0 خطأٍ خارجَ apps/miniapp (تبعيّاتُ vite غيرُ مثبّتةٍ في الشجرةِ المحلّيّة؛ يُحكَمُ في CI)"
+    },
+    {
+      "command": "DATABASE_URL=<قاعدة فارغة PG 18.7> bun run scripts/migrate.ts",
+      "result": "421 هجرةً بالترتيب — نجح؛ والتوسيعُ/العقدُ/المصادقةُ في ثلاثةِ ملفّاتٍ بحسبِ check-migration-safety"
+    },
+    {
+      "command": "for i in $(seq 1 40); do TEST_DATABASE_URL=… bun test tests/integration/booking-concurrency-db.test.ts; done",
+      "result": "قبل 20261215130300: 30 من 40 تشغيلًا أخفق (STORE_ERROR من «deadlock detected» 40P01 في سجلّ الخادم، ومهلة 5s). بعدها: 40 من 40 ناجحًا (13 اختبارًا لكلّ تشغيل) و0 deadlock في سجلّ الخادم — PostgreSQL 18 محلّيًّا"
+    },
+    {
+      "command": "grant execute on function booking_rating_audit_append_only() to public; bun test tests/integration/database-privilege-surface.test.ts tests/integration/security/adversarial-security.test.ts",
+      "result": "ضابطٌ سلبيّ: الاختباران يخفقان بالمنح ويمرّان بعد revoke — إصلاحُ إخفاق CI 49043738964"
+    },
+    {
+      "command": "bun run scripts/check-migrations.ts",
+      "result": "قبل: سقطَ في CI 49051100899 — booking_rating_admin_reasons وbooking_rating_audit بلا city_id (القاعدة 0.4). بعد: الأسبابُ القياسيّةُ لكلِّ مدينة (مفتاح (city_id, code) مزروعٌ لكلِّ مدينة) والتدقيقُ يحملُ city_id الحجزِ بمفتاحٍ أجنبيٍّ مركَّب (city_id, reason_code)؛ 108 جدولاً كلُّها تحملُ city_id — نجح"
+    },
+    {
+      "command": "TEST_DATABASE_URL=… bun test tests/integration/booking-rating-db.test.ts tests/integration/booking-concurrency-db.test.ts tests/integration/database-privilege-surface.test.ts tests/integration/security/adversarial-security.test.ts tests/integration/five-cities-launch.test.ts; bun test tests/unit",
+      "result": "10+13+6+6+10 ناجحة و8025 وحدةً ناجحة · 0 فاشلة على قاعدةٍ أُعيدَ بناؤها بـ422 هجرةً (PostgreSQL 18 محلّيًّا؛ CI على postgis 17)"
+    }
+  ],
+  "not_done": [
+    "كتالوجُ القدرةِ ومسارُ HTTP وعقدُه لم يُنفَّذا؛ resource_ref ما زالَ مرجعًا نصّيًّا.",
+    "ربطُ المقيِّمِ والأطرافِ بحساباتِهم والتعليقُ النصّيُّ وقسمُ التنزيلِ مؤجَّلةٌ إلى WR-89.",
+    "التكرارُ وإعادةُ الحجزِ لم يُنفَّذا.",
+    "لا نشرَ ولا هجرةَ إنتاجيّة."
+  ]
+}

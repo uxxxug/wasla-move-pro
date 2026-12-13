@@ -114,6 +114,41 @@ describeIf("WR-90 — الحجزُ على قاعدةٍ حقيقيّة: عقدُ 
     expect(persisted[0]?.count).toBe(1);
   });
 
+  // تحتَ الحمل: نجاحُ سباقٍ منفردٍ ليسَ دليلًا (قد يتسلسلُ صدفة). جولاتٌ متتاليةٌ
+  // من اثني عشرَ إنشاءً متداخلًا متوازيًا، ولكلِّ جولةٍ موردٌ جديد: في كلِّ جولةٍ فائزٌ
+  // واحدٌ والباقي BOOKING_OVERLAP حرفًا — لا STORE_ERROR من «deadlock detected» (40P01)
+  // كانَ يُسقِطُ الخاسرينَ قبلَ قفلِ التسلسلِ في 20261215130300.
+  it("تحتَ الحمل: ستُّ جولاتٍ × ١٢ إنشاءً متداخلًا — فائزٌ واحدٌ لكلِّ جولةٍ ولا STORE_ERROR", async () => {
+    const rounds = 6;
+    const width = 12;
+    for (let round = 0; round < rounds; round += 1) {
+      const ref = resource(`load-${round}`);
+      await avail(ref);
+      const results = await Promise.all(
+        Array.from({ length: width }, (_, index) =>
+          withConnection((repository) =>
+            repository.create({
+              cityId,
+              resourceRef: ref,
+              // نوافذُ مختلفةٌ متداخلةٌ كلُّها في الساعةِ ١٠–١١، لا نافذةٌ واحدةٌ مكرَّرة.
+              startsAt: at(9 + (index % 2)),
+              endsAt: at(11 + (index % 3)),
+              idempotencyKey: crypto.randomUUID(),
+            }),
+          ),
+        ),
+      );
+      const winners = results.filter((result) => result.ok && result.value.created);
+      expect(winners.length).toBe(1);
+      expect(codes(results)).toEqual(Array.from({ length: width - 1 }, () => "BOOKING_OVERLAP"));
+      const persisted = await sql<{ count: number }[]>`
+          select count(*)::int as count from bookings
+           where city_id = ${cityId}::uuid and resource_ref = ${ref}
+             and status in ('requested', 'confirmed')`;
+      expect(persisted[0]?.count).toBe(1);
+    }
+  }, 30_000);
+
   it("حجزانِ غيرُ متداخلَينِ متوازيانِ ينجحانِ كلاهما", async () => {
     const ref = resource("parallel-ok");
     await avail(ref);
@@ -175,5 +210,105 @@ describeIf("WR-90 — الحجزُ على قاعدةٍ حقيقيّة: عقدُ 
       select count(*)::int as count from bookings
        where city_id = ${cityId}::uuid and resource_ref = ${ref}`;
     expect(persisted[0]?.count).toBe(1);
+  });
+});
+
+/**
+ * التزامنُ بمعاملاتٍ مُمسَكةٍ مفتوحة: لا يكفي أن «تنجحَ واحدةٌ» في سباقٍ قد
+ * يتسلسلُ صدفةً؛ هنا نُمسِكُ المعاملةَ الأولى مفتوحةً بعدَ إدراجِها، ونُثبِتُ من
+ * `pg_stat_activity` أنّ الثانيةَ المتداخلةَ **تنتظرُ قفلًا فعلًا**، ثمّ نحسمُ
+ * الأولى بالتثبيتِ أو التراجع ونقيسُ ما يحدثُ للثانية.
+ */
+async function rawConnection(): Promise<Sql> {
+  return createSql({ connectionString: requiredUrl(), max: 1 });
+}
+
+async function waitUntilLockWait(pid: number): Promise<string | null> {
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    const rows = await sql<{ wait_event_type: string | null }[]>`
+      select wait_event_type from pg_stat_activity where pid = ${pid}`;
+    const kind = rows[0]?.wait_event_type ?? null;
+    if (kind === "Lock") return kind;
+    await Bun.sleep(20);
+  }
+  return null;
+}
+
+type CreateJson = { ok: boolean; created?: boolean; error?: string };
+
+async function callCreate(
+  connection: Sql,
+  ref: string,
+  startsHour: number,
+  endsHour: number,
+): Promise<CreateJson> {
+  const rows = await connection<{ result: CreateJson }[]>`
+    select create_booking(${cityId}::uuid, ${ref}, ${at(startsHour)}, ${at(endsHour)},
+                          ${`held-${crypto.randomUUID()}`}) as result`;
+  const result = rows[0]?.result;
+  if (result === undefined) throw new Error("create_booking returned nothing");
+  return result;
+}
+
+describeIf("WR-90 — معاملاتٌ مُمسَكةٌ مفتوحة: الانتظارُ على القيدِ فعليٌّ لا مفترَض", () => {
+  async function holdFirstThenRace(finish: "commit" | "rollback") {
+    const ref = resource(`held-${finish}`);
+    await avail(ref);
+    const first = await rawConnection();
+    const second = await rawConnection();
+    try {
+      const secondPid = (await second<{ pid: number }[]>`select pg_backend_pid() as pid`)[0]?.pid;
+      if (secondPid === undefined) throw new Error("pid missing");
+      await first`begin`;
+      const held = await callCreate(first, ref, 9, 11);
+      expect(held).toMatchObject({ ok: true, created: true });
+
+      // الثانيةُ تتداخلُ ساعةً واحدةً — ولا تُنتظَرُ هنا.
+      const pending = callCreate(second, ref, 10, 12);
+      const waited = await waitUntilLockWait(secondPid);
+      expect(waited).toBe("Lock");
+
+      await (finish === "commit" ? first`commit` : first`rollback`);
+      const outcome = await pending;
+      const active = await sql<{ count: number }[]>`
+        select count(*)::int as count from bookings
+         where city_id = ${cityId}::uuid and resource_ref = ${ref}
+           and status in ('requested', 'confirmed')`;
+      return { outcome, active: active[0]?.count };
+    } finally {
+      await first.end();
+      await second.end();
+    }
+  }
+
+  it("الأولى مُمسَكةٌ ثمّ تُثبَّت ⇒ الثانيةُ انتظرت القفلَ ثمّ رُفضت BOOKING_OVERLAP", async () => {
+    const { outcome, active } = await holdFirstThenRace("commit");
+    expect(outcome).toEqual({ ok: false, error: "BOOKING_OVERLAP" });
+    expect(active).toBe(1);
+  });
+
+  it("الأولى مُمسَكةٌ ثمّ تتراجع ⇒ الثانيةُ انتظرت القفلَ ثمّ نجحت (لا رفضَ زائف)", async () => {
+    const { outcome, active } = await holdFirstThenRace("rollback");
+    expect(outcome).toMatchObject({ ok: true, created: true });
+    expect(active).toBe(1);
+  });
+
+  it("الإدراجُ المباشرُ المتداخلُ يتجاوزُ الدالّةَ فيُرفَضُ بالقيدِ نفسِه 23P01", async () => {
+    const ref = resource("direct");
+    await sql`insert into bookings (city_id, resource_ref, starts_at, ends_at, idempotency_key)
+              values (${cityId}::uuid, ${ref}, ${at(9)}, ${at(11)}, ${`d-${crypto.randomUUID()}`})`;
+    let code: string | undefined;
+    try {
+      await sql`insert into bookings (city_id, resource_ref, starts_at, ends_at, idempotency_key)
+                values (${cityId}::uuid, ${ref}, ${at(10)}, ${at(12)}, ${`d-${crypto.randomUUID()}`})`;
+    } catch (error) {
+      code = (error as { code?: string }).code;
+    }
+    expect(code).toBe("23P01");
+    // الملغى لا يحجزُ: بعدَ الإلغاءِ يُقبَلُ المتداخلُ نفسُه (إعادةُ الحجز).
+    await sql`update bookings set status = 'cancelled'
+               where city_id = ${cityId}::uuid and resource_ref = ${ref}`;
+    await sql`insert into bookings (city_id, resource_ref, starts_at, ends_at, idempotency_key)
+              values (${cityId}::uuid, ${ref}, ${at(10)}, ${at(12)}, ${`d-${crypto.randomUUID()}`})`;
   });
 });

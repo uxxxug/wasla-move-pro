@@ -75,6 +75,7 @@ function readBooking(value: unknown): Booking | null {
   const endsAt = readDate(payload.ends_at);
   const createdAt = readDate(payload.created_at);
   const updatedAt = readDate(payload.updated_at);
+  const completedAt = payload.completed_at === null ? null : readDate(payload.completed_at);
   if (
     id === null ||
     cityId === null ||
@@ -84,7 +85,8 @@ function readBooking(value: unknown): Booking | null {
     startsAt === null ||
     endsAt === null ||
     createdAt === null ||
-    updatedAt === null
+    updatedAt === null ||
+    (status === "completed") !== (completedAt !== null)
   ) {
     return null;
   }
@@ -99,6 +101,7 @@ function readBooking(value: unknown): Booking | null {
     idempotencyKey,
     createdAt,
     updatedAt,
+    completedAt,
   };
 }
 

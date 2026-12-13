@@ -15,4 +15,10 @@ export type {
   CreateBookingOutcome,
   TransitionBookingOutcome,
 } from "./ports.ts";
+export type {
+  BookingRatingOutcome,
+  BookingRatingRepository,
+  ModerateBookingRatingCommand,
+  RateBookingCommand,
+} from "./rating-ports.ts";
 export { transitionBooking } from "./transition-booking.ts";

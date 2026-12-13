@@ -32,6 +32,7 @@ function booking(status: Booking["status"]): Booking {
     idempotencyKey: crypto.randomUUID(),
     createdAt: at(8),
     updatedAt: at(8),
+    completedAt: null,
   };
 }
 
@@ -77,10 +78,11 @@ describe("تداخل النوافذ", () => {
 });
 
 describe("آلة حالة الحجز", () => {
-  it("تعريفها مغلق على الحالات الأربع", () => {
+  it("تعريفها مغلق على الحالات الخمس", () => {
     expect(Object.keys(BOOKING_TRANSITIONS).sort()).toEqual(
-      ["cancelled", "completed", "confirmed", "requested"].sort(),
+      ["cancelled", "completed", "confirmed", "rejected", "requested"].sort(),
     );
+    expect(BOOKING_TRANSITIONS.rejected).toEqual([]);
     expect(BOOKING_TRANSITIONS.cancelled).toEqual([]);
     expect(BOOKING_TRANSITIONS.completed).toEqual([]);
   });
@@ -93,6 +95,11 @@ describe("آلة حالة الحجز", () => {
     expect(canTransition("requested", "completed")).toBe(false);
     expect(canTransition("cancelled", "confirmed")).toBe(false);
     expect(canTransition("completed", "cancelled")).toBe(false);
+    // الرفضُ على المعلَّقِ وحدَه، ولا يُحيا المرفوض.
+    expect(canTransition("requested", "rejected")).toBe(true);
+    expect(canTransition("confirmed", "rejected")).toBe(false);
+    expect(canTransition("rejected", "confirmed")).toBe(false);
+    expect(canTransition("rejected", "requested")).toBe(false);
   });
 
   it("تعيد changed=false للحالة نفسها وترفض غير القانوني برمز", () => {
