@@ -215,12 +215,34 @@ describeIf("WR-90 — تقييمُ الحجزِ على قاعدةٍ حقيقيّ
   });
 
   it("الأسبابُ القياسيّةُ لكلِّ مدينة (القاعدة 0.4): سببُ مدينةٍ أخرى مرفوض، والتدقيقُ يحملُ مدينةَ الحجز", async () => {
-    const seeded = await sql<{ cities: number; complete: number }[]>`
-      select (select count(*)::int from cities) as cities,
-             (select count(*)::int from (
-                select city_id from booking_rating_admin_reasons
-                 group by city_id having count(*) = 5) t) as complete`;
-    expect(seeded[0]?.complete).toBe(seeded[0]?.cities);
+    // كلُّ مدينةٍ — قائمةً عندَ الهجرةِ أو منشأةً بعدَها — تحملُ الأسبابَ الخمسةَ القياسيّة.
+    const standard = [
+      "abusive_content",
+      "fraud_suspected",
+      "legal_request",
+      "personal_data",
+      "restore_after_review",
+    ];
+    const missing = await sql<{ n: number }[]>`
+      select count(*)::int as n
+        from cities c cross join unnest(${standard}::text[]) as s(code)
+       where not exists (select 1 from booking_rating_admin_reasons r
+                          where r.city_id = c.id and r.code = s.code)`;
+    expect(missing[0]?.n).toBe(0);
+
+    // مدينةٌ تُنشأُ بعدَ الهجرةِ تُبذَرُ لحظةَ الإنشاءِ بالمُنبِّه (كـplatform_settings).
+    const probeCode = `ZR${crypto.randomUUID().replaceAll("-", "").slice(0, 4).toUpperCase()}`;
+    const probe = await sql<{ id: string }[]>`
+      insert into cities (code, name_ar, name_en, is_active)
+      values (${probeCode}, 'مدينة اختبار', 'Probe city', false) returning id`;
+    try {
+      const probeReasons = await sql<{ code: string }[]>`
+        select code from booking_rating_admin_reasons
+         where city_id = ${probe[0]?.id ?? ""}::uuid order by code`;
+      expect(probeReasons.map((r) => r.code)).toEqual(standard);
+    } finally {
+      await sql`delete from cities where id = ${probe[0]?.id ?? ""}::uuid`;
+    }
 
     const other = (
       await sql<

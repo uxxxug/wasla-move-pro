@@ -43,6 +43,8 @@
 --   `drop function rate_booking, moderate_booking_rating, find_booking_rating, booking_rating_json;`
 --   `drop table booking_rating_audit, booking_ratings, booking_rating_admin_reasons;`
 --   `drop function booking_rating_audit_append_only;` (بعد حذف الجدول ومشغّلاته)
+--   `drop trigger cities_seed_booking_rating_reasons on cities;`
+--   `drop function cities_seed_booking_rating_reasons_after_insert, seed_booking_rating_admin_reasons;`
 --   ثمّ إعادة `transition_booking` و`booking_record_json` من الهجرة 20261215120000،
 --   وإعادة قيد الحالة بلا `rejected`، وحذف `completed_at` وصفّ الإعداد.
 -- ============================================================================
@@ -142,7 +144,7 @@ on conflict (city_id, key) do nothing;
 -- أسباب التدخّل الإداري: قائمة بيانات مغلقة لكل مدينة (القاعدة 0.4)، لا نصّ حرّ ------
 -- تُزرع لكل مدينة قائمة كما تُزرع `platform_settings`؛ فمدينة بلا أسباب لا تقبل تدخّلًا.
 create table if not exists booking_rating_admin_reasons (
-  city_id     uuid not null references cities(id),
+  city_id     uuid not null references cities(id) on delete cascade,
   code        text not null,
   label_ar    text not null,
   constraint booking_rating_admin_reasons_pkey primary key (city_id, code),
@@ -153,17 +155,50 @@ revoke all on table booking_rating_admin_reasons from public, anon, authenticate
 comment on table booking_rating_admin_reasons is
   'WR-90: الأسباب القياسية لإخفاء تقييم حجز أو إظهاره بعد النافذة. KEEP / MOVE.';
 
-insert into booking_rating_admin_reasons (city_id, code, label_ar)
-select c.id, r.code, r.label_ar
-  from cities c
- cross join (values
-  ('abusive_content', 'محتوى مسيء أو مخالف'),
-  ('personal_data', 'يكشف بيانات شخصية'),
-  ('fraud_suspected', 'اشتباه تلاعب أو احتيال'),
-  ('legal_request', 'طلب جهة مختصة'),
-  ('restore_after_review', 'إظهار بعد مراجعة')
- ) as r(code, label_ar)
-on conflict (city_id, code) do nothing;
+-- البذرُ دالّةٌ واحدة: للمدنِ القائمةِ الآن، ولكلِّ مدينةٍ تُنشأُ لاحقًا بمُنبِّهٍ على `cities`
+-- كـ`cities_seed_settings` — وإلّا فمدينةٌ جديدةٌ لا تقبلُ تدخّلًا إداريًّا أبدًا
+-- (عيبٌ أمسكَه CI 49053401841: مدينةٌ أنشأها اختبارٌ سابقٌ بلا أسباب).
+-- `on delete cascade` كسابقتَيه: سجلُّ التدقيقِ يشيرُ إلى السببِ بمفتاحٍ مركَّب،
+-- فمدينةٌ لها تدقيقٌ لا تُحذَفُ أصلًا، ومدينةٌ بلا تدقيقٍ تُحذَفُ بأسبابِها.
+create or replace function seed_booking_rating_admin_reasons(p_city uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into booking_rating_admin_reasons (city_id, code, label_ar)
+  select p_city, r.code, r.label_ar
+    from (values
+      ('abusive_content', 'محتوى مسيء أو مخالف'),
+      ('personal_data', 'يكشف بيانات شخصية'),
+      ('fraud_suspected', 'اشتباه تلاعب أو احتيال'),
+      ('legal_request', 'طلب جهة مختصة'),
+      ('restore_after_review', 'إظهار بعد مراجعة')
+    ) as r(code, label_ar)
+  on conflict (city_id, code) do nothing;
+end $$;
+
+create or replace function cities_seed_booking_rating_reasons_after_insert()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  perform seed_booking_rating_admin_reasons(new.id);
+  return null;
+end $$;
+
+revoke all on function seed_booking_rating_admin_reasons(uuid) from public, anon, authenticated;
+revoke all on function cities_seed_booking_rating_reasons_after_insert() from public, anon, authenticated;
+
+drop trigger if exists cities_seed_booking_rating_reasons on cities;
+create trigger cities_seed_booking_rating_reasons
+  after insert on cities
+  for each row execute function cities_seed_booking_rating_reasons_after_insert();
+
+select seed_booking_rating_admin_reasons(c.id) from cities c;
 
 create table if not exists booking_ratings (
   id          uuid primary key default gen_random_uuid(),
