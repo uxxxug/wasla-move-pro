@@ -139,10 +139,13 @@ select c.id, 'booking_rating_edit_window_hours', '72'::jsonb, 'number',
   from cities c
 on conflict (city_id, key) do nothing;
 
--- أسباب التدخّل الإداري: قائمة بيانات مغلقة، لا نصّ حرّ ------------------------------
+-- أسباب التدخّل الإداري: قائمة بيانات مغلقة لكل مدينة (القاعدة 0.4)، لا نصّ حرّ ------
+-- تُزرع لكل مدينة قائمة كما تُزرع `platform_settings`؛ فمدينة بلا أسباب لا تقبل تدخّلًا.
 create table if not exists booking_rating_admin_reasons (
-  code        text primary key,
+  city_id     uuid not null references cities(id),
+  code        text not null,
   label_ar    text not null,
+  constraint booking_rating_admin_reasons_pkey primary key (city_id, code),
   constraint booking_rating_admin_reasons_code_valid check (code ~ '^[a-z][a-z0-9_]{2,63}$')
 );
 alter table booking_rating_admin_reasons enable row level security;
@@ -150,13 +153,17 @@ revoke all on table booking_rating_admin_reasons from public, anon, authenticate
 comment on table booking_rating_admin_reasons is
   'WR-90: الأسباب القياسية لإخفاء تقييم حجز أو إظهاره بعد النافذة. KEEP / MOVE.';
 
-insert into booking_rating_admin_reasons (code, label_ar) values
+insert into booking_rating_admin_reasons (city_id, code, label_ar)
+select c.id, r.code, r.label_ar
+  from cities c
+ cross join (values
   ('abusive_content', 'محتوى مسيء أو مخالف'),
   ('personal_data', 'يكشف بيانات شخصية'),
   ('fraud_suspected', 'اشتباه تلاعب أو احتيال'),
   ('legal_request', 'طلب جهة مختصة'),
   ('restore_after_review', 'إظهار بعد مراجعة')
-on conflict (code) do nothing;
+ ) as r(code, label_ar)
+on conflict (city_id, code) do nothing;
 
 create table if not exists booking_ratings (
   id          uuid primary key default gen_random_uuid(),
@@ -182,9 +189,10 @@ create table if not exists booking_rating_audit (
   id           bigint generated always as identity primary key,
   rating_id    uuid not null references booking_ratings(id),
   booking_id   uuid not null references bookings(id),
+  city_id      uuid not null references cities(id),
   action       text not null,
   actor_ref    text not null,
-  reason_code  text references booking_rating_admin_reasons(code),
+  reason_code  text,
   old_score    smallint,
   new_score    smallint,
   old_hidden   boolean,
@@ -192,6 +200,8 @@ create table if not exists booking_rating_audit (
   at           timestamptz not null default now(),
   constraint booking_rating_audit_action_valid
     check (action in ('created', 'edited', 'admin_hidden', 'admin_restored')),
+  constraint booking_rating_audit_reason_fk
+    foreign key (city_id, reason_code) references booking_rating_admin_reasons(city_id, code),
   constraint booking_rating_audit_admin_has_reason
     check ((action in ('admin_hidden', 'admin_restored')) = (reason_code is not null))
 );
@@ -288,8 +298,8 @@ begin
     insert into booking_ratings (booking_id, city_id, rater_ref, score)
     values (p_booking_id, v_booking.city_id, btrim(p_rater_ref), p_score)
     returning * into v_rating;
-    insert into booking_rating_audit (rating_id, booking_id, action, actor_ref, new_score)
-    values (v_rating.id, p_booking_id, 'created', v_rating.rater_ref, v_rating.score);
+    insert into booking_rating_audit (rating_id, booking_id, city_id, action, actor_ref, new_score)
+    values (v_rating.id, p_booking_id, v_rating.city_id, 'created', v_rating.rater_ref, v_rating.score);
     return jsonb_build_object(
       'ok', true, 'created', true, 'changed', true,
       'rating', booking_rating_json(v_rating, v_closes)
@@ -307,8 +317,8 @@ begin
     );
   end if;
 
-  insert into booking_rating_audit (rating_id, booking_id, action, actor_ref, old_score, new_score)
-  values (v_rating.id, p_booking_id, 'edited', v_rating.rater_ref, v_rating.score, p_score);
+  insert into booking_rating_audit (rating_id, booking_id, city_id, action, actor_ref, old_score, new_score)
+  values (v_rating.id, p_booking_id, v_rating.city_id, 'edited', v_rating.rater_ref, v_rating.score, p_score);
   update booking_ratings
      set score = p_score,
          edit_count = edit_count + 1,
@@ -343,14 +353,17 @@ begin
   if p_admin_ref is null or length(btrim(p_admin_ref)) not between 1 and 200 or p_hidden is null then
     return jsonb_build_object('ok', false, 'error', 'INVALID_REQUEST');
   end if;
-  if p_reason_code is null
-     or not exists (select 1 from booking_rating_admin_reasons where code = p_reason_code) then
+  if p_reason_code is null then
     return jsonb_build_object('ok', false, 'error', 'INVALID_ADMIN_REASON');
   end if;
 
   select * into v_booking from bookings where id = p_booking_id for update;
   if not found then
     return jsonb_build_object('ok', false, 'error', 'BOOKING_NOT_FOUND');
+  end if;
+  if not exists (select 1 from booking_rating_admin_reasons
+                  where city_id = v_booking.city_id and code = p_reason_code) then
+    return jsonb_build_object('ok', false, 'error', 'INVALID_ADMIN_REASON');
   end if;
   select * into v_rating from booking_ratings where booking_id = p_booking_id for update;
   if not found then
@@ -367,9 +380,9 @@ begin
   end if;
 
   insert into booking_rating_audit
-    (rating_id, booking_id, action, actor_ref, reason_code, old_hidden, new_hidden)
+    (rating_id, booking_id, city_id, action, actor_ref, reason_code, old_hidden, new_hidden)
   values
-    (v_rating.id, p_booking_id,
+    (v_rating.id, p_booking_id, v_rating.city_id,
      case when p_hidden then 'admin_hidden' else 'admin_restored' end,
      btrim(p_admin_ref), p_reason_code, v_rating.hidden, p_hidden);
   update booking_ratings set hidden = p_hidden, updated_at = now()

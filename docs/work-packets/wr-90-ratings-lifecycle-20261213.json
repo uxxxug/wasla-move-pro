@@ -77,6 +77,14 @@
     {
       "command": "grant execute on function booking_rating_audit_append_only() to public; bun test tests/integration/database-privilege-surface.test.ts tests/integration/security/adversarial-security.test.ts",
       "result": "ضابطٌ سلبيّ: الاختباران يخفقان بالمنح ويمرّان بعد revoke — إصلاحُ إخفاق CI 49043738964"
+    },
+    {
+      "command": "bun run scripts/check-migrations.ts",
+      "result": "قبل: سقطَ في CI 49051100899 — booking_rating_admin_reasons وbooking_rating_audit بلا city_id (القاعدة 0.4). بعد: الأسبابُ القياسيّةُ لكلِّ مدينة (مفتاح (city_id, code) مزروعٌ لكلِّ مدينة) والتدقيقُ يحملُ city_id الحجزِ بمفتاحٍ أجنبيٍّ مركَّب (city_id, reason_code)؛ 108 جدولاً كلُّها تحملُ city_id — نجح"
+    },
+    {
+      "command": "TEST_DATABASE_URL=… bun test tests/integration/booking-rating-db.test.ts tests/integration/booking-concurrency-db.test.ts tests/integration/database-privilege-surface.test.ts tests/integration/security/adversarial-security.test.ts tests/integration/five-cities-launch.test.ts; bun test tests/unit",
+      "result": "10+13+6+6+10 ناجحة و8025 وحدةً ناجحة · 0 فاشلة على قاعدةٍ أُعيدَ بناؤها بـ422 هجرةً (PostgreSQL 18 محلّيًّا؛ CI على postgis 17)"
     }
   ],
   "not_done": [

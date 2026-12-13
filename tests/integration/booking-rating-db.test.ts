@@ -206,12 +206,64 @@ describeIf("WR-90 — تقييمُ الحجزِ على قاعدةٍ حقيقيّ
 
     let code = "";
     try {
-      await sql`insert into booking_rating_audit (rating_id, booking_id, action, actor_ref)
-                values (${rated.value.rating.id}::uuid, ${id}::uuid, 'admin_hidden', 'a1')`;
+      await sql`insert into booking_rating_audit (rating_id, booking_id, city_id, action, actor_ref)
+                values (${rated.value.rating.id}::uuid, ${id}::uuid, ${cityId}::uuid, 'admin_hidden', 'a1')`;
     } catch (error) {
       code = String((error as { code?: string }).code);
     }
     expect(code).toBe("23514");
+  });
+
+  it("الأسبابُ القياسيّةُ لكلِّ مدينة (القاعدة 0.4): سببُ مدينةٍ أخرى مرفوض، والتدقيقُ يحملُ مدينةَ الحجز", async () => {
+    const seeded = await sql<{ cities: number; complete: number }[]>`
+      select (select count(*)::int from cities) as cities,
+             (select count(*)::int from (
+                select city_id from booking_rating_admin_reasons
+                 group by city_id having count(*) = 5) t) as complete`;
+    expect(seeded[0]?.complete).toBe(seeded[0]?.cities);
+
+    const other = (
+      await sql<
+        { id: string }[]
+      >`select id from cities where id <> ${cityId}::uuid order by code limit 1`
+    )[0];
+    if (!other) throw new Error("second city missing");
+    const foreignCode = `other_city_${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`;
+    await sql`insert into booking_rating_admin_reasons (city_id, code, label_ar)
+              values (${other.id}::uuid, ${foreignCode}, 'سبب مدينة أخرى')`;
+
+    const ratings = createPostgresBookingRatingRepository(sql);
+    const id = await completedBooking();
+    const rated = await ratings.rate({ bookingId: id, raterRef: "u1", score: 4 });
+    if (!rated.ok) throw new Error(rated.error.code);
+    const foreign = await ratings.moderate({
+      bookingId: id,
+      adminRef: "a1",
+      reasonCode: foreignCode,
+      hidden: true,
+    });
+    expect(foreign.ok).toBe(false);
+    if (!foreign.ok) expect(foreign.error.code).toBe("INVALID_ADMIN_REASON");
+
+    const local = await ratings.moderate({
+      bookingId: id,
+      adminRef: "a1",
+      reasonCode: "legal_request",
+      hidden: true,
+    });
+    expect(local.ok).toBe(true);
+    const cities = await sql<{ city_id: string }[]>`
+      select distinct city_id::text from booking_rating_audit where booking_id = ${id}::uuid`;
+    expect(cities.map((r) => r.city_id)).toEqual([cityId]);
+
+    let code = "";
+    try {
+      await sql`insert into booking_rating_audit (rating_id, booking_id, city_id, action, actor_ref, reason_code)
+                values (${rated.value.rating.id}::uuid, ${id}::uuid, ${cityId}::uuid, 'admin_hidden', 'a1', ${foreignCode})`;
+    } catch (error) {
+      code = String((error as { code?: string }).code);
+    }
+    expect(code).toBe("23503");
   });
 
   it("قيدُ الاتّساق: completed_at لا يوجدُ إلّا للمكتمل", async () => {
