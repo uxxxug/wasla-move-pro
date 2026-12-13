@@ -47,6 +47,7 @@ export function proximityFactor(distanceKm: DistanceKm, radiusKm: DistanceKm): n
   return 1 - distanceKm / radiusKm;
 }
 
+export * from "./core-geography-link.ts";
 export * from "./entity.ts";
 export * from "./errors.ts";
 export * from "./value-objects.ts";

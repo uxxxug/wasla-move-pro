@@ -134,3 +134,10 @@ MOVE: هجراتُ التأجيل تصعدُ على قاعدةٍ فارغةٍ ب
 - الدوالُّ (`security definer`، مسحوبةٌ من `public/anon/authenticated`): `move_catalog` · `move_explore` · `move_find_offering` · `move_find_booking` · `move_overview` · `move_create_offering` · `move_set_offering_status` · `move_add_offering_availability` · `move_book_offering` · `move_reschedule_booking` · `move_transition_booking` · `move_rate_booking`، ومساعداتُها `move_actor` (يستبعدُ المحذوفَ والمحظور) و`move_*_view` (لا `provider_ref` ولا `resource_ref` ولا مفتاحَ لا-تكرار).
 - `export_my_data` يُضيفُ `moveOfferings` و`moveBookings`؛ و`erase_my_account` يُلغي الحجوزَ النشطةَ التي الحسابُ طرفٌ فيها ويؤرشفُ عروضَه ثمّ يحذفُ صفوفَ الربط، ويسجّلُ العددَ في الإيصال (`erased.moveBookings/moveOfferings` و`anonymized.moveBookingsCancelled/moveOfferingsArchived`).
 - `20261215150000`: `rate_booking`/`moderate_booking_rating`/`find_booking_rating` تحسبُ النافذةَ بـ`make_interval(secs => ساعات * 3600)` — كانَ `::integer` يُقرِّبُ 0.5 ساعةٍ إلى ساعةٍ و0.4 إلى صفر.
+
+## زيادةٌ 2026-12-13 — ربطُ `cities` بمرجعِ جغرافيا CORE (`WR-88`)
+
+- `cities.core_country_code` (ISO 3166-1 alpha-2) و`cities.core_region_code` (ISO 3166-2، `Region.code` في `core-v1`) و`cities.core_city_code` (رمزُ المدينةِ المستقرُّ في CORE، فارغٌ اليوم) — كلُّها قابلةٌ للفراغ؛ `cities_core_geography_link_check`: المنطقةُ تتطلّبُ الدولةَ وتبدأُ بها، ورمزُ المدينةِ يتطلّبُ المنطقة.
+- البذرُ للمدنِ الخمسِ القائمةِ وحدَها (JED/MKK/TIF ⇒ `SA-02`، RUH ⇒ `SA-01`، MED ⇒ `SA-03`)، حيثُ العمودُ فارغ. `id` و`city_id` و`code` لم تتغيّر، فكلُّ مفتاحٍ أجنبيٍّ إلى `cities(id)` باقٍ.
+- CORE مصدرُ الحقيقة؛ لا قائمةَ مناطقَ أو مدنٍ مكتوبةٌ في Move Pro. الربطُ برموزٍ لا بمعرّفاتِ CORE لأنّها تختلفُ بينَ البيئات.
+
