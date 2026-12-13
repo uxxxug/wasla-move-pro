@@ -1418,6 +1418,13 @@ jobs:
           TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/waslah
         run: bun test tests/integration/move-market-api.test.ts
 
+      # WR-91: اشتراكاتُ مقدّمي الخدمةِ لكلِّ الفئات — خطّةٌ لا تُفعَّلُ قبلَ اعتمادٍ مكتمل، ودورةُ
+      # الحياةِ والإعادةُ والإمهال، وحدُّ الاستخدامِ واشتراكٌ حيٌّ واحدٌ تحتَ سباقٍ فعليّ، وسجلُّ الإلحاق.
+      - name: اشتراكاتُ مقدّمي الخدمةِ على PostgreSQL حقيقيٍّ (WR-91)
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/waslah
+        run: bun test tests/integration/provider-subscriptions-db.test.ts
+
       # `LOAD-01` (P4) · الدفعةُ الثامنةُ: قراءةُ لوحِ العروضِ بجولةِ قاعدةٍ واحدةٍ —
       # تكافؤٌ حرفيٌّ مع المسارِ القديمِ (لوحٌ + ملاحقٌ + أهليةٌ) وعدّادُ عباراتٍ = 1
       # على قاعدةٍ حقيقيةٍ، واللوحُ الفارغُ ورفضُ USER_NOT_FOUND كما كانَا.

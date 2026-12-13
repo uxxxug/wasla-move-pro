@@ -358,6 +358,25 @@ export const TABLE_ERASURE: Readonly<Record<string, ErasureRule>> = {
   service_offerings: reference(),
 
   /**
+   * `WR-91`: فئاتُ المزوّدين وخططُ الاشتراكِ — بياناتٌ مرجعيّةٌ لا صفَّ فيها لإنسان.
+   */
+  provider_types: reference(),
+  provider_subscription_plans: reference(),
+
+  /**
+   * `WR-91`: اشتراكُ المزوّدِ وعدّادُه ونتائجُ دفعِه وسجلُّه ونيّاتُ قيدِه. `provider_ref` مرجعٌ
+   * معتمٌ **غيرُ مربوطٍ بحسابٍ في هذه الشريحة** (لا مسارَ ولا دالّةَ تكتبُه من جلسة)، فلا مسارَ
+   * ينسبُ الصفَّ إلى إنسانٍ في هذا المستودع — كحكمِ `service_offerings` قبلَ ربطِ المزوّد.
+   * **والحكمُ مؤقّتٌ بشرطٍ مكتوب**: حينَ يُكتَبُ `provider_ref` من جلسةِ مزوّدٍ يُعادُ تصنيفُ
+   * الاشتراكِ عقدًا ماليًّا محفوظًا بأساسٍ قانونيٍّ كـ`subscriptions` وبقسمِ تنزيل.
+   */
+  provider_subscriptions: reference(),
+  provider_subscription_usage: reference(),
+  provider_subscription_payment_results: reference(),
+  provider_subscription_events: reference(),
+  provider_subscription_ledger_intents: reference(),
+
+  /**
    * `WR-89` (`20261215150100`): عرضٌ ← حسابُ مزوّدِه — البيانةُ الشخصيّةُ الوحيدةُ لسوقِ Move
    * من جهةِ المزوّد. تُحذَفُ بالمحوِ بعدَ أرشفةِ العروضِ وإلغاءِ حجوزِها النشطة.
    */
