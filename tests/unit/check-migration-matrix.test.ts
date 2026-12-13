@@ -133,10 +133,12 @@ describe("مصفوفةُ الهجرةِ — الحالةُ الحاضرةُ في
   // بمرجعٍ معتِمٍ في الموجةِ ٣ معَ `payment_transactions` لأنَّه أثرُ معاملتِه عندَ المزوّد.
   // ثمَّ من 108 إلى **111** بجداولِ تقييمِ الحجزِ الثلاثةِ (`WR-90` الشريحة 2 · 2026-12-13): `booking_ratings`
   // و`booking_rating_audit` و`booking_rating_admin_reasons`، `NONE` في الموجةِ ٠ لأنّها باقيةٌ في MOVE.
+  // ثمَّ من 111 إلى **114** بجداولِ كتالوجِ القدرةِ الثلاثةِ (`WR-89` · 2026-12-13): `service_domains`
+  // و`service_kinds` و`service_offerings`، `NONE` في الموجةِ ٠ لأنّها باقيةٌ في MOVE.
   // والأرقامُ السابقةُ محفوظةٌ لا ممحوّةٌ (`ح-8`).
   it("تغطّي كلَّ جدولٍ في جردِ الحدودِ بلا زيادةٍ", () => {
-    expect(WASLA_MIGRATION_MATRIX.length).toBe(111);
-    expect(new Set(WASLA_MIGRATION_MATRIX.map((e) => e.table)).size).toBe(111);
+    expect(WASLA_MIGRATION_MATRIX.length).toBe(114);
+    expect(new Set(WASLA_MIGRATION_MATRIX.map((e) => e.table)).size).toBe(114);
   });
 
   it("لا مُدخلَ يدّعي تنفيذاً اليومَ — ولا خطّةَ عمودٍ", () => {

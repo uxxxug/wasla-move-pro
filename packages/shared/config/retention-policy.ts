@@ -173,6 +173,17 @@ export const TABLE_RETENTION: Readonly<Record<string, RetentionClass>> = {
    */
   booking_ratings: RETENTION_CLASSES.pendingDecision,
   /**
+   * `WR-89`: كتالوجُ المجالاتِ والأنواعِ لكلِّ مدينة — بياناتٌ مرجعيّةٌ تعيشُ ما عاشَ
+   * المنتج، ولا بيانةَ شخصٍ فيها.
+   */
+  service_domains: RETENTION_CLASSES.lifecycleBound,
+  service_kinds: RETENTION_CLASSES.lifecycleBound,
+  /**
+   * `WR-89`: العرضُ موردُ حجزٍ تشيرُ إليه الحجوزاتُ بمفتاحٍ أجنبيّ؛ يبقى ما بقيَت،
+   * ونهايتُه حالةُ `archived` لا حذف. التنظيفُ قرارُ دورةِ حياةٍ لا مؤقِّت.
+   */
+  service_offerings: RETENTION_CLASSES.lifecycleBound,
+  /**
    * `F12-08`: سجلُّ حوادثِ اختراقِ البياناتِ الشخصيّةِ — المادةُ ٢٤ من اللائحةِ
    * التنفيذيّةِ لـPDPL تُلزِمُ بالاحتفاظِ بنسخِ البلاغاتِ والإجراءاتِ
    * التصحيحيّةِ والأدلّةِ. ولا مدّةَ محسومةً بعدُ (`pendingDecision`)،

@@ -171,6 +171,20 @@ export const SKIP_REGISTRY: readonly SkipEntry[] = [
     whyNotRun: null,
   },
   {
+    file: "tests/integration/service-catalog-db.test.ts",
+    suites: ["WR-89 — كتالوجُ القدرةِ على قاعدةٍ حقيقيّة"],
+    skipped: 13,
+    gate: "TEST_DATABASE_URL",
+    reason:
+      "يُثبِتُ كتالوجَ القدرةِ وحجزَ العرضِ وإعادةَ الحجزِ على PostgreSQL حقيقيّةٍ: حكمُ السماتِ في القاعدةِ وتكافؤُه معَ النطاق، وقيدُ EXCLUDE تحتَ سباقٍ فعليٍّ باتّصالاتٍ مستقلّة، وتراجعُ المعاملةِ الفرعيّةِ في إعادةِ الحجزِ الفاشلة — ولا بديلَ في الذاكرةِ يُنمذِجُ ذلك.",
+    activation:
+      "تُضبَط TEST_DATABASE_URL على قاعدةٍ حقيقيّةٍ بالهجرات مطبَّقة. يفعله CI في الوظيفة «تكامل على PostgreSQL حقيقي»، ويفعله المطوّرُ محلّياً بحاويةِ postgres.",
+    owner: "منفّذ المستودع",
+    criticalPath: null,
+    runsIn: "كتالوجُ القدرةِ وحجزُ العرضِ وإعادةُ الحجزِ على PostgreSQL حقيقيٍّ (WR-89 · WR-90)",
+    whyNotRun: null,
+  },
+  {
     file: "tests/integration/wr-42-admin-order-intervention.test.ts",
     suites: ["WR-42 — التدخّلُ الإداريُّ في الطلباتِ العالقةِ"],
     skipped: 10,

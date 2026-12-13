@@ -120,3 +120,11 @@ MOVE: هجراتُ التأجيل تصعدُ على قاعدةٍ فارغةٍ ب
 - `booking_ratings` — تقييمٌ واحدٌ لكلِّ حجزٍ مكتمل: `rater_ref` مرجعٌ معتمٌ، و`score` 1..5، و`hidden`، و`edit_count`. **لا نصَّ حرَّ** حتّى يُربَطَ المقيِّمُ بحسابِه (`WR-89`).
 - `booking_rating_audit` — سجلُّ إلحاقٍ فقط (`created` · `edited` · `admin_hidden` · `admin_restored`)، والإجراءُ الإداريُّ يشترطُ `reason_code` من `booking_rating_admin_reasons` لمدينةِ الحجزِ نفسِها. الجدولانِ يحملانِ `city_id` (القاعدة 0.4): الأسبابُ مفتاحُها `(city_id, code)` وتُزرَعُ لكلِّ مدينةٍ كـ`platform_settings`، والتدقيقُ يحملُ مدينةَ الحجزِ بمفتاحٍ أجنبيٍّ مركَّبٍ `(city_id, reason_code)`.
 - `platform_settings.booking_rating_edit_window_hours` — 72 لكلِّ مدينة (قرارُ المالك في `DEC-26`)، تُقرأُ في `rate_booking` بـ`get_setting_number`.
+
+## زيادةٌ 2026-12-13 — كتالوجُ القدرة (`WR-89`) وربطُ الحجزِ به (`WR-90`)
+
+- `service_domains` و`service_kinds` — لكلِّ مدينةٍ بمفتاحِ `(city_id, code)`، مبذورةٌ لكلِّ مدينةٍ قائمةٍ ولكلِّ مدينةٍ تُنشأُ لاحقًا (`seed_service_catalog` بمُنبِّهِ `cities_seed_service_catalog`). نوعٌ جديدٌ صفٌّ يُدرَجُ بـ`upsert_service_kind` بلا هجرة، وسماتُه `attribute_spec` بلغةٍ مغلقة (`integer`/`number`/`boolean`/`enum_set`).
+- `service_offerings` — عرضُ مزوّدٍ (`provider_ref` معتمٌ غيرُ مربوطٍ بحسابٍ بعد) لنوعٍ بسماتٍ صالحة، وحالتُه `draft/published/paused/archived`، و`resource_ref = 'offering:<id>'` هوَ موردُ الحجز. لا سعرَ ولا نصَّ حرّ.
+- `bookings.offering_id` و`bookings.rebooked_from` — مفتاحانِ أجنبيّانِ `not valid` في التوسيعِ ثمّ المصادقةُ في `20261215140100`.
+- الدوالُّ كلُّها `security definer` ومسحوبةٌ من `public/anon/authenticated`: `service_attributes_error` · `upsert_service_kind` · `create_service_offering` · `set_service_offering_status` · `add_offering_availability` · `book_offering` · `reschedule_booking` · `search_service_offerings`.
+
