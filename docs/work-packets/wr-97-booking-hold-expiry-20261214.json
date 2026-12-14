@@ -28,6 +28,7 @@
     "tests/integration/booking-concurrency-db.test.ts",
     "tests/integration/booking-hold-expiry-db.test.ts",
     "tests/integration/booking-rating-db.test.ts",
+    "tests/integration/scheduled-jobs.test.ts",
     "tests/support/booking-contract.ts",
     "tests/support/booking-rating-contract.ts",
     "tests/unit/booking-application.test.ts",
@@ -37,8 +38,12 @@
     "tests/unit/job-health-probes.test.ts",
     "tests/unit/skip-audit.test.ts"
   ],
-  "state": ["docs/SYSTEM_STATE.md"],
-  "roadmap": ["ROADMAP.md"],
+  "state": [
+    "docs/SYSTEM_STATE.md"
+  ],
+  "roadmap": [
+    "ROADMAP.md"
+  ],
   "affected_docs": [
     "docs/api.md",
     "docs/roadmap/execution/STATUS.md",
@@ -54,7 +59,8 @@
     "tests/integration/booking-rating-db.test.ts",
     "tests/unit/booking-application.test.ts",
     "tests/unit/booking-lifecycle.test.ts",
-    "tests/unit/booking-rating.test.ts"
+    "tests/unit/booking-rating.test.ts",
+    "tests/integration/scheduled-jobs.test.ts"
   ],
   "evidence": [
     {
@@ -72,6 +78,10 @@
     {
       "command": "حلقةُ خطواتِ verify في ci.yml",
       "result": "كلُّها ناجحةٌ عدا check-run-manifest الذي يحتاجُ JOB_NAME من CI ويسقطُ على main كذلك"
+    },
+    {
+      "command": "CI التشغيل 49221328125 على 3304a0c4ab + سجلُّ PostgreSQL المحلّيّ (deadlock detected)",
+      "result": "جمودُ أقفالٍ (40P01) بينَ حجزَين متزامنَين أُعيدَ إنتاجُه؛ بعدَ توحيدِ ترتيبِ الأقفال (book_offering + مُشغِّلُ BEFORE): الاختبارُ المشدَّدُ 2/25 تفشل قبلَه و0/25 بعدَه، و0 جمودٍ في 40 تشغيلًا (240 جولة)"
     }
   ],
   "not_done": [
