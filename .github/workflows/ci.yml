@@ -1425,6 +1425,13 @@ jobs:
           TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/waslah
         run: bun test tests/integration/real-resource-bookings-db.test.ts
 
+      # WR-97: مهلةُ الحجزِ المعلَّق — طلبٌ بلغت بدايتُه يُختَمُ expired ولا يُؤكَّد (HOLD_EXPIRED)،
+      # ويُحرِّرُ موردَه لحجزٍ جديد؛ والكانسُ بـskip locked، وسباقُ تأكيدٍ وكانسٍ وسباقُ حجزَين.
+      - name: مهلةُ حجوزِ Move عبرَ HTTP بجلسةٍ حقيقيّةٍ على PostgreSQL حقيقيٍّ (WR-97)
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/waslah
+        run: bun test tests/integration/booking-hold-expiry-db.test.ts
+
       # `LOAD-01` (P4) · الدفعةُ الثامنةُ: قراءةُ لوحِ العروضِ بجولةِ قاعدةٍ واحدةٍ —
       # تكافؤٌ حرفيٌّ مع المسارِ القديمِ (لوحٌ + ملاحقٌ + أهليةٌ) وعدّادُ عباراتٍ = 1
       # على قاعدةٍ حقيقيةٍ، واللوحُ الفارغُ ورفضُ USER_NOT_FOUND كما كانَا.

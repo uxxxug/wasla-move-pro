@@ -134,6 +134,7 @@ export const MOVE_REASONS = [
   "RESOURCE_RETIRED",
   "RESOURCE_IN_USE",
   "RESOURCE_CONFLICT",
+  "HOLD_EXPIRED",
 ] as const;
 export type MoveReason = (typeof MOVE_REASONS)[number];
 export type MovePublicError = MoveReason | "MOVE_STORE_NOT_AVAILABLE";

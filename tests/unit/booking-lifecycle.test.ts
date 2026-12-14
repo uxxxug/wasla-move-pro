@@ -78,10 +78,14 @@ describe("تداخل النوافذ", () => {
 });
 
 describe("آلة حالة الحجز", () => {
-  it("تعريفها مغلق على الحالات الخمس", () => {
+  it("تعريفها مغلق على الحالات الستّ (WR-97 أضاف expired نهائيّةً)", () => {
     expect(Object.keys(BOOKING_TRANSITIONS).sort()).toEqual(
-      ["cancelled", "completed", "confirmed", "rejected", "requested"].sort(),
+      ["cancelled", "completed", "confirmed", "expired", "rejected", "requested"].sort(),
     );
+    expect(BOOKING_TRANSITIONS.expired).toEqual([]);
+    // لا يصلُ المستخدمُ إلى expired بانتقال: يختمُه النظامُ عندَ انقضاءِ المهلة وحدَه.
+    expect(BOOKING_TRANSITIONS.requested).not.toContain("expired");
+    expect(canTransition("expired", "confirmed")).toBe(false);
     expect(BOOKING_TRANSITIONS.rejected).toEqual([]);
     expect(BOOKING_TRANSITIONS.cancelled).toEqual([]);
     expect(BOOKING_TRANSITIONS.completed).toEqual([]);

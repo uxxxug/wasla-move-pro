@@ -71,6 +71,7 @@ import {
   createGoogleDriveStorage,
   createLocalBackupStorage,
 } from "../../../packages/infrastructure/backup/index.ts";
+import { createBookingHoldExpiryRpc } from "../../../packages/infrastructure/booking/hold-expiry-rpc.ts";
 import { createBroadcastDeliveryPort } from "../../../packages/infrastructure/broadcast/broadcast-adapters.ts";
 import { createSql, type Sql } from "../../../packages/infrastructure/db/client.ts";
 import {
@@ -210,6 +211,7 @@ import { deliverSafetyIncidents } from "./jobs/deliver-safety-incidents.ts";
 import { deliverSubscriptionNotices } from "./jobs/deliver-subscription-notices.ts";
 import { detectCeilingExceededOrders } from "./jobs/detect-ceiling-exceeded.ts";
 import { detectStalledOrders } from "./jobs/detect-stalled-orders.ts";
+import { expireBookingHolds } from "./jobs/expire-booking-holds.ts";
 import { expireOffers } from "./jobs/expire-offers.ts";
 import { expireSubscriptions, warnExpiringSoon } from "./jobs/expire-subscriptions.ts";
 import { expireTrackingTokens } from "./jobs/expire-tracking-tokens.ts";
@@ -350,6 +352,11 @@ export const JOB_INTERVALS = {
    * سبب. وليس هو حدَّ الأمن — التفصيل في رأس ملفّ المهمّة.
    */
   expireTrackingTokens: 60,
+  /**
+   * `WR-97` — كلَّ دقيقة: ختمُ الحجوزِ المعلَّقةِ المنقضيةِ لتظهرَ حالتُها في القوائم. ليس حدَّ
+   * الأمن (الحكمُ الكسولُ في القاعدةِ يمنعُ تأكيدَ المنقضي)، فالدقيقةُ دقّةٌ كافية.
+   */
+  expireBookingHolds: 60,
   /**
    * `F12-04` — كشفُ الطلباتِ العالقةِ. ١٢٠ ثانيةً لا ٦٠: أقصرُ مهلةِ عَلَقٍ
    * عشرونَ دقيقةً، فنبضةٌ كلَّ دقيقتَينِ تكشفُ في حدودِ ١٪ من المهلةِ — وأسرعُ
@@ -573,6 +580,7 @@ const CRITICAL_CITY_JOBS: readonly { readonly prefix: string; readonly everySeco
 /** مهامّ عامّة تُسجّل بلا شرط — غيابُها يعني عاملاً لم يعمل أصلاً. */
 const CRITICAL_GLOBAL_JOBS: readonly CriticalJobExpectation[] = [
   { jobName: "expire-subscriptions", everySeconds: JOB_INTERVALS.expireSubscriptions },
+  { jobName: "expire-booking-holds", everySeconds: JOB_INTERVALS.expireBookingHolds },
 ];
 
 /**
@@ -668,6 +676,7 @@ export function buildWorkerContainer(
       ? createExpireOffersRpc(sql)
       : instrumentExpireOffersRpc(createExpireOffersRpc(sql), overrides.metrics);
   const lifecycleRpc = createSubscriptionLifecycleRpc(sql);
+  const bookingHoldRpc = createBookingHoldExpiryRpc(sql);
   const availabilityRpc = createStaleAvailabilityRpc(sql);
   const recomputePort = createRatingRecomputePort(sql);
   const adminMetricSnapshotPort = createMetricSnapshotRefreshPort(sql);
@@ -1786,6 +1795,16 @@ export function buildWorkerContainer(
             const report = await expireSubscriptions({ rpc: lifecycleRpc });
             if (!report.ok) throw new Error(JSON.stringify(report.error));
             return `expired=${report.value.expiredCount}`;
+          },
+        },
+        {
+          name: "expire-booking-holds",
+          everySeconds: JOB_INTERVALS.expireBookingHolds,
+          runOnStart: true,
+          run: async () => {
+            const report = await expireBookingHolds({ rpc: bookingHoldRpc });
+            if (!report.ok) throw new Error(JSON.stringify(report.error));
+            return `expired=${report.value.expired}`;
           },
         },
         {

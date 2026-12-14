@@ -96,6 +96,8 @@ export const MOVE_STATUS: Readonly<Record<string, 400 | 401 | 403 | 404 | 409 | 
   RESOURCE_RETIRED: 409,
   RESOURCE_IN_USE: 409,
   RESOURCE_CONFLICT: 409,
+  /** WR-97: طلبٌ معلَّقٌ انقضت مهلتُه (بدايةُ وقتِه) فلا يُؤكَّدُ ولا يُعادُ جدولتُه. */
+  HOLD_EXPIRED: 409,
 };
 
 function rejected(c: Context, error: string) {
