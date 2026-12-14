@@ -293,6 +293,9 @@ describeIf("WR-97 — مهلةُ الحجزِ المعلَّقِ تُحرِّر�
       const results = await Promise.all([book("other", b, 9, 10), book("stranger", a, 9, 10)]);
       const won = results.filter((r) => r.status === 200).length;
       expect(won).toBe(1);
+      // الخاسرُ يُرفَضُ بتعارضٍ صريح (409) لا بخطأِ تخزين: جمودُ أقفالٍ (40P01) كانَ يظهرُ هنا 503.
+      const lost = results.find((r) => r.status !== 200);
+      expect(lost?.status).toBe(409);
       expect((await statusOf(stale)).status).toBe("expired");
     }
   });

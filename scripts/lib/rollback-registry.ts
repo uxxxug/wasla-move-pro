@@ -2106,6 +2106,17 @@ export const ROLLBACK_DECLARATIONS: readonly RollbackDeclaration[] = [
     documentedIn: null,
   },
   {
+    migration: "20261221120200_wr_97_booking_hold_expiry.sql",
+    change: "revoke_function:book_offering(4)",
+    why: "الهجرةُ `20261221120200` (`WR-97`) تُعيدُ تعريفَ `book_offering` بـ`create or replace` بالتوقيعِ نفسِه وبالسلوكِ نفسِه، ويُضيفُ فقط أخذَ أقفالِ مواردِ العرضِ الاستشاريّةِ (بترتيبِ المعرّف) قبلَ إدراجِ الحجز، فيُوحِّدُ ترتيبَ الأقفالِ معَ `move_sync_resource_claims` ويمنعُ جمودًا (40P01) بينَ حجزَين متزامنَين على موردٍ واحدٍ عبرَ عرضَين. والسحبُ بعدَه **إعادةُ قفلِ السطحِ كما كانَ لا تضييقٌ جديدٌ**: الدالّةُ مقفلةٌ عن `public/anon/authenticated` قبلَ التغييرِ وبعدَه. **والعودةُ بالكودِ وحدَه تكفي وإخفاقُها آمن**: الإصدارُ السابقُ يستدعي الدالّةَ بالتوقيعِ والردِّ نفسَيهما؛ وأسوأُ أثرٍ لإرجاعِ تعريفِها جمودٌ نادرٌ يُرفَضُ فيه أحدُ الحجزَين (لا حجزٌ مزدوج).",
+    breaksPreviousRelease: false,
+    rollbackPath: "code-only",
+    coupledDeploy: false,
+    owner: "منفّذ المستودع",
+    criticalPath: null,
+    documentedIn: null,
+  },
+  {
     migration: "20261215130000_wr_90_booking_ratings.sql",
     change: "revoke_function:transition_booking(2)",
     why: "الهجرةُ `20261215130000` (`WR-90` الشريحة 2) تُعيدُ تعريفَ `transition_booking` بـ`create or replace` لتقبلَ انتقالًا إضافيًّا واحدًا (`requested → rejected`) ولتختمَ `completed_at` عندَ الإكمال؛ والانتقالاتُ السابقةُ كلُّها كما هي. والسحبُ بعدَه **إعادةُ قفلِ السطحِ كما كانَ**: الدالّةُ مقفلةٌ عن `public/anon/authenticated` قبلَ التغييرِ وبعدَه. **والعودةُ بالكودِ وحدَه تكفي**: النسخةُ السابقةُ لا تطلبُ `rejected`، وختمُ `completed_at` يبقى صحيحًا تحتَها. **وأثرُ العودةِ يُقالُ**: حجزٌ مرفوضٌ قبلَها يقرؤه القارئُ السابقُ حالةً مجهولةً فيُرجِعُ STORE_ERROR لذلكَ الحجزِ وحدَه — لا فقدُ بيانات.",

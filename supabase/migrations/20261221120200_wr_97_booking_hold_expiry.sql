@@ -26,7 +26,7 @@
 --   `drop trigger bookings_set_hold_and_expire_lapsed on bookings;` و`drop function
 --   expire_booking_holds(integer), move_bookings_hold_before(), move_booking_hold_lapsed(bookings);`
 --   ثمّ إعادةُ تعريفِ `transition_booking` من 20261215130000 و`reschedule_booking`
---   و`move_sync_resource_claims` من 20261220120000. عمودُ `hold_expires_at` يبقى (إضافيٌّ لا يضرّ)،
+--   و`move_sync_resource_claims` و`book_offering` من 20261220120000. عمودُ `hold_expires_at` يبقى (إضافيٌّ لا يضرّ)،
 --   وصفوفُ `expired` تبقى سجلًّا تاريخيًّا؛ لا تُعادُ إلى `requested` (مضى وقتُها).
 --
 -- الحالة: منفَّذ فعليًّا، 2026-12-14.
@@ -69,6 +69,17 @@ begin
      and (tg_op = 'INSERT' or new.status is distinct from old.status
           or new.starts_at is distinct from old.starts_at or new.ends_at is distinct from old.ends_at
           or new.resource_ref is distinct from old.resource_ref) then
+    -- ترتيبُ الأقفال: أقفالُ الموارد الاستشاريّة (بترتيبِ المعرّف، كما في move_sync_resource_claims)
+    -- تُؤخَذُ قبلَ قفلِ صفوفِ الطلباتِ الميّتة. لولا ذلك تقفلُ معاملةٌ صفَّ الطلبِ الميّتِ هنا ثمّ
+    -- تنتظرُ قفلَ الموردِ في المُشغِّلِ اللاحق، بينما تحملُه أخرى وتنتظرُ الصفَّ نفسَه: جمودٌ (40P01)
+    -- رُصِدَ في CI وأُعيدَ إنتاجُه محليًّا. الأقفالُ الاستشاريّةُ للمعاملةِ قابلةٌ لإعادةِ الدخول.
+    if new.offering_id is not null then
+      perform pg_advisory_xact_lock(hashtextextended('wr96.resource:' || m.id::text, 0))
+         from move_offering_resources l
+         join move_resources m on m.id = l.resource_id
+        where l.offering_id = new.offering_id and m.status = 'active'
+        order by m.id;
+    end if;
     update bookings b
        set status = 'expired', updated_at = now()
      where b.city_id = new.city_id
@@ -298,7 +309,81 @@ $fn$;
 revoke all on function reschedule_booking(uuid, timestamptz, timestamptz, text)
   from public, anon, authenticated;
 
--- (٥) الكانسُ الدوريّ -------------------------------------------------------------------
+-- (٥) ترتيبُ الأقفالِ في `book_offering` (يمنعُ جمودًا بينَ حجزَين متزامنَين على موردٍ واحد) ---
+create or replace function book_offering(
+  p_offering_id uuid,
+  p_starts_at timestamptz,
+  p_ends_at timestamptz,
+  p_idempotency_key text
+) returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = public, pg_temp
+as $fn$
+declare
+  v_offering   service_offerings;
+  v_kind       service_kinds;
+  v_result     jsonb;
+  v_booking    bookings;
+  v_constraint text;
+begin
+  select * into v_offering from service_offerings where id = p_offering_id for share;
+  if not found then
+    return jsonb_build_object('ok', false, 'error', 'OFFERING_NOT_FOUND');
+  end if;
+  select * into v_kind from service_kinds
+   where city_id = v_offering.city_id and code = v_offering.kind_code for share;
+  if v_offering.status <> 'published' or not v_kind.is_active or not v_kind.bookable then
+    return jsonb_build_object('ok', false, 'error', 'OFFERING_NOT_BOOKABLE');
+  end if;
+
+  -- WR-97 — ترتيبُ الأقفال: أقفالُ مواردِ العرضِ الاستشاريّةُ (بترتيبِ المعرّف) قبلَ أيِّ قفلِ صفّ.
+  -- `create_booking` يُدرِجُ الحجزَ بلا `offering_id`، فمُشغِّلُ `BEFORE` يقفلُ صفوفَ الطلباتِ الميّتةِ
+  -- على `resource_ref`، ثمّ يأخذُ `move_sync_resource_claims` قفلَ الموردِ عندَ ختمِ العرض. ومعاملةٌ
+  -- أخرى عبرَ عرضٍ ثانٍ على الموردِ نفسِه تأخذُهما بالعكس: جمودٌ (40P01) رُصِدَ في CI. أخذُها هنا أوّلًا
+  -- يُوحِّدُ الترتيب؛ وهي قابلةٌ لإعادةِ الدخولِ داخلَ المعاملة.
+  perform pg_advisory_xact_lock(hashtextextended('wr96.resource:' || m.id::text, 0))
+     from move_offering_resources l
+     join move_resources m on m.id = l.resource_id
+    where l.offering_id = v_offering.id and m.status = 'active'
+    order by m.id;
+
+  -- معاملةٌ فرعيّة: إن تعارضَ موردٌ حقيقيٌّ عندَ ختمِ العرضِ (المُشغِّلُ يُنشئُ الإشغال)
+  -- تراجعَ إدراجُ الحجزِ نفسُه، فلا يبقى حجزٌ بلا مورد.
+  begin
+    v_result := create_booking(v_offering.city_id, v_offering.resource_ref,
+                               p_starts_at, p_ends_at, p_idempotency_key);
+    if not coalesce((v_result ->> 'ok')::boolean, false) then
+      return v_result;
+    end if;
+
+    select * into v_booking from bookings where id = (v_result #>> '{booking,id}')::uuid for update;
+    if (v_result ->> 'created')::boolean then
+      update bookings set offering_id = v_offering.id where id = v_booking.id
+      returning * into v_booking;
+    elsif v_booking.offering_id is distinct from v_offering.id then
+      return jsonb_build_object('ok', false, 'error', 'IDEMPOTENCY_CONFLICT');
+    end if;
+  exception
+    when exclusion_violation then
+      get stacked diagnostics v_constraint = constraint_name;
+      if v_constraint = 'move_resource_claims_no_overlap' then
+        return jsonb_build_object('ok', false, 'error', 'RESOURCE_CONFLICT');
+      end if;
+      raise;
+  end;
+  return jsonb_build_object(
+    'ok', true,
+    'created', (v_result ->> 'created')::boolean,
+    'booking', booking_record_json(v_booking) || jsonb_build_object(
+      'offering_id', v_booking.offering_id, 'rebooked_from', v_booking.rebooked_from)
+  );
+end;
+$fn$;
+revoke all on function book_offering(uuid, timestamptz, timestamptz, text) from public, anon, authenticated;
+
+-- (٦) الكانسُ الدوريّ -------------------------------------------------------------------
 create or replace function expire_booking_holds(p_limit integer default 500)
 returns jsonb
 language plpgsql
