@@ -7859,6 +7859,12 @@ Bun من 1.4.2 إلى 1.4.5 في سيرِ العملِ وصورِ Docker الث�
 · [ADR 0340](adr/0340-provider-refunds-through-provider-api.md) · الحزمة: [`wr-84-provider-refunds-20261211.json`](work-packets/wr-84-provider-refunds-20261211.json).
 ما بقيَ: sandbox المزوّدِ بمفاتيحِ المالك، وحدثا الدفعِ إلى Core بعدَ دمجِ عقدِهما.
 
+### WR-NONE — `preact-render-to-string` 6.8.4 — 2026-12-14 (تبعيّةُ تطوير؛ لا نشر)
+
+ترقيعٌ في `apps/miniapp` (6.8.3 → 6.8.4) من Dependabot #65. يُستعمَلُ في الاختباراتِ عبرَ `preact/compat/server` ولا يُشحَن؛
+`bun test apps/miniapp/src` 1401/1401، والأنواعُ نظيفة. الحزمة:
+[`wr-none-deps-render-to-string-6-8-4-20261214.json`](work-packets/wr-none-deps-render-to-string-6-8-4-20261214.json).
+
 ### WR-NONE — صورةُ محوّلِ upstash على `oven/bun:1.4.5` — 2026-12-11 (صورةُ اختبار؛ لا نشر)
 
 `docker/upstash-rest-shim/Dockerfile` من 1.4.4 إلى 1.4.5 بدلَ Dependabot #1. الصورةُ مستقلّةٌ بحزمتِها وقفلِها ولا تُشحَن؛ تستعملُها
