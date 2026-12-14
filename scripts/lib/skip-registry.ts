@@ -199,6 +199,34 @@ export const SKIP_REGISTRY: readonly SkipEntry[] = [
     whyNotRun: null,
   },
   {
+    file: "tests/integration/real-resource-bookings-db.test.ts",
+    suites: ["WR-96 — مواردُ حقيقيّةٌ تمنعُ الحجزَ المزدوجَ عبرَ العروض"],
+    skipped: 11,
+    gate: "TEST_DATABASE_URL",
+    reason:
+      "يُثبِتُ منعَ الحجزِ المزدوجِ للموردِ الحقيقيِّ (مركبة/سائق/معدّة/فريق) عبرَ عروضٍ مختلفةٍ على PostgreSQL حقيقيّة: قيدُ EXCLUDE على الإشغال، ومهلةُ التجهيز، والتحريرُ بالإلغاء، وتراجعُ إعادةِ الجدولةِ ذرّيّاً، والسباقُ المتزامنُ عبرَ HTTP، والتصديرُ والمحوُ وصلاحيّاتُ الدوالّ — ولا بديلَ في الذاكرةِ يُنمذِجُ ذلك.",
+    activation:
+      "تُضبَط TEST_DATABASE_URL على قاعدةٍ حقيقيّةٍ بالهجرات مطبَّقة. يفعله CI في الوظيفة «تكامل على PostgreSQL حقيقي»، ويفعله المطوّرُ محلّياً بحاويةِ postgres.",
+    owner: "منفّذ المستودع",
+    criticalPath: null,
+    runsIn: "مواردُ Move الحقيقيّةُ عبرَ HTTP بجلسةٍ حقيقيّةٍ على PostgreSQL حقيقيٍّ (WR-96)",
+    whyNotRun: null,
+  },
+  {
+    file: "tests/integration/booking-hold-expiry-db.test.ts",
+    suites: ["WR-97 — مهلةُ الحجزِ المعلَّقِ تُحرِّرُ المورد"],
+    skipped: 8,
+    gate: "TEST_DATABASE_URL",
+    reason:
+      "يُثبِتُ انتهاءَ مهلةِ الحجزِ المعلَّقِ على PostgreSQL حقيقيّة: ختمُ `expired` الكسولُ تحتَ قفلِ الصفّ عندَ التأكيدِ وإعادةِ الجدولة، وتحريرُ إشغالِ الموردِ الحقيقيِّ وقيدِ `resource_ref` لحجزٍ جديد، والكانسُ بـ`skip locked`، والسباقُ المتزامنُ بينَ تأكيدٍ وكانسٍ وبينَ حجزَين — ولا بديلَ في الذاكرةِ يُنمذِجُ الأقفالَ والمُشغِّلات.",
+    activation:
+      "تُضبَط TEST_DATABASE_URL على قاعدةٍ حقيقيّةٍ بالهجرات مطبَّقة. يفعله CI في الوظيفة «تكامل على PostgreSQL حقيقي»، ويفعله المطوّرُ محلّياً بحاويةِ postgres.",
+    owner: "منفّذ المستودع",
+    criticalPath: null,
+    runsIn: "مهلةُ حجوزِ Move عبرَ HTTP بجلسةٍ حقيقيّةٍ على PostgreSQL حقيقيٍّ (WR-97)",
+    whyNotRun: null,
+  },
+  {
     file: "tests/integration/wr-42-admin-order-intervention.test.ts",
     suites: ["WR-42 — التدخّلُ الإداريُّ في الطلباتِ العالقةِ"],
     skipped: 10,

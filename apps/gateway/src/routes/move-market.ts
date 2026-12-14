@@ -5,7 +5,8 @@
  *   - `GET  /v1/move/offerings/:offeringId` — تفصيلُ عرضٍ ونوافذُ توفّرِه وفتراتُه المشغولة.
  *   - `GET  /v1/move/me`                    — عروضي وحجوزي عميلًا والحجوزُ الواردةُ على عروضي.
  *   - `GET  /v1/move/bookings/:bookingId`   — حجزٌ أنا طرفٌ فيه، وعرضُه وتقييمُه.
- *   - `POST /v1/move/commands`              — كلُّ كتابةٍ: أمرٌ واحدٌ من قائمةٍ مغلقةٍ (سبعة).
+ *   - `GET  /v1/move/resources`             — مواردي التشغيليّةُ والعروضُ المربوطةُ بها (WR-96).
+ *   - `POST /v1/move/commands`              — كلُّ كتابةٍ: أمرٌ واحدٌ من قائمةٍ مغلقةٍ (أحدَ عشر).
  * الحالة: منفّذ فعلياً — `WR-89` الشريحة 2. العقد: `docs/wasla-pro/21-move-api.md`.
  * ينتمي إلى: apps/gateway/src/routes
  * يُستخدم من: `apps/gateway/src/server.ts`.
@@ -27,6 +28,7 @@ import {
   readMoveCatalog,
   readMoveOffering,
   readMoveOverview,
+  readMoveResources,
   runMoveCommand,
 } from "../../../../packages/application/catalog/move-market.ts";
 import type { ResolveViewerDeps } from "../../../../packages/application/identity/resolve-viewer.ts";
@@ -42,6 +44,7 @@ export type MoveMarketLimiter =
   | "offeringPerUser"
   | "overviewPerUser"
   | "bookingPerUser"
+  | "resourcesPerUser"
   | "commandsPerUser";
 
 export interface MoveMarketRouteDependencies {
@@ -88,6 +91,13 @@ export const MOVE_STATUS: Readonly<Record<string, 400 | 401 | 403 | 404 | 409 | 
   BOOKING_NOT_STARTED: 409,
   RATING_WINDOW_CLOSED: 409,
   RATING_RATER_MISMATCH: 409,
+  RESOURCE_NOT_FOUND: 404,
+  RESOURCE_TAKEN: 409,
+  RESOURCE_RETIRED: 409,
+  RESOURCE_IN_USE: 409,
+  RESOURCE_CONFLICT: 409,
+  /** WR-97: طلبٌ معلَّقٌ انقضت مهلتُه (بدايةُ وقتِه) فلا يُؤكَّدُ ولا يُعادُ جدولتُه. */
+  HOLD_EXPIRED: 409,
 };
 
 function rejected(c: Context, error: string) {
@@ -180,6 +190,13 @@ export function createMoveMarketRoutes(deps: MoveMarketRouteDependencies): Hono 
     const bookingId = c.req.param("bookingId");
     if (!isMoveId(bookingId)) return rejected(c, "BOOKING_NOT_FOUND");
     const result = await readMoveBooking(auth.store, auth.viewer.userId, bookingId);
+    return result.ok ? c.json({ ok: true, ...result.value }) : rejected(c, result.error);
+  });
+
+  app.get("/v1/move/resources", async (c) => {
+    const auth = await authorize(c, "resourcesPerUser");
+    if (!auth.ok) return auth.res;
+    const result = await readMoveResources(auth.store, auth.viewer.userId);
     return result.ok ? c.json({ ok: true, ...result.value }) : rejected(c, result.error);
   });
 

@@ -30,6 +30,12 @@ export const MOVE_SQL = {
     "select move_reschedule_booking($1::uuid, $2::uuid, $3::timestamptz, $4::timestamptz, $5::text) as r",
   transition_booking: "select move_transition_booking($1::uuid, $2::uuid, $3::text) as r",
   rate_booking: "select move_rate_booking($1::uuid, $2::uuid, $3::integer) as r",
+  resources: "select move_my_resources($1::uuid) as r",
+  register_resource:
+    "select move_register_resource($1::uuid, $2::text, $3::text, $4::integer) as r",
+  link_resource: "select move_link_offering_resource($1::uuid, $2::uuid, $3::uuid) as r",
+  unlink_resource: "select move_unlink_offering_resource($1::uuid, $2::uuid, $3::uuid) as r",
+  retire_resource: "select move_retire_resource($1::uuid, $2::uuid) as r",
 } as const;
 
 const FAILED: MoveStoreFailure = { code: "MOVE_STORE_FAILED" };
@@ -63,6 +69,23 @@ function commandCall(command: MoveCommand): { statement: string; params: readonl
       return { statement: MOVE_SQL.transition_booking, params: [command.bookingId, command.to] };
     case "rate_booking":
       return { statement: MOVE_SQL.rate_booking, params: [command.bookingId, command.score] };
+    case "register_resource":
+      return {
+        statement: MOVE_SQL.register_resource,
+        params: [command.kind, command.subjectRef, command.turnaroundMinutes],
+      };
+    case "link_resource":
+      return {
+        statement: MOVE_SQL.link_resource,
+        params: [command.offeringId, command.resourceId],
+      };
+    case "unlink_resource":
+      return {
+        statement: MOVE_SQL.unlink_resource,
+        params: [command.offeringId, command.resourceId],
+      };
+    case "retire_resource":
+      return { statement: MOVE_SQL.retire_resource, params: [command.resourceId] };
   }
 }
 
@@ -88,6 +111,7 @@ export function createPostgresMoveMarketStore(sql: Sql): MoveMarketStore {
     offering: (userId, offeringId) => one(userId, MOVE_SQL.offering, [offeringId]),
     booking: (userId, bookingId) => one(userId, MOVE_SQL.booking, [bookingId]),
     overview: (userId) => one(userId, MOVE_SQL.overview, []),
+    resources: (userId) => one(userId, MOVE_SQL.resources, []),
     command: (userId, command) => {
       const call = commandCall(command);
       return one(userId, call.statement, call.params);

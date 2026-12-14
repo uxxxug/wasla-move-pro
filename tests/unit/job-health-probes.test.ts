@@ -144,6 +144,7 @@ describe("فحوص نبضة المهامّ في /ready", () => {
 
     expect(withCity).toContain(`expire-offers:${CITY}`);
     expect(withCity).toContain("expire-subscriptions");
-    expect(withoutCity).toEqual(["expire-subscriptions"]);
+    // `WR-97`: كانسُ مهلةِ الحجزِ المعلَّقِ مهمّةٌ عامّةٌ حرجةٌ كانتهاءِ الاشتراكات.
+    expect(withoutCity).toEqual(["expire-subscriptions", "expire-booking-holds"]);
   });
 });

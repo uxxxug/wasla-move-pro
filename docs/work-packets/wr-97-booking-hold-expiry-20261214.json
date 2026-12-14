@@ -1,0 +1,88 @@
+{
+  "id": "wr-97-booking-hold-expiry-20261214",
+  "goal": "WR-97: الطلبُ المعلَّقُ (requested) لا يُمسِكُ العرضَ والموردَ الحقيقيَّ إلى الأبد ولا يُؤكَّدُ بعدَ بدءِ وقتِه — مهلةٌ تُختَمُ بعدَها الحالةُ النهائيّةُ expired وتُحرِّرُ الإشغال.",
+  "canonical_source": [
+    "docs/roadmap/execution/STATUS.md",
+    "docs/wasla-pro/21-move-api.md",
+    "docs/adr/0342-booking-overlap-exclusion-constraint.md"
+  ],
+  "implementation": [
+    ".github/workflows/ci.yml",
+    "apps/gateway/src/routes/move-market.ts",
+    "apps/workers/src/container.ts",
+    "apps/workers/src/jobs/expire-booking-holds.ts",
+    "packages/application/booking/hold-expiry.ts",
+    "packages/application/booking/transition-booking.ts",
+    "packages/application/catalog/move-market.ts",
+    "packages/domain/booking/booking-lifecycle.ts",
+    "packages/infrastructure/booking/hold-expiry-rpc.ts",
+    "packages/infrastructure/booking/memory-booking-repository.ts",
+    "packages/infrastructure/db/schema-contract.ts",
+    "scripts/lib/rollback-registry.ts",
+    "scripts/lib/skip-registry.ts",
+    "supabase/migrations/20261221120000_wr_97_booking_status_expired_contract.sql",
+    "supabase/migrations/20261221120100_wr_97_booking_status_expired_validate.sql",
+    "supabase/migrations/20261221120200_wr_97_booking_hold_expiry.sql",
+    "supabase/migrations/20261221120300_wr_97_booking_hold_backfill.sql",
+    "supabase/migrations/20261221120400_wr_97_booking_hold_index.sql",
+    "tests/integration/booking-concurrency-db.test.ts",
+    "tests/integration/booking-hold-expiry-db.test.ts",
+    "tests/integration/booking-rating-db.test.ts",
+    "tests/integration/scheduled-jobs.test.ts",
+    "tests/support/booking-contract.ts",
+    "tests/support/booking-rating-contract.ts",
+    "tests/unit/booking-application.test.ts",
+    "tests/unit/booking-lifecycle.test.ts",
+    "tests/unit/booking-rating.test.ts",
+    "tests/unit/embedded-worker.test.ts",
+    "tests/unit/job-health-probes.test.ts",
+    "tests/unit/skip-audit.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/api.md",
+    "docs/roadmap/execution/STATUS.md",
+    "docs/wasla-pro/10-data.md",
+    "docs/wasla-pro/14-test-log.md",
+    "docs/wasla-pro/21-move-api.md"
+  ],
+  "decision": "المهلةُ بدايةُ وقتِ الحجز (hold_expires_at = starts_at) — افتراضٌ محافظٌ قابلٌ للعكس: لا يُقصِّرُ أيَّ طلبٍ عن وقتِه، ومهلةٌ أقصرُ قرارُ منتجٍ للمالكِ يحملُه العمودُ بلا هجرةٍ جديدة. والحكمُ كسولٌ في القاعدةِ تحتَ قفلِ الصفِّ (الانتقالُ وإعادةُ الجدولةِ والحجزُ المتداخلُ تختمُ expired)، فالكانسُ الدوريُّ تضييقٌ لإظهارِ الحالةِ لا حدُّ أمان. وexpired حالةٌ نهائيّةٌ يختمُها النظامُ وحدَه، لا هدفَ انتقالٍ للمستخدم.",
+  "tests": [
+    "tests/integration/booking-hold-expiry-db.test.ts",
+    "tests/integration/real-resource-bookings-db.test.ts",
+    "tests/integration/booking-concurrency-db.test.ts",
+    "tests/integration/booking-rating-db.test.ts",
+    "tests/unit/booking-application.test.ts",
+    "tests/unit/booking-lifecycle.test.ts",
+    "tests/unit/booking-rating.test.ts",
+    "tests/integration/scheduled-jobs.test.ts"
+  ],
+  "evidence": [
+    {
+      "command": "CI_REQUIRE_DB=1 TEST_DATABASE_URL=… bun test tests/integration/booking-hold-expiry-db.test.ts",
+      "result": "8/8 على PostgreSQL 18 محلّيًّا بكلِّ الهجرات (منها سباقان × 6 جولات)"
+    },
+    {
+      "command": "CI_REQUIRE_DB=1 TEST_DATABASE_URL=… bun test <ملفّاتُ الحجزِ السبعةُ + real-resource-bookings-db + booking-hold-expiry-db>",
+      "result": "69/69 — بلا ارتداد"
+    },
+    {
+      "command": "bun run lint && bun run typecheck",
+      "result": "نظيفان"
+    },
+    {
+      "command": "حلقةُ خطواتِ verify في ci.yml",
+      "result": "كلُّها ناجحةٌ عدا check-run-manifest الذي يحتاجُ JOB_NAME من CI ويسقطُ على main كذلك"
+    },
+    {
+      "command": "CI التشغيل 49221328125 على 3304a0c4ab + سجلُّ PostgreSQL المحلّيّ (deadlock detected)",
+      "result": "جمودُ أقفالٍ (40P01) بينَ حجزَين متزامنَين أُعيدَ إنتاجُه؛ بعدَ توحيدِ ترتيبِ الأقفال (book_offering + مُشغِّلُ BEFORE): الاختبارُ المشدَّدُ 2/25 تفشل قبلَه و0/25 بعدَه، و0 جمودٍ في 40 تشغيلًا (240 جولة)"
+    }
+  ],
+  "not_done": [
+    "مهلةٌ أقصرُ من بدايةِ الوقت — قرارُ مالك.",
+    "إشعارُ الطرفَينِ بانتهاءِ الطلب.",
+    "واجهاتُ Mini App، والنشرُ والهجرةُ الإنتاجيّة."
+  ]
+}
