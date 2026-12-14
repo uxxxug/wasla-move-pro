@@ -1418,6 +1418,13 @@ jobs:
           TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/waslah
         run: bun test tests/integration/move-market-api.test.ts
 
+      # WR-96: الحجزُ على الموردِ الحقيقيِّ لا على مرجعِ العرض — عرضانِ على المركبةِ نفسِها لا يتداخلان،
+      # ومهلةُ التجهيز، والتحريرُ بالإلغاء، وتراجعُ إعادةِ الجدولةِ ذرّيّاً، وسباقٌ متزامنٌ عبرَ عرضين.
+      - name: مواردُ Move الحقيقيّةُ عبرَ HTTP بجلسةٍ حقيقيّةٍ على PostgreSQL حقيقيٍّ (WR-96)
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/waslah
+        run: bun test tests/integration/real-resource-bookings-db.test.ts
+
       # `LOAD-01` (P4) · الدفعةُ الثامنةُ: قراءةُ لوحِ العروضِ بجولةِ قاعدةٍ واحدةٍ —
       # تكافؤٌ حرفيٌّ مع المسارِ القديمِ (لوحٌ + ملاحقٌ + أهليةٌ) وعدّادُ عباراتٍ = 1
       # على قاعدةٍ حقيقيةٍ، واللوحُ الفارغُ ورفضُ USER_NOT_FOUND كما كانَا.

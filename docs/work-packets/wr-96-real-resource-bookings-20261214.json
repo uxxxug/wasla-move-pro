@@ -1,0 +1,72 @@
+{
+  "id": "wr-96-real-resource-bookings-20261214",
+  "goal": "WR-96 (الشريحةُ الأولى): منعُ الحجزِ المزدوجِ للموردِ الحقيقيّ (مركبة/سائق/معدّة/فريق) عبرَ العروضِ المختلفة، بمهلةِ تجهيزٍ لكلِّ مورد، وتحريرٍ بالإلغاء، وتراجعٍ ذرّيٍّ لإعادةِ الجدولةِ الفاشلة، وإدارةِ المواردِ عبرَ واجهةِ سوقِ Move، وشمولِها بالتصديرِ والمحو.",
+  "canonical_source": [
+    "docs/roadmap/execution/STATUS.md",
+    "docs/wasla-pro/21-move-api.md",
+    "docs/adr/0342-booking-overlap-exclusion-constraint.md"
+  ],
+  "implementation": [
+    ".github/workflows/ci.yml",
+    "apps/gateway/src/index.ts",
+    "apps/gateway/src/rate-limit/policy.ts",
+    "apps/gateway/src/routes/move-market.ts",
+    "packages/application/catalog/move-market.ts",
+    "packages/infrastructure/catalog/postgres-move-market-store.ts",
+    "packages/infrastructure/db/schema-contract.ts",
+    "packages/shared/config/erasure-policy.ts",
+    "packages/shared/config/retention-policy.ts",
+    "scripts/lib/rollback-registry.ts",
+    "scripts/lib/skip-registry.ts",
+    "scripts/lib/wasla-boundary-registry.ts",
+    "scripts/lib/wasla-migration-matrix.ts",
+    "supabase/migrations/20261220120000_wr_96_real_resource_bookings.sql",
+    "tests/integration/real-resource-bookings-db.test.ts",
+    "tests/unit/move-api-contract.test.ts",
+    "tests/unit/move-market-routes.test.ts",
+    "tests/unit/rate-limit-enforced.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/migration/matrix.md",
+    "docs/roadmap/execution/STATUS.md",
+    "docs/wasla-pro/14-test-log.md",
+    "docs/wasla-pro/21-move-api.md",
+    "docs/wasla/boundary-audit.md"
+  ],
+  "decision": "الإشغالُ جدولٌ مشتقٌّ (move_resource_claims) يبنيه مُشغِّلٌ واحدٌ على bookings لا كلُّ دالّةٍ على حدة، فلا مسارَ كتابةٍ يتجاوزُه (الإدراجُ المباشرُ مشمول). وقيدُ EXCLUDE على (resource_id, claim_range) هو الحَكَم، والأقفالُ الاستشاريّةُ بترتيبِ المعرّفِ تمنعُ الجمودَ بينَ حجزينِ يتشاركانِ موردين. ومهلةُ التجهيزِ تُضافُ إلى نهايةِ الإشغالِ لا الحجز، فلا تتغيّرُ أوقاتُ الحجزِ الظاهرة. والنسبةُ إلى إنسانٍ في move_resource_owners وحدَه، والمحوُ يتقاعدُ الموردَ ويستبدلُ مرجعَه الثابتَ لأنَّ اللوحةَ قد تدلُّ على صاحبِها. والعرضُ بلا موردٍ يبقى على الحمايةِ القائمةِ (bookings_no_overlap)؛ اشتراطُ موردٍ للنشرِ قرارُ مالك.",
+  "tests": [
+    "tests/integration/real-resource-bookings-db.test.ts",
+    "tests/integration/move-market-api.test.ts",
+    "tests/integration/service-catalog-db.test.ts",
+    "tests/integration/booking-concurrency-db.test.ts",
+    "tests/unit/move-market-routes.test.ts",
+    "tests/unit/move-api-contract.test.ts"
+  ],
+  "evidence": [
+    {
+      "command": "CI_REQUIRE_DB=1 TEST_DATABASE_URL=… bun test tests/integration/real-resource-bookings-db.test.ts",
+      "result": "11/11 على PostgreSQL 18 محلّيًّا بكلِّ الهجرات؛ واختبارُ السباقِ وحدَه مكرَّرٌ 3 مرّاتٍ إضافيّة 1/1"
+    },
+    {
+      "command": "CI_REQUIRE_DB=1 TEST_DATABASE_URL=… bun test booking-concurrency-db service-catalog-db move-market-api",
+      "result": "38/38 — لا ارتدادَ بعدَ إعادةِ تعريفِ book_offering وreschedule_booking وmove_find_offering"
+    },
+    {
+      "command": "bun run lint && bun run typecheck",
+      "result": "نظيفان"
+    },
+    {
+      "command": "حلقةُ خطواتِ verify في ci.yml (عدا lint/typecheck/test/coverage/container-build)",
+      "result": "كلُّها ناجحةٌ عدا check-run-manifest الذي يحتاجُ JOB_NAME من CI ويسقطُ على main كذلك"
+    }
+  ],
+  "not_done": [
+    "مجمّعاتُ السعةِ غيرُ الحصريّة (مقاعدُ أو وحداتٌ متعدّدةٌ للموردِ نفسِه).",
+    "انتهاءُ صلاحيّةِ الحجزِ المعلَّق (requested) الذي يُمسِكُ الموردَ إلى أن يُقبَلَ أو يُرفَض.",
+    "التحقّقُ من ملكيّةِ المرجعِ الثابت (لوحةٌ مسجّلةٌ باسمِ غيرِ المسجِّل) — خطرُ الاستحواذِ على المرجع.",
+    "اشتراطُ موردٍ مربوطٍ لنشرِ العرض — قرارُ مالك.",
+    "واجهاتُ المزوّدِ في Mini App، والنشرُ والهجرةُ الإنتاجيّة."
+  ]
+}
