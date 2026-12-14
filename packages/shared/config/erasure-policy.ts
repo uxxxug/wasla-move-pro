@@ -369,6 +369,8 @@ export const TABLE_ERASURE: Readonly<Record<string, ErasureRule>> = {
    * ينسبُ الصفَّ إلى إنسانٍ في هذا المستودع — كحكمِ `service_offerings` قبلَ ربطِ المزوّد.
    * **والحكمُ مؤقّتٌ بشرطٍ مكتوب**: حينَ يُكتَبُ `provider_ref` من جلسةِ مزوّدٍ يُعادُ تصنيفُ
    * الاشتراكِ عقدًا ماليًّا محفوظًا بأساسٍ قانونيٍّ كـ`subscriptions` وبقسمِ تنزيل.
+   * والشرطُ محروسٌ آليًّا: `tests/unit/wr-91-provider-ref-erasure-guard.test.ts` يسقطُ إن استدعى
+   * أيُّ مصدرٍ تشغيليٍّ دالّةَ اشتراكِ مزوّدٍ والجداولُ ما زالت `reference()`.
    */
   provider_subscriptions: reference(),
   provider_subscription_usage: reference(),
