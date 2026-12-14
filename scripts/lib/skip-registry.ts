@@ -215,7 +215,7 @@ export const SKIP_REGISTRY: readonly SkipEntry[] = [
   {
     file: "tests/integration/booking-hold-expiry-db.test.ts",
     suites: ["WR-97 — مهلةُ الحجزِ المعلَّقِ تُحرِّرُ المورد"],
-    skipped: 8,
+    skipped: 9,
     gate: "TEST_DATABASE_URL",
     reason:
       "يُثبِتُ انتهاءَ مهلةِ الحجزِ المعلَّقِ على PostgreSQL حقيقيّة: ختمُ `expired` الكسولُ تحتَ قفلِ الصفّ عندَ التأكيدِ وإعادةِ الجدولة، وتحريرُ إشغالِ الموردِ الحقيقيِّ وقيدِ `resource_ref` لحجزٍ جديد، والكانسُ بـ`skip locked`، والسباقُ المتزامنُ بينَ تأكيدٍ وكانسٍ وبينَ حجزَين — ولا بديلَ في الذاكرةِ يُنمذِجُ الأقفالَ والمُشغِّلات.",

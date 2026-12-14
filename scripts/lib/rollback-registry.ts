@@ -2205,6 +2205,17 @@ export const ROLLBACK_DECLARATIONS: readonly RollbackDeclaration[] = [
     documentedIn: null,
   },
   {
+    migration: "20261221120500_wr_97_find_offering_lapsed_holds.sql",
+    change: "revoke_function:move_find_offering(2)",
+    why: "الهجرةُ `20261221120500` (`WR-97` تتمّة) تُعيدُ تعريفَ `move_find_offering` بالتوقيعِ والجوابِ نفسِهما، والتغييرُ الوحيدُ أنَّ `busy` لا يضمُّ طلبًا `requested` انقضت مهلتُه (`move_booking_hold_lapsed`) ولا إشغالَ موردٍ لطلبٍ كهذا. والسحبُ بعدَه **إعادةُ قفلِ السطحِ كما كانَ لا تضييقٌ جديدٌ**. **والعودةُ بالكودِ وحدَه تكفي**: الشكلُ لم يتغيّر، والإصدارُ السابقُ يقرأُ المصفوفةَ نفسَها.",
+    breaksPreviousRelease: false,
+    rollbackPath: "code-only",
+    coupledDeploy: false,
+    owner: "منفّذ المستودع",
+    criticalPath: null,
+    documentedIn: null,
+  },
+  {
     migration: "20261221120200_wr_97_booking_hold_expiry.sql",
     change: "revoke_function:move_sync_resource_claims(0)",
     why: "الهجرةُ `20261221120200` (`WR-97`) تُعيدُ تعريفَ مُشغِّلَ `move_sync_resource_claims` بالتوقيعِ نفسِه، ويُضيفُ قبلَ إدراجِ الإشغالِ ختمَ `expired` للطلباتِ المعلَّقةِ المنقضيةِ المتداخلةِ على الموردِ نفسِه بعدَ قفلِه الاستشاريّ، فلا يحجبُ طلبٌ ميّتٌ حجزًا جديدًا. والسحبُ بعدَه **إعادةُ قفلِ السطحِ كما كانَ لا تضييقٌ جديدٌ**: الدالّةُ مقفلةٌ عن `public/anon/authenticated` قبلَ التغييرِ وبعدَه. **والعودةُ بالكودِ وحدَه تكفي وإخفاقُها آمن**: الإصدارُ السابقُ لا يعرفُ الحالةَ `expired` ولا الردَّ `HOLD_EXPIRED`، فيُجيبُ عنهما بـ`503`/خطأِ تخزينٍ بدلَ `409` — رفضٌ لا تأكيدٌ لطلبٍ منقضٍ؛ ولا عمودَ يُحذَف (`hold_expires_at` إضافيٌّ يتجاهلُه الإصدارُ السابق، والقيدُ الموسَّعُ يقبلُ كلَّ ما كانَ يكتبُه).",
