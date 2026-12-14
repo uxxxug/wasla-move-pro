@@ -57,7 +57,9 @@ function runtimeCallers(): string[] {
 
 describe("WR-91 · provider_ref erasure condition", () => {
   test("no runtime code calls a provider-subscription function while the tables are reference()", () => {
-    const allReference = TABLES.every((t) => TABLE_ERASURE[t]?.disposition === ERASURE_DISPOSITIONS.notPersonal);
+    const allReference = TABLES.every(
+      (t) => TABLE_ERASURE[t]?.disposition === ERASURE_DISPOSITIONS.notPersonal,
+    );
     if (allReference) expect(runtimeCallers()).toEqual([]);
   });
 
