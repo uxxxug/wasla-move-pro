@@ -15,7 +15,8 @@ import type { BookingFailure } from "../../packages/domain/booking/booking-lifec
 import type { Result } from "../../packages/shared/result/index.ts";
 
 const HOUR_MS = 3_600_000;
-const DAY_START = Date.UTC(2026, 11, 20, 8, 0, 0);
+/** WR-97: يومٌ قادمٌ دائمًا على رأسِ الساعة — طلبٌ بلغت بدايتُه ينتهي فلا يُؤكَّد، فالتاريخُ الثابتُ قنبلةٌ زمنيّة. */
+const DAY_START = Math.ceil((Date.now() + 3 * 86_400_000) / 3_600_000) * 3_600_000;
 const at = (hours: number): Date => new Date(DAY_START + hours * HOUR_MS);
 
 function expectOk<T>(result: Result<T, BookingFailure>): T {

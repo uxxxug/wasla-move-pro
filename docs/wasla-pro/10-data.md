@@ -135,6 +135,12 @@ MOVE: هجراتُ التأجيل تصعدُ على قاعدةٍ فارغةٍ ب
 - `export_my_data` يُضيفُ `moveOfferings` و`moveBookings`؛ و`erase_my_account` يُلغي الحجوزَ النشطةَ التي الحسابُ طرفٌ فيها ويؤرشفُ عروضَه ثمّ يحذفُ صفوفَ الربط، ويسجّلُ العددَ في الإيصال (`erased.moveBookings/moveOfferings` و`anonymized.moveBookingsCancelled/moveOfferingsArchived`).
 - `20261215150000`: `rate_booking`/`moderate_booking_rating`/`find_booking_rating` تحسبُ النافذةَ بـ`make_interval(secs => ساعات * 3600)` — كانَ `::integer` يُقرِّبُ 0.5 ساعةٍ إلى ساعةٍ و0.4 إلى صفر.
 
+## زيادةٌ 2026-12-14 — مهلةُ الحجزِ المعلَّق (`WR-97`)
+
+- `bookings.status` صارَ ستَّ حالاتٍ بإضافةِ `expired`: نهائيّةٌ، من `requested` وحدَه، يختمُها النظامُ لا المستخدم، وخارجَ قيدِ التداخلِ وإشغالِ الموارد. توسيعُ `bookings_status_valid` في طورِ العقد (`20261221120000`) بـ`not valid`، والمصادقةُ في `20261221120100`.
+- `bookings.hold_expires_at timestamptz` (`20261221120200`، توسيع) — مهلةُ الطلبِ المعلَّق، يضبطُها مُشغِّلُ `bookings_set_hold_and_expire_lapsed` بـ`starts_at` عندَ الإنشاءِ وإعادةِ الجدولة؛ والتعبئةُ للصفوفِ القائمةِ في `20261221120300`، وفهرسُ `bookings_requested_hold_idx` الجزئيُّ (`concurrently`) في `20261221120400`. `null` يُقرأُ `starts_at` (`move_booking_hold_lapsed`).
+- الدوالُّ (`security definer`، مسحوبةٌ من `public/anon/authenticated`): `move_booking_hold_lapsed` · `move_bookings_hold_before` · `expire_booking_holds(p_limit)` (`for update skip locked`)، وإعادةُ تعريفِ `transition_booking` و`reschedule_booking` (`HOLD_EXPIRED`) و`move_sync_resource_claims` (يختمُ المنقضيَ المتداخلَ على الموردِ بعدَ قفلِه).
+- لا جدولَ جديدًا ولا عمودَ إنسان؛ والتصديرُ والمحوُ بلا تغيير (المحوُ يُلغي النشطَ، و`expired` نهائيٌّ لا يُلغى).
 ## زيادةٌ 2026-12-13 — ربطُ `cities` بمرجعِ جغرافيا CORE (`WR-88`)
 
 - `cities.core_country_code` (ISO 3166-1 alpha-2) و`cities.core_region_code` (ISO 3166-2، `Region.code` في `core-v1`) و`cities.core_city_code` (رمزُ المدينةِ المستقرُّ في CORE، فارغٌ اليوم) — كلُّها قابلةٌ للفراغ؛ `cities_core_geography_link_check`: المنطقةُ تتطلّبُ الدولةَ وتبدأُ بها، ورمزُ المدينةِ يتطلّبُ المنطقة.

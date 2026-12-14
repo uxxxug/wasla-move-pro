@@ -22,10 +22,18 @@ export const MOVE_COMMANDS = [
   "reschedule_booking",
   "transition_booking",
   "rate_booking",
+  "register_resource",
+  "link_resource",
+  "unlink_resource",
+  "retire_resource",
 ] as const;
 export type MoveCommandType = (typeof MOVE_COMMANDS)[number];
 
 export const OFFERING_TARGET_STATUSES = ["published", "paused", "archived"] as const;
+/** WR-96: أنواعُ المواردِ التشغيليّةِ الحصريّة — مطابقةٌ لقيدِ `move_resources_kind_valid`. */
+export const RESOURCE_KINDS = ["vehicle", "driver", "equipment", "team"] as const;
+export const RESOURCE_MAX_TURNAROUND_MINUTES = 1440;
+
 export const BOOKING_TARGET_STATUSES = ["confirmed", "rejected", "cancelled", "completed"] as const;
 
 export type MoveCommand =
@@ -64,7 +72,16 @@ export type MoveCommand =
       readonly bookingId: string;
       readonly to: (typeof BOOKING_TARGET_STATUSES)[number];
     }
-  | { readonly type: "rate_booking"; readonly bookingId: string; readonly score: number };
+  | { readonly type: "rate_booking"; readonly bookingId: string; readonly score: number }
+  | {
+      readonly type: "register_resource";
+      readonly kind: (typeof RESOURCE_KINDS)[number];
+      readonly subjectRef: string;
+      readonly turnaroundMinutes: number;
+    }
+  | { readonly type: "link_resource"; readonly offeringId: string; readonly resourceId: string }
+  | { readonly type: "unlink_resource"; readonly offeringId: string; readonly resourceId: string }
+  | { readonly type: "retire_resource"; readonly resourceId: string };
 
 export interface MoveExploreQuery {
   readonly domain: string | null;
@@ -84,6 +101,7 @@ export interface MoveMarketStore {
   offering(userId: string, offeringId: string): Promise<Result<unknown, MoveStoreFailure>>;
   booking(userId: string, bookingId: string): Promise<Result<unknown, MoveStoreFailure>>;
   overview(userId: string): Promise<Result<unknown, MoveStoreFailure>>;
+  resources(userId: string): Promise<Result<unknown, MoveStoreFailure>>;
   command(userId: string, command: MoveCommand): Promise<Result<unknown, MoveStoreFailure>>;
 }
 
@@ -111,6 +129,12 @@ export const MOVE_REASONS = [
   "BOOKING_NOT_STARTED",
   "RATING_WINDOW_CLOSED",
   "RATING_RATER_MISMATCH",
+  "RESOURCE_NOT_FOUND",
+  "RESOURCE_TAKEN",
+  "RESOURCE_RETIRED",
+  "RESOURCE_IN_USE",
+  "RESOURCE_CONFLICT",
+  "HOLD_EXPIRED",
 ] as const;
 export type MoveReason = (typeof MOVE_REASONS)[number];
 export type MovePublicError = MoveReason | "MOVE_STORE_NOT_AVAILABLE";
@@ -121,6 +145,7 @@ const ATTRIBUTE_KEY = /^[a-z][a-z0-9_]{0,39}$/;
 /** مفتاحُ اللا-تكرار: يولّدُه العميلُ عشوائيًّا (UUID مثلًا)، فالقصيرُ قابلٌ للتصادمِ بينَ الحسابات. */
 const IDEMPOTENCY_KEY = /^[A-Za-z0-9_-]{16,128}$/;
 /** ISO-8601 بمنطقةٍ زمنيّةٍ صريحة — وقتٌ بلا منطقةٍ يُفسَّرُ بمنطقةِ الخادمِ فيُحجَزُ غيرُ ما قُصِد. */
+const SUBJECT_REF = /^[A-Za-z0-9:_-]{1,120}$/;
 const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?(Z|[+-]\d{2}:\d{2})$/;
 export const MOVE_MAX_ATTRIBUTES = 20;
 export const MOVE_EXPLORE_DEFAULT_LIMIT = 20;
@@ -224,6 +249,31 @@ export function parseMoveCommand(value: unknown): MoveCommand | null {
         return null;
       return { type: "rate_booking", bookingId: body.bookingId, score };
     }
+    case "register_resource": {
+      if (!exactKeys(body, ["type", "kind", "subjectRef", "turnaroundMinutes"])) return null;
+      const kind = RESOURCE_KINDS.find((k) => k === body.kind);
+      const minutes = body.turnaroundMinutes;
+      if (kind === undefined || typeof body.subjectRef !== "string") return null;
+      if (!SUBJECT_REF.test(body.subjectRef) || body.subjectRef.startsWith("erased:")) return null;
+      if (typeof minutes !== "number" || !Number.isInteger(minutes)) return null;
+      if (minutes < 0 || minutes > RESOURCE_MAX_TURNAROUND_MINUTES) return null;
+      return {
+        type: "register_resource",
+        kind,
+        subjectRef: body.subjectRef,
+        turnaroundMinutes: minutes,
+      };
+    }
+    case "link_resource":
+    case "unlink_resource": {
+      if (!exactKeys(body, ["type", "offeringId", "resourceId"])) return null;
+      if (!isUuid(body.offeringId) || !isUuid(body.resourceId)) return null;
+      return { type: body.type, offeringId: body.offeringId, resourceId: body.resourceId };
+    }
+    case "retire_resource": {
+      if (!exactKeys(body, ["type", "resourceId"]) || !isUuid(body.resourceId)) return null;
+      return { type: "retire_resource", resourceId: body.resourceId };
+    }
     default:
       return null;
   }
@@ -293,6 +343,10 @@ export async function readMoveOverview(store: MoveMarketStore, userId: string) {
   return outcomeOf(await store.overview(userId), ["offerings", "bookings", "incoming"]);
 }
 
+export async function readMoveResources(store: MoveMarketStore, userId: string) {
+  return outcomeOf(await store.resources(userId), ["resources"]);
+}
+
 const COMMAND_RESULT_KEYS: Readonly<Record<MoveCommandType, readonly string[]>> = {
   create_offering: ["offering"],
   set_offering_status: ["offering"],
@@ -301,6 +355,10 @@ const COMMAND_RESULT_KEYS: Readonly<Record<MoveCommandType, readonly string[]>> 
   reschedule_booking: ["created", "booking", "previous"],
   transition_booking: ["changed", "booking"],
   rate_booking: ["created", "changed", "rating"],
+  register_resource: ["created", "resource"],
+  link_resource: ["changed", "resource", "offering_id"],
+  unlink_resource: ["changed", "resource", "offering_id"],
+  retire_resource: ["changed", "resource"],
 };
 
 export async function runMoveCommand(store: MoveMarketStore, userId: string, command: MoveCommand) {
