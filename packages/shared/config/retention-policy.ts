@@ -191,7 +191,16 @@ export const TABLE_RETENTION: Readonly<Record<string, RetentionClass>> = {
   move_offering_providers: RETENTION_CLASSES.lifecycleBound,
   move_booking_customers: RETENTION_CLASSES.lifecycleBound,
   /**
-   * `WR-87` (`20261218120000`): مرآةُ ربطِ CORE تعيشُ ما عاشَ الحسابُ وتُحذَفُ بالمحو؛ وسجلُّها
+   * `WR-96` (`20261220120000`): المواردُ التشغيليّةُ وربطُها وإشغالُها. الموردُ يُتقاعَدُ ولا
+   * يُحذَف (الإشغالاتُ التاريخيّةُ تشيرُ إليه)، والإشغالُ يزولُ بإلغاءِ حجزِه أو إكمالِه،
+   * وصفُّ الملكيّةِ يُحذَفُ بالمحو. لا مؤقِّتَ يحذفُ منها.
+   */
+  move_resources: RETENTION_CLASSES.lifecycleBound,
+  move_resource_owners: RETENTION_CLASSES.lifecycleBound,
+  move_offering_resources: RETENTION_CLASSES.lifecycleBound,
+  move_resource_claims: RETENTION_CLASSES.lifecycleBound,
+  /**
+   * `WR-87` (`20261223100000`): مرآةُ ربطِ CORE تعيشُ ما عاشَ الحسابُ وتُحذَفُ بالمحو؛ وسجلُّها
    * الإلحاقيُّ تدقيقٌ بلا إنسانٍ كـ`booking_rating_audit`، لا مؤقِّتَ يحذفُ منه.
    */
   move_core_account_links: RETENTION_CLASSES.lifecycleBound,

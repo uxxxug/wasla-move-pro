@@ -139,10 +139,12 @@ describe("مصفوفةُ الهجرةِ — الحالةُ الحاضرةُ في
   it("تغطّي كلَّ جدولٍ في جردِ الحدودِ بلا زيادةٍ", () => {
     // ثمَّ إلى **116** بصفَّي ربطِ الأطرافِ (`WR-89`/`WR-90` · `20261215150100` · 2026-12-13):
     // `move_booking_customers` و`move_offering_providers` — بلا هجرةٍ إلى CORE (KEEP).
-    // ثمَّ إلى **118** بجدولَي مرآةِ ربطِ CORE وسجلِّها الإلحاقيِّ (`WR-87` · `20261218120000` · 2026-12-13):
+    // ثمَّ إلى **120** بجداولِ المواردِ الحقيقيّةِ الأربعةِ (`WR-96` · `20261220120000` · 2026-12-14):
+    // `move_resources` و`move_resource_owners` و`move_offering_resources` و`move_resource_claims` (KEEP).
+    // ثمَّ إلى **122** بجدولَي مرآةِ ربطِ CORE وسجلِّها الإلحاقيِّ (`WR-87` · `20261223100000` · 2026-12-13):
     // `move_core_account_links` و`move_core_account_link_events` — بلا هجرةٍ (KEEP): CORE مالكُ الربطِ أصلًا.
-    expect(WASLA_MIGRATION_MATRIX.length).toBe(118);
-    expect(new Set(WASLA_MIGRATION_MATRIX.map((e) => e.table)).size).toBe(118);
+    expect(WASLA_MIGRATION_MATRIX.length).toBe(122);
+    expect(new Set(WASLA_MIGRATION_MATRIX.map((e) => e.table)).size).toBe(122);
   });
 
   it("لا مُدخلَ يدّعي تنفيذاً اليومَ — ولا خطّةَ عمودٍ", () => {

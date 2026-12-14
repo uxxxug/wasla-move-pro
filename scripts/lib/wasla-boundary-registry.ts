@@ -509,6 +509,37 @@ export const WASLA_BOUNDARY_INVENTORY: readonly BoundaryEntry[] = [
       "العرضُ موردُ حجزٍ في MOVE، وصفُّ الربطِ يحسمُ الملكيّةَ (لا يُعدِّلُ العرضَ غيرُ صاحبِه ولا يحجزُه)؛ يُحذَفُ بالمحوِ، ويُعادُ توجيهُه إلى هويّةِ CORE في موجتِها.",
   },
   {
+    table: "move_offering_resources",
+    concern: "ما يحتاجُه العرضُ من مواردَ حقيقيّة (WR-96)",
+    owner: "MOVE",
+    disposition: "KEEP",
+    rationale: "ربطٌ تشغيليٌّ داخلَ MOVE بينَ عرضِه ومواردِه؛ لا إنسانَ فيه ولا مستهلكَ خارجيّ.",
+  },
+  {
+    table: "move_resource_claims",
+    concern: "إشغالُ موردٍ حقيقيٍّ بحجزٍ نشط (WR-96)",
+    owner: "MOVE",
+    disposition: "KEEP",
+    rationale:
+      "الإشغالُ واقعةٌ تشغيليّةٌ يملكُها MOVE (`ECOSYSTEM_OWNERSHIP` §٣: السائقُ والمركبةُ والإسنادُ لـMove)؛ يُشتقُّ من الحجزِ بمُشغِّلٍ واحدٍ ويمنعُ الحجزَ المزدوجَ للموردِ نفسِه عبرَ العروض.",
+  },
+  {
+    table: "move_resource_owners",
+    concern: "موردٌ ← حسابُ مالكِه — نسبةُ الموردِ إلى إنسانٍ في سوقِ Move (WR-96)",
+    owner: "MOVE",
+    disposition: "KEEP",
+    rationale:
+      "صفُّ الربطِ يحسمُ من يربطُ الموردَ بعروضِه ويتقاعدُه؛ يُحذَفُ بالمحوِ، ويُعادُ توجيهُه إلى هويّةِ CORE في موجتِها كأخيه `move_offering_providers`.",
+  },
+  {
+    table: "move_resources",
+    concern: "المواردُ التشغيليّةُ الحصريّة: مركبة · سائق · معدّة · فريق (WR-96)",
+    owner: "MOVE",
+    disposition: "KEEP",
+    rationale:
+      "المركبةُ والسائقُ والمعدّةُ مواردُ ميدانيّةٌ يملكُها MOVE (ADR 0028)، ولا يحملُ الجدولُ عمودَ إنسان؛ والمرجعُ الثابتُ يُستبدَلُ بالمحو.",
+  },
+  {
     table: "network_endorsements",
     concern: "تزكياتُ الشبكةِ بموافقتين (WR-64)",
     owner: "CORE",

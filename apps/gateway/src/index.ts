@@ -1182,6 +1182,7 @@ const moveMarket =
           overviewPerUser: limiterFor("GET", "/v1/move/me", "جلسةٌ موقَّعةٌ منّا"),
           // biome-ignore format: حارسُ تغطيةِ المعدّلِ يطابقُ النداءَ حرفيًّا في سطرٍ واحد.
           bookingPerUser: limiterFor("GET", "/v1/move/bookings/:bookingId", "جلسةٌ موقَّعةٌ منّا"),
+          resourcesPerUser: limiterFor("GET", "/v1/move/resources", "جلسةٌ موقَّعةٌ منّا"),
           commandsPerUser: limiterFor("POST", "/v1/move/commands", "جلسةٌ موقَّعةٌ منّا"),
         },
         log,

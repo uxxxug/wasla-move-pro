@@ -27,6 +27,8 @@ export const BOOKING_STATUSES = [
   "rejected",
   "cancelled",
   "completed",
+  /** WR-97: طلبٌ معلَّقٌ انقضت مهلتُه دونَ تأكيد — يختمُه النظامُ لا المستخدم، ويُحرِّرُ موردَه. */
+  "expired",
 ] as const;
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
 
@@ -41,6 +43,7 @@ export const BOOKING_TRANSITIONS: Readonly<Record<BookingStatus, readonly Bookin
   rejected: [],
   cancelled: [],
   completed: [],
+  expired: [],
 };
 
 export const BOOKING_ERROR_CODES = [
@@ -53,6 +56,7 @@ export const BOOKING_ERROR_CODES = [
   "IDEMPOTENCY_CONFLICT",
   "BOOKING_NOT_FOUND",
   "ILLEGAL_TRANSITION",
+  "HOLD_EXPIRED",
   // WR-90 الشريحة 2 — التقييمُ بعدَ الإكمال.
   "BOOKING_NOT_COMPLETED",
   "RATING_WINDOW_CLOSED",

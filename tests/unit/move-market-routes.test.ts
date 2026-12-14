@@ -85,6 +85,7 @@ const REPLIES: Record<string, unknown> = {
   offering: { ok: true, offering: { id: OFFERING_ID }, availability: [], busy: [] },
   booking: { ok: true, booking: { id: BOOKING_ID }, offering: null, rating: null },
   overview: { ok: true, offerings: [], bookings: [], incoming: [] },
+  resources: { ok: true, resources: [] },
   command: { ok: true, created: true, booking: { id: BOOKING_ID } },
 };
 
@@ -114,6 +115,7 @@ function harness(options: HarnessOptions = {}) {
     offering: (userId, id) => answer("offering", userId, id),
     booking: (userId, id) => answer("booking", userId, id),
     overview: (userId) => answer("overview", userId),
+    resources: (userId) => answer("resources", userId),
     command: (userId, command) => answer("command", userId, command),
   };
   const big = () => createMemoryRateLimiter({ limit: 10_000, windowSeconds: 60 });
@@ -123,6 +125,7 @@ function harness(options: HarnessOptions = {}) {
     offeringPerUser: big(),
     overviewPerUser: big(),
     bookingPerUser: big(),
+    resourcesPerUser: big(),
     commandsPerUser: big(),
   };
   if (options.limiter !== undefined) limits[options.limiter.name] = options.limiter.limiter;
@@ -180,6 +183,7 @@ const READS: readonly { path: string; kind: string; limiter: MoveMarketLimiter }
   { path: `/v1/move/offerings/${OFFERING_ID}`, kind: "offering", limiter: "offeringPerUser" },
   { path: "/v1/move/me", kind: "overview", limiter: "overviewPerUser" },
   { path: `/v1/move/bookings/${BOOKING_ID}`, kind: "booking", limiter: "bookingPerUser" },
+  { path: "/v1/move/resources", kind: "resources", limiter: "resourcesPerUser" },
 ];
 
 describe("مساراتُ القراءة", () => {
@@ -399,6 +403,12 @@ describe("الحدودُ الستّةُ بأرقامِ السِجلِّ نفسِ
       limiter: "offeringPerUser",
     },
     { method: "GET", policyPath: "/v1/move/me", path: "/v1/move/me", limiter: "overviewPerUser" },
+    {
+      method: "GET",
+      policyPath: "/v1/move/resources",
+      path: "/v1/move/resources",
+      limiter: "resourcesPerUser",
+    },
     {
       method: "GET",
       policyPath: "/v1/move/bookings/:bookingId",

@@ -23,8 +23,12 @@ const HOUR_MS = 3_600_000;
 const WINDOW_HOURS = 72;
 const REASONS = ["abusive_content", "restore_after_review"] as const;
 
+/** WR-97: يومٌ قادمٌ على رأسِ الساعة؛ ساعةُ المِنصّةِ المحقونةُ تبدأُ قبلَه فلا ينتهي طلبٌ قبلَ تأكيدِه. */
+const FUTURE = Math.ceil((Date.now() + 3 * 86_400_000) / HOUR_MS) * HOUR_MS;
+const future = (hours: number): Date => new Date(FUTURE + hours * HOUR_MS);
+
 function harness() {
-  let clock = Date.UTC(2026, 11, 20, 12, 0, 0);
+  let clock = Date.now();
   const now = () => new Date(clock);
   const bookings = createMemoryBookingRepository(now);
   const ratings = createMemoryBookingRatingRepository({
@@ -99,14 +103,14 @@ describe("قواعد تقييم الحجز النقيّة", () => {
     await h.bookings.addAvailability({
       cityId: CITY_ID,
       resourceRef: ref,
-      startsAt: new Date(Date.UTC(2026, 11, 20, 8)),
-      endsAt: new Date(Date.UTC(2026, 11, 20, 18)),
+      startsAt: future(8),
+      endsAt: future(18),
     });
     const created = await h.bookings.create({
       cityId: CITY_ID,
       resourceRef: ref,
-      startsAt: new Date(Date.UTC(2026, 11, 20, 9)),
-      endsAt: new Date(Date.UTC(2026, 11, 20, 10)),
+      startsAt: future(9),
+      endsAt: future(10),
       idempotencyKey: "k-audit",
     });
     if (!created.ok) throw new Error(created.error.code);

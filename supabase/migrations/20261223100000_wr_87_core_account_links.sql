@@ -22,7 +22,7 @@
 --   نفسُه، فلا يتعارضُ الإلحاقُ مع حقِّ المحو.
 --
 -- ## التراجع (code-only ثمّ forward-fix)
---   إعادةُ `erase_my_account`/`export_my_data` من 20261215150100، ثمّ
+--   إعادةُ `erase_my_account`/`export_my_data` من 20261220120000 (WR-96)، ثمّ
 --   `drop function move_core_link_read, move_core_link_record, move_core_link_events_append_only`
 --   و`drop table move_core_account_link_events, move_core_account_links`. لا صفَّ قائمٌ يتغيّر؛
 --   والربطُ عندَ CORE لا يمسُّه التراجعُ (يبقى سجلَّ CORE).
@@ -258,7 +258,7 @@ revoke all on function move_core_link_record(uuid, text, text, uuid, uuid, times
   from public, anon, authenticated;
 
 -- (٥) المحوُ والتصدير ------------------------------------------------------------------
--- منسوخانِ حرفًا من آخرِ تعريفٍ لهما (20261215150100) والإضافةُ وحدَها مُعلَّمةٌ بـ WR-87.
+-- منسوخانِ حرفًا من آخرِ تعريفٍ لهما (20261220120000، WR-96 — بعدَ دمجِ main) والإضافةُ وحدَها مُعلَّمةٌ بـ WR-87.
 
 create or replace function erase_my_account(p_telegram_id bigint)
  RETURNS jsonb
@@ -299,6 +299,7 @@ declare
   v_mob_dependents  integer;
   v_move_cust       integer;
   v_move_prov       integer;
+  v_move_res        integer;
   v_move_cancelled  integer;
   v_move_archived   integer;
   v_core_link       move_core_account_links;
@@ -758,6 +759,13 @@ begin
     select count(*) into v_move_cust from gone;
   with gone as (delete from move_offering_providers where user_id = v_user.id returning 1)
     select count(*) into v_move_prov from gone;
+  -- WR-96: مواردُه تُتقاعَد ويُمحى مرجعُها الثابت (لوحةٌ أو رقمٌ تسلسليٌّ قد يدلُّ عليه)،
+  -- فيتحرّرُ المرجعُ لمالكٍ جديد. والإشغالاتُ زالت بإلغاءِ الحجوزِ أعلاه (المُشغِّل).
+  update move_resources m set status = 'retired', subject_ref = 'erased:' || m.id::text, updated_at = now()
+   where m.id in (select o.resource_id from move_resource_owners o where o.user_id = v_user.id);
+  with gone as (delete from move_resource_owners where user_id = v_user.id returning 1)
+    select count(*) into v_move_res from gone;
+  v_receipt := jsonb_set(v_receipt, '{erased,moveResources}', to_jsonb(v_move_res));
   v_receipt := jsonb_set(v_receipt, '{erased,moveBookings}', to_jsonb(v_move_cust));
   v_receipt := jsonb_set(v_receipt, '{erased,moveOfferings}', to_jsonb(v_move_prov));
   v_receipt := jsonb_set(v_receipt, '{anonymized,moveBookingsCancelled}', to_jsonb(v_move_cancelled));
@@ -1579,6 +1587,20 @@ begin
         from move_offering_providers p
         join service_offerings o on o.id = p.offering_id
         where p.user_id = v_user.id
+      ), '[]'::jsonb),
+
+      -- moveResources (WR-96) ← move_resource_owners: مواردُه التشغيليّةُ ومرجعُها الثابت.
+      'moveResources', coalesce((
+        select jsonb_agg(jsonb_build_object(
+          'kind', m.kind,
+          'subject_ref', m.subject_ref,
+          'turnaround_minutes', m.turnaround_minutes,
+          'status', m.status,
+          'created_at', m.created_at
+        ) order by m.created_at)
+        from move_resource_owners o
+        join move_resources m on m.id = o.resource_id
+        where o.user_id = v_user.id
       ), '[]'::jsonb),
 
       -- moveBookings (WR-90) ← move_booking_customers: حجوزُه عميلًا وتقييمُه لكلٍّ منها.

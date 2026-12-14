@@ -439,6 +439,10 @@ export const WASLA_MIGRATION_MATRIX: readonly MatrixEntry[] = [
   { ...noMigration("move_core_account_link_events") },
   { ...noMigration("move_core_account_links") },
   { ...noMigration("move_offering_providers") },
+  { ...noMigration("move_offering_resources") },
+  { ...noMigration("move_resource_claims") },
+  { ...noMigration("move_resource_owners") },
+  { ...noMigration("move_resources") },
   {
     table: "network_endorsements",
     mechanism: "HANDOVER_WITH_OPAQUE_REFERENCE",
