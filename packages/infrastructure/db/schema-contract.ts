@@ -124,6 +124,7 @@ export const CONTRACT_FUNCTIONS: readonly string[] = [
   "ensure_driver_location_partitions",
   "erase_my_account",
   "escalate_order",
+  "expire_booking_holds",
   "expire_due_subscriptions",
   "expire_order_candidates",
   "expire_stale_searching_orders",

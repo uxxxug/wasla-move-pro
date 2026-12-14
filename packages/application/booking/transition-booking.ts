@@ -35,6 +35,8 @@ export async function transitionBooking(
   const current = await repository.findById(input.bookingId);
   if (!current.ok) return current;
   if (current.value === null) return err({ code: "BOOKING_NOT_FOUND" });
+  // WR-97: المنتهي يُجابُ بسببِه كما في `transition_booking` — لا «انتقالٌ غيرُ قانونيّ» مُبهَم.
+  if (current.value.status === "expired") return err({ code: "HOLD_EXPIRED" });
 
   const verdict = transitionBookingStatus(current.value, input.to);
   if (!verdict.ok) return verdict;
