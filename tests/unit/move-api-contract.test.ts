@@ -19,7 +19,7 @@ describe("عقدُ واجهةِ سوقِ Move — الوثيقةُ تُطابِ�
       .routes.map((r) => `${r.method} ${r.path}`)
       .sort();
     expect(documented).toEqual(mounted);
-    expect(mounted).toHaveLength(6);
+    expect(mounted).toHaveLength(7);
   });
 
   it("جدولُ رموزِ الخطأ = MOVE_STATUS رمزًا ورقمًا", () => {

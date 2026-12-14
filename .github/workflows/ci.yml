@@ -1418,6 +1418,20 @@ jobs:
           TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/waslah
         run: bun test tests/integration/move-market-api.test.ts
 
+      # WR-96: الحجزُ على الموردِ الحقيقيِّ لا على مرجعِ العرض — عرضانِ على المركبةِ نفسِها لا يتداخلان،
+      # ومهلةُ التجهيز، والتحريرُ بالإلغاء، وتراجعُ إعادةِ الجدولةِ ذرّيّاً، وسباقٌ متزامنٌ عبرَ عرضين.
+      - name: مواردُ Move الحقيقيّةُ عبرَ HTTP بجلسةٍ حقيقيّةٍ على PostgreSQL حقيقيٍّ (WR-96)
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/waslah
+        run: bun test tests/integration/real-resource-bookings-db.test.ts
+
+      # WR-97: مهلةُ الحجزِ المعلَّق — طلبٌ بلغت بدايتُه يُختَمُ expired ولا يُؤكَّد (HOLD_EXPIRED)،
+      # ويُحرِّرُ موردَه لحجزٍ جديد؛ والكانسُ بـskip locked، وسباقُ تأكيدٍ وكانسٍ وسباقُ حجزَين.
+      - name: مهلةُ حجوزِ Move عبرَ HTTP بجلسةٍ حقيقيّةٍ على PostgreSQL حقيقيٍّ (WR-97)
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/waslah
+        run: bun test tests/integration/booking-hold-expiry-db.test.ts
+
       # WR-91: اشتراكاتُ مقدّمي الخدمةِ لكلِّ الفئات — خطّةٌ لا تُفعَّلُ قبلَ اعتمادٍ مكتمل، ودورةُ
       # الحياةِ والإعادةُ والإمهال، وحدُّ الاستخدامِ واشتراكٌ حيٌّ واحدٌ تحتَ سباقٍ فعليّ، وسجلُّ الإلحاق.
       - name: اشتراكاتُ مقدّمي الخدمةِ على PostgreSQL حقيقيٍّ (WR-91)

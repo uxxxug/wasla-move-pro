@@ -390,6 +390,29 @@ export const TABLE_ERASURE: Readonly<Record<string, ErasureRule>> = {
   },
 
   /**
+   * `WR-96` (`20261220120000`): موردٌ تشغيليٌّ حصريّ (مركبة/سائق/معدّة/فريق) بمرجعٍ ثابت. لا عمودَ
+   * لإنسانٍ فيه، والنسبةُ إلى مالكِه في `move_resource_owners` وحدَه: المحوُ يُتقاعِدُ الموردَ ويستبدلُ
+   * مرجعَه الثابتَ (`erased:<id>`) ثمّ يحذفُ صفَّ الملكيّة.
+   */
+  move_resources: reference(),
+
+  /** `WR-96`: موردٌ ← حسابُ مالكِه — البيانةُ الشخصيّةُ الوحيدةُ لمواردِ Move. تُحذَفُ بالمحو. */
+  move_resource_owners: {
+    disposition: D.erase,
+    subjects: [S.rider, S.driver],
+    linkedBy: "move_resource_owners.user_id",
+    basis: null,
+    exportSection: "moveResources",
+    deferredTo: null,
+  },
+
+  /** `WR-96`: عرضٌ ← مواردُه — ربطٌ تشغيليٌّ بلا إنسان. */
+  move_offering_resources: reference(),
+
+  /** `WR-96`: إشغالُ موردٍ بحجزٍ نشط — يُشتقُّ من الحجزِ بالمُشغِّلِ ويزولُ بإلغائه. */
+  move_resource_claims: reference(),
+
+  /**
    * `WR-90` (`20261215150100`): حجزٌ ← حسابُ عميلِه — البيانةُ الشخصيّةُ الوحيدةُ للحجز.
    * تُحذَفُ بالمحوِ بعدَ إلغاءِ الحجوزِ النشطة، فيبقى الحجزُ والتقييمُ بلا إنسان.
    */

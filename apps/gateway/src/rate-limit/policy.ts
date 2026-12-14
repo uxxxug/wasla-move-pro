@@ -1898,6 +1898,25 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
 
   {
     method: "GET",
+    path: "/v1/move/resources",
+    file: "apps/gateway/src/routes/move-market.ts",
+    exposure: "مُصادَقٌ بجلسةٍ",
+    limits: [
+      {
+        limit: 120,
+        windowSeconds: 3600,
+        keyDimension: "جلسةٌ موقَّعةٌ منّا",
+        wiredIn:
+          'apps/gateway/src/index.ts:limiterFor("GET", "/v1/move/resources", "جلسةٌ موقَّعةٌ منّا")',
+        rationale:
+          "«مواردي» (المركباتُ والسائقونَ والمعدّاتُ وربطُها بالعروض) تُقرأُ عندَ فتحِ الإدارةِ وبعدَ كلِّ أمر: الحدُّ نفسُه لـ«سوقي» (WR-96).",
+      },
+    ],
+    exemption: null,
+  },
+
+  {
+    method: "GET",
     path: "/v1/move/me",
     file: "apps/gateway/src/routes/move-market.ts",
     exposure: "مُصادَقٌ بجلسةٍ",
@@ -2680,9 +2699,11 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
  * 214 → 220 و30 → 36 في 2026-12-13 (WR-89/WR-90): `/v1/move/catalog` و`/v1/move/explore` و
  *   `/v1/move/offerings/:offeringId` و`/v1/move/me` و`/v1/move/bookings/:bookingId` و`POST /v1/move/commands`
  *   — سوقُ Move، مُصادَقةٌ بجلسةٍ ومحدودةٌ بالمستخدم، ومقيسةٌ حتّى 429 في `tests/unit/move-market-routes.test.ts`.
+ * 220 → 221 و36 → 37 في 2026-12-14 (WR-96): `GET /v1/move/resources` — مواردُ المزوّدِ التشغيليّة،
+ *   مُصادَقةٌ بجلسةٍ ومحدودةٌ بالمستخدمِ كـ`/v1/move/me`، ومقيسةٌ حتّى 429 في `tests/unit/move-market-routes.test.ts`.
  */
-export const ROUTE_POLICY_COUNT = 220;
-export const LIMITED_ROUTE_COUNT = 36;
+export const ROUTE_POLICY_COUNT = 221;
+export const LIMITED_ROUTE_COUNT = 37;
 /** 4 → 5 في 2026-10-18 (ADR 0287): `/internal/realtime/rider-trip-signal` بسرٍّ مشتركٍ كأختِه.
  *  5 → 6 في 2026-10-30: `/internal/realtime/chat-signal` بسرٍّ مشتركٍ كأختَيه. */
 export const EXEMPT_ROUTE_COUNT = 6;

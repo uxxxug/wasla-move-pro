@@ -15,7 +15,8 @@ import { defineBookingRepositoryContract } from "../support/booking-contract.ts"
 
 const CITY_ID = "11111111-1111-4111-8111-111111111111";
 const HOUR_MS = 3_600_000;
-const START = Date.UTC(2026, 11, 20, 8, 0, 0);
+/** WR-97: يومٌ قادمٌ دائمًا على رأسِ الساعة — طلبٌ بلغت بدايتُه ينتهي فلا يُؤكَّد، فالتاريخُ الثابتُ قنبلةٌ زمنيّة. */
+const START = Math.ceil((Date.now() + 3 * 86_400_000) / 3_600_000) * 3_600_000;
 const at = (hours: number): Date => new Date(START + hours * HOUR_MS);
 
 const resource = (label: string): string => `res-${label}-${crypto.randomUUID()}`;
@@ -176,4 +177,62 @@ defineBookingRepositoryContract({
   name: "عقد منفذ الحجز: البديل المرجعي في الذاكرة",
   makeRepository: () => createMemoryBookingRepository(),
   cityId: CITY_ID,
+});
+
+describe("WR-97 — مهلةُ الطلبِ المعلَّقِ في البديلِ المرجعيّ", () => {
+  async function clocked(): Promise<{
+    repository: ReturnType<typeof createMemoryBookingRepository>;
+    resourceRef: string;
+    advanceTo: (hours: number) => void;
+  }> {
+    let clock = at(0).getTime();
+    const repository = createMemoryBookingRepository(() => new Date(clock));
+    const resourceRef = resource("hold");
+    const availability = await repository.addAvailability({
+      cityId: CITY_ID,
+      resourceRef,
+      startsAt: at(8),
+      endsAt: at(18),
+    });
+    if (!availability.ok) throw new Error("availability seed failed");
+    return { repository, resourceRef, advanceTo: (hours) => (clock = at(hours).getTime()) };
+  }
+
+  const command = (resourceRef: string, from: number, to: number) => ({
+    cityId: CITY_ID,
+    resourceRef,
+    startsAt: at(from),
+    endsAt: at(to),
+    idempotencyKey: `key-${crypto.randomUUID()}`,
+  });
+
+  it("بلوغُ البدايةِ يختمُ الطلبَ expired: لا تأكيدَ ولا إلغاء، والتكرارُ بالجوابِ نفسِه", async () => {
+    const { repository, resourceRef, advanceTo } = await clocked();
+    const created = await createBooking(repository, command(resourceRef, 9, 10));
+    if (!created.ok) throw new Error(created.error.code);
+    const id = created.value.booking.id;
+    advanceTo(9);
+    for (const to of ["confirmed", "cancelled"] as const) {
+      const result = await transitionBooking(repository, { bookingId: id, to });
+      expect(result.ok ? "ok" : result.error.code).toBe("HOLD_EXPIRED");
+    }
+    const found = await repository.findById(id);
+    expect(found.ok && found.value?.status).toBe("expired");
+  });
+
+  it("طلبٌ ميّتٌ لا يحجبُ حجزًا جديدًا على الموردِ نفسِه؛ والمؤكَّدُ يبقى حاجبًا", async () => {
+    const { repository, resourceRef, advanceTo } = await clocked();
+    const stale = await createBooking(repository, command(resourceRef, 9, 10));
+    const kept = await createBooking(repository, command(resourceRef, 11, 12));
+    if (!stale.ok || !kept.ok) throw new Error("seed failed");
+    expect(
+      (await transitionBooking(repository, { bookingId: kept.value.booking.id, to: "confirmed" }))
+        .ok,
+    ).toBe(true);
+    advanceTo(9.5);
+    const replaced = await createBooking(repository, command(resourceRef, 9.5, 10));
+    expect(replaced.ok).toBe(true);
+    const blocked = await createBooking(repository, command(resourceRef, 11, 12));
+    expect(blocked.ok ? "ok" : blocked.error.code).toBe("BOOKING_OVERLAP");
+  });
 });

@@ -52,6 +52,11 @@ function samePayload(existing: Booking, input: CreateBookingCommand, resource: s
   );
 }
 
+/** WR-97: مهلةُ الطلبِ المعلَّقِ بدايةُ وقتِه (`hold_expires_at = starts_at` في القاعدة). */
+function holdLapsed(booking: Booking, at: Date): boolean {
+  return booking.status === "requested" && booking.window.startsAt.getTime() <= at.getTime();
+}
+
 export function createMemoryBookingRepository(
   now: () => Date = () => new Date(),
 ): BookingRepository {
@@ -107,6 +112,18 @@ export function createMemoryBookingRepository(
       );
       if (!covered) return err(failure("OUTSIDE_AVAILABILITY"));
 
+      // WR-97: طلبٌ معلَّقٌ بلغت بدايةُ وقتِه يُختَمُ `expired` قبلَ فحصِ التداخل — كالمُشغِّلِ
+      // `bookings_set_hold_and_expire_lapsed` في القاعدة، فلا يحجبُ طلبٌ ميّتٌ حجزًا جديدًا.
+      for (const candidate of bookings.values()) {
+        if (
+          candidate.cityId === input.cityId &&
+          candidate.resourceRef === resource.value &&
+          holdLapsed(candidate, now())
+        ) {
+          bookings.set(candidate.id, { ...candidate, status: "expired", updatedAt: now() });
+        }
+      }
+
       const overlaps = [...bookings.values()].some(
         (candidate) =>
           candidate.cityId === input.cityId &&
@@ -138,6 +155,12 @@ export function createMemoryBookingRepository(
     ): Promise<Result<TransitionBookingOutcome, BookingFailure>> {
       const booking = bookings.get(bookingId);
       if (booking === undefined) return err(failure("BOOKING_NOT_FOUND"));
+      // WR-97: ترتيبُ الأحكامِ كـ`transition_booking` في القاعدة — المنتهي ثمَّ المنقضي ثمَّ التكرار.
+      if (booking.status === "expired") return err(failure("HOLD_EXPIRED"));
+      if (holdLapsed(booking, now())) {
+        bookings.set(bookingId, { ...booking, status: "expired", updatedAt: now() });
+        return err(failure("HOLD_EXPIRED"));
+      }
       if (booking.status === to) return ok({ booking, changed: false });
       if (!canTransition(booking.status, to)) return err(failure("ILLEGAL_TRANSITION"));
 
