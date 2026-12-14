@@ -323,6 +323,8 @@ describe("تحديدُ المعدَّلِ مقيسٌ على الردِّ لا م
       "GET /v1/move/offerings/:offeringId",
       "GET /v1/move/me",
       "GET /v1/move/bookings/:bookingId",
+      // WR-96: «مواردي» — مقيسةٌ حتى 429 في `tests/unit/move-market-routes.test.ts` كأخواتِها.
+      "GET /v1/move/resources",
       "POST /v1/move/commands",
     ]);
     const unmeasured = limited.filter(

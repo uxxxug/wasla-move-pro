@@ -1,4 +1,4 @@
-# 21 — عقدُ واجهةِ سوقِ Move عبرَ HTTP (WR-89 · WR-90)
+# 21 — عقدُ واجهةِ سوقِ Move عبرَ HTTP (WR-89 · WR-90 · WR-96)
 
 > **الحالة:** مبنيٌّ ومختبَرٌ على PostgreSQL حقيقيٍّ، **ومُطفأٌ افتراضيًّا**. لا يُفتَحُ لمزوّدينَ
 > حقيقيّينَ قبلَ إثباتِ ربطِ الهويّةِ (`P-1.7`، وثيقةُ السوقِ §8). لا سعرَ ولا رسومَ ولا دفعَ في
@@ -29,6 +29,7 @@
 | `GET` | `/v1/move/offerings/:offeringId` | 240 | `offering` و`availability[]` و`busy[]` |
 | `GET` | `/v1/move/me` | 120 | `offerings[]` و`bookings[]` و`incoming[]` |
 | `GET` | `/v1/move/bookings/:bookingId` | 240 | `booking` و`offering` و`rating` |
+| `GET` | `/v1/move/resources` | 120 | `resources[]` — مواردُ الحسابِ ومعَ كلٍّ `offering_ids[]` |
 | `POST` | `/v1/move/commands` | 60 | بحسبِ الأمر (أدناه) |
 
 ### الاستكشاف
@@ -47,6 +48,9 @@
   مفتاحُ اللا-تكرار ولا `resource_ref`.
 - **التقييم** (`rating`): الدرجةُ ونافذةُ التعديل، بلا `rater_ref` ولا `city_id`؛ أو `null`.
 - `availability[]` و`busy[]`: `{ starts_at, ends_at }` فقط — الفترةُ المشغولةُ وقتٌ لا مَن حجزَها.
+- **المورد** (`resource`، WR-96): `id` و`kind` (`vehicle`/`driver`/`equipment`/`team`) و`subject_ref`
+  (المرجعُ الثابت: لوحةٌ أو رقمٌ تسلسليٌّ أو معرّفُ سائق) و`turnaround_minutes` (0..1440) و`status`
+  (`active`/`retired`) و`created_at`. لا يراه إلّا مالكُه.
 - القوائمُ في `/v1/move/me` وفي التفصيلِ محدودةٌ بمئةِ عنصر.
 
 ### الأوامر — `POST /v1/move/commands`
@@ -64,11 +68,25 @@
 | `reschedule_booking` | `bookingId`, `startsAt`, `endsAt`, `idempotencyKey` | العميل | `created`, `booking`, `previous` |
 | `transition_booking` | `bookingId`, `to` ∈ `confirmed`/`rejected`/`cancelled`/`completed` | المزوّد؛ والعميلُ `cancelled` وحدَه | `changed`, `booking` |
 | `rate_booking` | `bookingId`, `score` (عددٌ صحيحٌ 1..5) | العميل، بعدَ الإكمالِ وداخلَ النافذة | `created`, `changed`, `rating` |
+| `register_resource` | `kind`, `subjectRef` (`[A-Za-z0-9:_-]` ≤ 120، لا يبدأُ بـ`erased:`), `turnaroundMinutes` | أيُّ حساب (يصيرُ مالكَ المورد) | `created`, `resource` |
+| `link_resource` | `offeringId`, `resourceId` | مزوّدُ العرضِ ومالكُ المورد | `changed`, `resource`, `offering_id` |
+| `unlink_resource` | `offeringId`, `resourceId` | مزوّدُ العرضِ ومالكُ المورد | `changed`, `resource`, `offering_id` |
+| `retire_resource` | `resourceId` | مالكُ المورد | `changed`, `resource` |
 
 - **عزلُ الأطراف**: غيرُ الطرفِ يرى `OFFERING_NOT_FOUND`/`BOOKING_NOT_FOUND` لا `NOT_ALLOWED`، فلا
   يُستدَلُّ بالجوابِ على وجودِ كائنٍ لغيره. والعرضُ غيرُ المنشورِ لا يراه إلّا مزوّدُه.
 - **التداخل**: حجزانِ متداخلانِ على عرضٍ واحدٍ لا يُقبَلانِ تحتَ التزامن (`409 BOOKING_OVERLAP`، قيدُ
   `bookings_no_overlap`) — مُثبَتٌ بثماني طلباتٍ متوازيةٍ عبرَ HTTP.
+- **الموردُ الحقيقيّ** (WR-96، الهجرة `20261220120000`): العرضُ يُربَطُ بمواردِه الحصريّة، وكلُّ حجزٍ
+  نشطٍ (`requested`/`confirmed`) يُشغِلُ كلَّ موردٍ مربوطٍ بعرضِه في `move_resource_claims` على الفترةِ
+  `[starts_at, ends_at + turnaround_minutes)`، وقيدُ `move_resource_claims_no_overlap` (`EXCLUDE`) يمنعُ
+  إشغالينِ متداخلينِ للموردِ نفسِه **عبرَ العروضِ كلِّها** (`409 RESOURCE_CONFLICT`). الإشغالُ يُبنى
+  بمُشغِّلٍ على `bookings` تحتَ أقفالٍ استشاريّةٍ بترتيبِ المعرّف، فيزولُ بالإلغاءِ والرفضِ والإكمال،
+  وإعادةُ الجدولةِ الفاشلةُ تتراجعُ ذرّيّاً. ربطُ موردٍ بعرضٍ له حجوزٌ مستقبليّةٌ تتعارضُ معَ إشغالاتِه
+  مرفوضٌ (`RESOURCE_CONFLICT`)، وفكُّ الربطِ أو التقاعدُ ما دامَ للموردِ إشغالٌ نشطٌ مرفوضٌ
+  (`RESOURCE_IN_USE`)، والمرجعُ الثابتُ نفسُه في المدينةِ والنوعِ لمالكٍ آخرَ `RESOURCE_TAKEN`. و`busy[]`
+  في التفصيلِ يضمُّ إشغالاتِ مواردِ العرضِ وقتاً بلا هويّة. **العرضُ بلا موردٍ مربوطٍ** يبقى محميّاً
+  بقيدِ `bookings_no_overlap` على مرجعِه وحدَه كما كان — اشتراطُ موردٍ للنشرِ قرارُ مالك.
 - **اللا-تكرار**: إعادةُ الأمرِ بالمفتاحِ نفسِه من الحسابِ نفسِه تُعيدُ الحجزَ نفسَه بـ`created: false`؛
   ومن حسابٍ آخرَ `409 IDEMPOTENCY_CONFLICT`.
 - **الإكمالُ بعدَ بدءِ الوقت** (مراجعةُ PR #61، قرارُ المالكِ §4.2): المزوّدُ لا يختمُ `completed` لحجزٍ
@@ -117,6 +135,11 @@
 | `BOOKING_NOT_STARTED` | 409 |
 | `RATING_WINDOW_CLOSED` | 409 |
 | `RATING_RATER_MISMATCH` | 409 |
+| `RESOURCE_NOT_FOUND` | 404 |
+| `RESOURCE_TAKEN` | 409 |
+| `RESOURCE_RETIRED` | 409 |
+| `RESOURCE_IN_USE` | 409 |
+| `RESOURCE_CONFLICT` | 409 |
 
 وخارجَ الخريطة: `400 INVALID_JSON` و`413 PAYLOAD_TOO_LARGE` من قارئِ الجسم، و`429` من الحدّ.
 
@@ -125,8 +148,12 @@
 النسبةُ إلى إنسانٍ في صفَّي الربطِ وحدَهما (`move_offering_providers` و`move_booking_customers`،
 الهجرة `20261215150100`). التصديرُ (`export_my_data`) يحملُ القسمَين `moveOfferings` و`moveBookings`؛
 والمحوُ (`erase_my_account`) يُلغي الحجوزَ النشطةَ التي الحسابُ طرفٌ فيها، ويؤرشفُ عروضَه، ثمّ يحذفُ
-صفوفَ الربط، فيبقى الحجزُ والتقييمُ شهادةً بلا إنسان.
+صفوفَ الربط، فيبقى الحجزُ والتقييمُ شهادةً بلا إنسان. ومنذُ WR-96: قسمُ `moveResources` في التصدير
+(من `move_resource_owners`)، والمحوُ يتقاعدُ مواردَ الحسابِ ويستبدلُ مرجعَها الثابتَ بـ`erased:<id>`
+(قد تدلُّ اللوحةُ على صاحبِها) ثمّ يحذفُ صفَّ الملكيّة، وإيصالُه `erased.moveResources`.
 
 ## خارجَ هذا العقد
 
-سحبُ التقييمِ (§5.2)، وتقييمُ المزوّدِ للعميل، وقناةُ تواصلٍ بينَ الطرفَين، وكلُّ سعرٍ أو دفع.
+سحبُ التقييمِ (§5.2)، وتقييمُ المزوّدِ للعميل، وقناةُ تواصلٍ بينَ الطرفَين، وكلُّ سعرٍ أو دفع. ومن
+WR-96: مجمّعاتُ السعةِ غيرُ الحصريّة (مقاعدُ أو وحداتٌ متعدّدة)، وانتهاءُ صلاحيّةِ الحجزِ المعلَّق
+(`requested`) الذي يُمسِكُ الموردَ، والتحقّقُ من ملكيّةِ المرجعِ الثابتِ (لوحةٌ مسجّلةٌ باسمِ غيرِه).

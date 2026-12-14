@@ -285,3 +285,11 @@ image line, مع تحقّقٍ داخليٍّ من أنّ النصَّ تغيّر
 - اختباراتُ الحذفِ والتصديرِ والصلاحيّاتِ القائمة (23 ملفًّا تمسُّ `erase_my_account`/`export_my_data` أو الحجوز، و`database-privilege-surface` و`row-security-effect`) ناجحةٌ على قاعدةٍ جديدة.
 - `tests/integration/wr-62-tombstones-restrict.test.ts` يسقطُ محلّيًّا **على main نفسِه أيضًا** (قاعدةٌ بهجراتِ main وحدَها): PostgreSQL 18 يُبلِغُ `RESTRICT` بـ`23001` والاختبارُ ينتظرُ `23503`؛ وCI يستعملُ postgis 17. ليسَ من هذا التغيير — مُدوَّنٌ لترقيةِ المحرّكِ لاحقًا.
 - **حدودُ الإثبات:** PostgreSQL 18 محلّيًّا لا postgis 17 الذي يستعملُه CI؛ حكمُ CI في الطلب.
+
+## 2026-12-14 — `WR-96` الحجزُ على الموردِ الحقيقيّ
+
+- `tests/integration/real-resource-bookings-db.test.ts` — 11/11 على PostgreSQL 18 محلّيًّا بكلِّ الهجرات (427) عبرَ الخادمِ الحقيقيِّ وجلسةٍ موقَّعة: عرضانِ على مركبةٍ واحدة ⇒ الثاني المتداخلُ `RESOURCE_CONFLICT` والمتجاورُ مقبول؛ مهلةُ تجهيزٍ 60 دقيقة؛ الإلغاءُ يُزيلُ الإشغالَ ويُحرِّرُ الموردَ؛ إعادةُ جدولةٍ إلى وقتٍ مشغولٍ تُرفَضُ ويبقى الأصلُ بإشغالِه؛ سباقُ 8 حجوزٍ متزامنةٍ عبرَ عرضين ⇒ واحدٌ يثبت (مكرَّرٌ 4 مرّات)؛ ربطٌ يتعارضُ معَ حجوزٍ قائمةٍ مرفوض؛ فكٌّ/تقاعدٌ ممنوعانِ ما دامَ الموردُ مشغولاً؛ `RESOURCE_TAKEN` لمالكٍ آخر وعزلُ الرؤية؛ رفضُ الطلبِ الخاطئِ قبلَ القاعدة؛ التصديرُ والمحو؛ وanon/authenticated بلا صلاحيّة.
+- `booking-concurrency-db` و`service-catalog-db` و`move-market-api` — 38/38 بعدَ إعادةِ تعريفِ `book_offering` و`reschedule_booking` و`move_find_offering` (لا ارتداد).
+- `tests/unit/move-market-routes.test.ts` و`rate-limit-enforced.test.ts` و`move-api-contract.test.ts` ناجحة (المسارُ السابعُ مقيسٌ حتى 429، والوثيقةُ = الموجِّه).
+- **حدودُ الإثبات:** PostgreSQL 18 محلّيًّا لا postgis 17 الذي يستعملُه CI؛ حكمُ CI في الطلب.
+
