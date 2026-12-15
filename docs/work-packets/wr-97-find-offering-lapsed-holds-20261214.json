@@ -1,0 +1,34 @@
+{
+  "id": "wr-97-find-offering-lapsed-holds-20261214",
+  "goal": "WR-97 (تتمّة): قراءةُ العرضِ `GET /v1/move/offerings/:offeringId` لا تعرضُ طلبًا `requested` انقضت مهلتُه، ولا إشغالَ موردٍ لطلبٍ كهذا، وقتًا مشغولًا قبلَ مرورِ الكانس — فتتّفقُ القراءةُ مع الكتابة.",
+  "canonical_source": ["docs/roadmap/execution/STATUS.md", "docs/wasla-pro/21-move-api.md"],
+  "implementation": [
+    "scripts/lib/rollback-registry.ts",
+    "scripts/lib/skip-registry.ts",
+    "supabase/migrations/20261221120500_wr_97_find_offering_lapsed_holds.sql",
+    "tests/integration/booking-hold-expiry-db.test.ts",
+    "tests/unit/skip-audit.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/roadmap/execution/STATUS.md",
+    "docs/wasla-pro/14-test-log.md",
+    "docs/wasla-pro/10-data.md"
+  ],
+  "decision": "إعادةُ تعريفِ `move_find_offering` حرفًا من 20261220120000 مع شرطِ `not move_booking_hold_lapsed(...)` على حجوزِ العرضِ وعلى إشغالاتِ موارده. لا تغييرَ في المخطّطِ ولا البياناتِ ولا الصلاحيّات، ولا في المهلةِ نفسِها (بدايةُ الوقت؛ تغييرُها قرارُ المالك).",
+  "tests": [
+    "TEST_DATABASE_URL=… bun test tests/integration/booking-hold-expiry-db.test.ts tests/integration/real-resource-bookings-db.test.ts",
+    "bun test tests/unit"
+  ],
+  "evidence": [
+    {
+      "command": "bun test tests/integration/booking-hold-expiry-db.test.ts (على main قبلَ الهجرة)",
+      "result": "الحالةُ الجديدةُ تفشل: الوقتُ يظهرُ في busy بعدَ انقضاءِ المهلة"
+    },
+    {
+      "command": "TEST_DATABASE_URL=… bun test tests/integration/booking-hold-expiry-db.test.ts tests/integration/real-resource-bookings-db.test.ts",
+      "result": "20/20 على PostgreSQL 18 محلّيًّا بعدَ تطبيقِ السلسلةِ كاملةً على قاعدةٍ فارغة (433 هجرة)"
+    }
+  ]
+}

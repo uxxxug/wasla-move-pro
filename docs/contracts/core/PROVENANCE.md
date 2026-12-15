@@ -126,6 +126,7 @@ cd9d8369f35457abe8d86a5618b55801574ad0f4aa693208b2b73e9167265e51  core.fulfillme
 | `transport/core-v1.yaml` | `2022d4e4341bef8ef6e0e9bf856bfa09fc1e1d918e9c0ba7c26413d4402b4f94` | `CORE@73f1467` | إضافةُ `GET /v1/identities/{identity_id}` و`IdentitySummary` في CORE (`15d470a`، 2026-12-09) |
 | `transport/core-v1.yaml` | `c775e1c3ee0e68973ad995c1273c18936e39dad6c9e0eb024b5516fc5a2d961d` | `CORE@15d470a` | طبقةُ ربطِ الحساباتِ في CORE (`b8fc6df`، ADR 0027، 2026-12-12) |
 | `transport/core-v1.yaml` | `aae30355a74d0a9b33ddef0fac403c30db39ddd8568af911ac4a61076232f36a` | `CORE@b8fc6df` | مراجعةُ تعارضاتِ ربطِ الحساباتِ في CORE (`fdfaca8`، دُمجَ في `992183e`، ADR 0031، 2026-12-12) |
+| `transport/core-v1.yaml` | `921158a8769176fbd232f7f9e31f06f495c4f42ddf3e01870470640add053ef3` | `CORE@992183e` | صلاحيّاتُ مستوى الأدواتِ في CORE (`POST /v1/tools/access/check` و`ToolPermission`، دُمجَ في `1e817af`، 2026-12-14) |
 
 ## البصمةُ محروسةٌ آليّاً الآنَ — ولِمَ صارَ ذلكَ لازماً
 
@@ -239,11 +240,26 @@ pin uxxxug/wasla-core 73f1467280d599286d431a2a43cb02ae3b595e81 contracts/events/
 | ما تغيّرَ | مساراتُ `/v1/account-link-review-cases` السبعةُ ومخطَّطُ `AccountLinkReviewCase` |
 | أثرُه على MOVE | لا شيءَ في الشيفرةِ: MOVE لا يقرأُ طابورَ المراجعةِ، و`check-core-contract-parity` أخضرُ بعدَ النقل |
 
+وبصمةُ `b8fc6df` (`aae30355…`) لم تُمحَ: نُقِلَت إلى جدولِ البصماتِ المنسوخةِ.
+
+## إعادةُ نقلِ عقدِ النقلِ — صلاحيّاتُ مستوى الأدوات (2026-12-14)
+
+مُقابِلُ الطزاجةِ حكمَ على `transport/core-v1.yaml` بالتقادمِ بعدَ دمجِ CORE #130 (`1e817af`): المسارُ
+`POST /v1/tools/access/check` والمخطَّطُ `ToolPermission` (`tools.execute`، `tools.approve`) لمستوى الأدوات
+(`wasla-tools`). والفرقُ **إضافةٌ محضةٌ** (+49 سطراً): لا حذفَ ولا تغييرَ لمسارٍ أو رمزِ رفضٍ قائم، ولا يستدعيه MOVE.
+
+| الحقل | القيمة |
+|---|---|
+| المستودعُ المصدرُ | `uxxxug/wasla-core` |
+| الالتزامُ المقروءُ منه | `1e817af5a20522db7c1bfbcfea4ae5f007a58899` (دمجُ CORE #130) |
+| ما تغيّرَ | المسارُ `POST /v1/tools/access/check` والمخطَّطُ `ToolPermission` |
+| أثرُه على MOVE | لا شيءَ في الشيفرة: MOVE لا يستدعي مستوى الأدوات |
+
 ```
-921158a8769176fbd232f7f9e31f06f495c4f42ddf3e01870470640add053ef3  transport/core-v1.yaml
+769528f4dcc22bf751aa85789893588d3b3f159204a9100410275193769d09ea  transport/core-v1.yaml
 ```
 
-وبصمةُ `b8fc6df` (`aae30355…`) لم تُمحَ: نُقِلَت إلى جدولِ البصماتِ المنسوخةِ.
+وبصمةُ `992183e` (`921158a8…`) لم تُمحَ: نُقِلَت إلى جدولِ البصماتِ المنسوخةِ.
 
 ## لماذا نُسخةٌ في المستودعِ، لا قراءةٌ من CORE وقتَ البناءِ
 
@@ -292,7 +308,7 @@ pin uxxxug/wasla-core 511624b3439c51558dcf9e126d27fc1d2377f280 contracts/events/
 pin uxxxug/wasla-core 511624b3439c51558dcf9e126d27fc1d2377f280 contracts/events/move.job.accepted.v1.schema.json -> move.job.accepted.v1.schema.json
 pin uxxxug/wasla-core 511624b3439c51558dcf9e126d27fc1d2377f280 contracts/events/move.job.completed.v1.schema.json -> move.job.completed.v1.schema.json
 pin uxxxug/wasla-core 511624b3439c51558dcf9e126d27fc1d2377f280 contracts/events/move.job.rejected.v1.schema.json -> move.job.rejected.v1.schema.json
-pin uxxxug/wasla-core 992183e86ac48c9e7f0290234f6c33e89c81ca3d contracts/openapi/core-v1.yaml -> transport/core-v1.yaml
+pin uxxxug/wasla-core 1e817af5a20522db7c1bfbcfea4ae5f007a58899 contracts/openapi/core-v1.yaml -> transport/core-v1.yaml
 pin uxxxug/wasla-core f58a7e9416901ee4cb671a7ae88b96c8093963be docs/outbound-delivery.md -> transport/outbound-delivery.md
 ```
 

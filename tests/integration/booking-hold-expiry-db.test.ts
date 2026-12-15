@@ -240,6 +240,27 @@ describeIf("WR-97 — مهلةُ الحجزِ المعلَّقِ تُحرِّر�
     expect((await statusOf(stale)).status).toBe("expired");
   });
 
+  it("طلبٌ ميّتٌ لا يظهرُ مشغولًا في قراءةِ العرضِ قبلَ مرورِ الكانس (على العرضِ نفسِه وعبرَ المورد)", async () => {
+    const { a, b } = await sharedVehicle();
+    const stale = (await book("customer", a, 9, 10)).json.booking.id as string;
+    const slot = { starts_at: at(9), ends_at: at(10) };
+    const busyOf = async (offeringId: string) => {
+      const read = await as("stranger", "GET", `/v1/move/offerings/${offeringId}`);
+      expect(read.status).toBe(200);
+      return (read.json.busy as { starts_at: string; ends_at: string }[]).map((x) => ({
+        starts_at: new Date(x.starts_at).toISOString(),
+        ends_at: new Date(x.ends_at).toISOString(),
+      }));
+    };
+    expect(await busyOf(a)).toContainEqual(slot);
+    expect(await busyOf(b)).toContainEqual(slot);
+    await lapse(stale);
+    // لا كانسَ ولا كتابةَ بعدُ: الطلبُ ما زالَ `requested` بإشغالِه، لكنّ مهلتَه انقضت.
+    expect(await statusOf(stale)).toEqual({ status: "requested", claims: 1 });
+    expect(await busyOf(a)).not.toContainEqual(slot);
+    expect(await busyOf(b)).not.toContainEqual(slot);
+  });
+
   it("المؤكَّدُ لا ينتهي ولا يُختَمُ ولو مضت مهلتُه السابقة", async () => {
     const { a, b } = await sharedVehicle();
     const id = (await book("customer", a, 9, 10)).json.booking.id as string;

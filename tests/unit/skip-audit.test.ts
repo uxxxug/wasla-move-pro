@@ -1182,8 +1182,10 @@ describe("السجلُّ الحقيقيُّ — أرقامٌ مقيسةٌ مُث
     // الإحدى عشرة، وحالةُ النافذةِ الكسريّةِ (P4) في `booking-rating-db.test.ts`.
     // زيادةٌ (WR-96 · المواردُ الحقيقيّة · 2026-12-14): 2108 — حالاتُ `real-resource-bookings-db.test.ts` الإحدى عشرة.
     // زيادةٌ (WR-97 · مهلةُ الحجزِ المعلَّق · 2026-12-14): 2116 — حالاتُ `booking-hold-expiry-db.test.ts` الثماني.
+    // زيادةٌ (WR-97 تتمّة · قراءةُ العرضِ بلا طلبٍ ميّت · 2026-12-14): 2117 — حالةٌ تاسعةٌ في الملفِّ نفسِه.
     // زيادةٌ (WR-91 · اشتراكاتُ المزوّدين · 2026-12-13): 2128 — حالاتُ `provider-subscriptions-db.test.ts` الاثنتا عشرة.
-    expect(SKIP_REGISTRY.reduce((sum, entry) => sum + entry.skipped, 0)).toBe(2128);
+    // دمجُ main في WR-91 (2026-12-15): المجموعُ 2129 = 2117 من main + حالاتُ `provider-subscriptions-db.test.ts` الاثنتا عشرة.
+    expect(SKIP_REGISTRY.reduce((sum, entry) => sum + entry.skipped, 0)).toBe(2129);
     // زيادةٌ (WR-42 · التدخّلُ الإداريُّ · 2026-11-04): 1834 — حالاتُ
     // `wr-42-admin-order-intervention.test.ts` الثماني، ثمَّ 1836 بعدَ ملاحظتَي
     // المراجعةِ: حالتا `NULL` و`scheduled`.

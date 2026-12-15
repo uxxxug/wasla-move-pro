@@ -141,6 +141,8 @@ MOVE: هجراتُ التأجيل تصعدُ على قاعدةٍ فارغةٍ ب
 - `bookings.hold_expires_at timestamptz` (`20261221120200`، توسيع) — مهلةُ الطلبِ المعلَّق، يضبطُها مُشغِّلُ `bookings_set_hold_and_expire_lapsed` بـ`starts_at` عندَ الإنشاءِ وإعادةِ الجدولة؛ والتعبئةُ للصفوفِ القائمةِ في `20261221120300`، وفهرسُ `bookings_requested_hold_idx` الجزئيُّ (`concurrently`) في `20261221120400`. `null` يُقرأُ `starts_at` (`move_booking_hold_lapsed`).
 - الدوالُّ (`security definer`، مسحوبةٌ من `public/anon/authenticated`): `move_booking_hold_lapsed` · `move_bookings_hold_before` · `expire_booking_holds(p_limit)` (`for update skip locked`)، وإعادةُ تعريفِ `transition_booking` و`reschedule_booking` (`HOLD_EXPIRED`) و`move_sync_resource_claims` (يختمُ المنقضيَ المتداخلَ على الموردِ بعدَ قفلِه).
 - لا جدولَ جديدًا ولا عمودَ إنسان؛ والتصديرُ والمحوُ بلا تغيير (المحوُ يُلغي النشطَ، و`expired` نهائيٌّ لا يُلغى).
+- تتمّة (`20261221120500`): `move_find_offering` يستبعدُ من `busy` الطلبَ الذي انقضت مهلتُه وإشغالَ الموردِ التابعَ له (`not move_booking_hold_lapsed(...)`)، فتتّفقُ القراءةُ مع الكتابة قبلَ مرورِ الكانس. لا تغييرَ في المخطّط.
+
 ## زيادةٌ 2026-12-13 — اشتراكاتُ مقدّمي الخدمة (`WR-91`)
 
 - `provider_types(city_id, code)` — ستُّ فئاتٍ مبذورةٌ لكلِّ مدينةٍ (`seed_provider_types` بمُنبِّهِ `cities_seed_provider_types`)؛ فئةٌ جديدةٌ صفٌّ بلا هجرة.
