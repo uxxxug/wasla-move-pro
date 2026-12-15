@@ -1,0 +1,27 @@
+{
+  "id": "wr-none-pg18-restrict-sqlstate-20261215",
+  "goal": "تصحيحُ توقّعِ SQLSTATE في اختبارِ تكاملِ قيودِ RESTRICT لشواهدِ WR-62 ليصحَّ على PostgreSQL 17 و18 معًا — بلا تغييرِ مخطّطٍ ولا شيفرةٍ إنتاجيّة.",
+  "canonical_source": [
+    "tests/integration/wr-62-tombstones-restrict.test.ts",
+    "docs/wasla-pro/14-test-log.md"
+  ],
+  "implementation": [
+    "tests/integration/wr-62-tombstones-restrict.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/wasla-pro/14-test-log.md"
+  ],
+  "decision": "قرارٌ هندسيٌّ داخلَ حدودِ التفويض: PostgreSQL 18 (commit 086c84b23) يرفعُ 23001 restrict_violation لرفضِ ON DELETE RESTRICT بدلَ 23503؛ فالاختبارُ يقرأُ server_version_num ويتوقّعُ الرمزَ الدقيقَ لكلِّ نسخة. الإنتاجُ وCI على PostgreSQL 17 فلا يتغيّرُ سلوكٌ.",
+  "tests": ["tests/integration/wr-62-tombstones-restrict.test.ts"],
+  "evidence": [
+    {
+      "command": "bun test tests/integration/wr-62-tombstones-restrict.test.ts (PostgreSQL 18.7 محليًا، 434 هجرة على main c4d3ca1b)",
+      "result": "قبل: Expected \"23503\" Received \"23001\" · بعد: 1 ناجح · 0 فاشل"
+    }
+  ],
+  "not_done": [
+    "ترقيةُ الإنتاجِ إلى PostgreSQL 18 تستلزمُ مراجعةَ كلِّ معالجٍ يلتقطُ 23503 لقيودِ RESTRICT في كلِّ المستودعات؛ لا معالجَ إنتاجيًّا في Move Pro اليوم"
+  ]
+}
