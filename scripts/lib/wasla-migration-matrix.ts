@@ -537,6 +537,70 @@ export const WASLA_MIGRATION_MATRIX: readonly MatrixEntry[] = [
     executed: false,
   },
   {
+    table: "provider_subscription_events",
+    mechanism: "HANDOVER_WITH_OPAQUE_REFERENCE",
+    wave: 3,
+    prerequisites: ["B-1", "B-4", "DEP-CORE-002"],
+    rollback:
+      "لا اشتراكَ يُقطَع: يُنشَأُ نظيرُه في CORE (`POST /v1/subscriptions`) ويُكتَبُ `core_subscription_id`، والقراءةُ تُحوَّلُ بعدَ مطابقة؛ فالعودةُ إرجاعُ قراءةِ الاستحقاقِ إلى الصفِّ المحلّيّ بلا فقد.",
+    verification:
+      "لكلِّ انتقالٍ هنا حدثُ `core.subscription.*.v1` مقابلٌ في CORE، والسجلُّ المحلّيُّ يبقى للقراءةِ التاريخيّة.",
+    executed: false,
+  },
+  {
+    table: "provider_subscription_ledger_intents",
+    mechanism: "HANDOVER_WITH_OPAQUE_REFERENCE",
+    wave: 3,
+    prerequisites: ["B-1", "B-4", "DEP-CORE-002"],
+    rollback:
+      "النيّةُ لا تُحذَف: تُسلَّمُ إلى دفترِ `move_pro` في CORE بمفتاحِها الفريدِ مرّةً واحدة؛ فالعودةُ إيقافُ التسليمِ والنيّاتُ باقية.",
+    verification:
+      "لكلِّ نيّةٍ `posted` قيدٌ متوازنٌ واحدٌ في دفترِ `move_pro` بالمبلغِ والعملةِ ومفتاحِ اللا-تكرارِ نفسِها، ولا نيّةَ `pending` عندَ القطع.",
+    executed: false,
+  },
+  {
+    table: "provider_subscription_payment_results",
+    mechanism: "HANDOVER_WITH_OPAQUE_REFERENCE",
+    wave: 3,
+    prerequisites: ["B-1", "B-4", "DEP-CORE-002"],
+    rollback:
+      "لا اشتراكَ يُقطَع: يُنشَأُ نظيرُه في CORE (`POST /v1/subscriptions`) ويُكتَبُ `core_subscription_id`، والقراءةُ تُحوَّلُ بعدَ مطابقة؛ فالعودةُ إرجاعُ قراءةِ الاستحقاقِ إلى الصفِّ المحلّيّ بلا فقد.",
+    verification: "لكلِّ نتيجةٍ ناجحةٍ دورةٌ `settled` في CORE بمرجعِ التفويضِ نفسِه.",
+    executed: false,
+  },
+  {
+    table: "provider_subscription_plans",
+    mechanism: "HANDOVER_WITH_OPAQUE_REFERENCE",
+    wave: 3,
+    prerequisites: ["B-1", "B-4", "DEP-CORE-002"],
+    rollback:
+      "الخطّةُ تُنشَرُ في CORE (`POST /v1/plans` ثمّ `activate`) ويُكتَبُ `core_plan_id`؛ فالعودةُ إرجاعُ قراءةِ الشروطِ إلى الصفِّ المحلّيّ.",
+    verification:
+      "لكلِّ خطّةٍ مفعّلةٍ هنا خطّةٌ `active` في CORE بالسعرِ والعملةِ والمنحِ نفسِها (`null` بلا عدّاد، `0` لا شيء).",
+    executed: false,
+  },
+  {
+    table: "provider_subscription_usage",
+    mechanism: "HANDOVER_WITH_OPAQUE_REFERENCE",
+    wave: 3,
+    prerequisites: ["B-1", "B-4", "DEP-CORE-002"],
+    rollback:
+      "لا اشتراكَ يُقطَع: يُنشَأُ نظيرُه في CORE (`POST /v1/subscriptions`) ويُكتَبُ `core_subscription_id`، والقراءةُ تُحوَّلُ بعدَ مطابقة؛ فالعودةُ إرجاعُ قراءةِ الاستحقاقِ إلى الصفِّ المحلّيّ بلا فقد.",
+    verification: "مجموعُ الاستخدامِ لكلِّ دورةٍ ومقياسٍ يطابقُ `usage_record` في CORE.",
+    executed: false,
+  },
+  {
+    table: "provider_subscriptions",
+    mechanism: "HANDOVER_WITH_OPAQUE_REFERENCE",
+    wave: 3,
+    prerequisites: ["B-1", "B-4", "DEP-CORE-002"],
+    rollback:
+      "لا اشتراكَ يُقطَع: يُنشَأُ نظيرُه في CORE (`POST /v1/subscriptions`) ويُكتَبُ `core_subscription_id`، والقراءةُ تُحوَّلُ بعدَ مطابقة؛ فالعودةُ إرجاعُ قراءةِ الاستحقاقِ إلى الصفِّ المحلّيّ بلا فقد.",
+    verification: "الاستحقاقُ يُقرأُ من CORE في زمنٍ مقيس، ولكلِّ اشتراكٍ حيٍّ نظيرٌ بالحالةِ والدورةِ نفسِها.",
+    executed: false,
+  },
+  { ...noMigration("provider_types") },
+  {
     table: "ratings",
     mechanism: "HANDOVER_WITH_OPAQUE_REFERENCE",
     wave: 4,

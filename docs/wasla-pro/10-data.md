@@ -148,3 +148,10 @@ MOVE: هجراتُ التأجيل تصعدُ على قاعدةٍ فارغةٍ ب
 - البذرُ للمدنِ الخمسِ القائمةِ وحدَها (JED/MKK/TIF ⇒ `SA-02`، RUH ⇒ `SA-01`، MED ⇒ `SA-03`)، حيثُ العمودُ فارغ. `id` و`city_id` و`code` لم تتغيّر، فكلُّ مفتاحٍ أجنبيٍّ إلى `cities(id)` باقٍ.
 - CORE مصدرُ الحقيقة؛ لا قائمةَ مناطقَ أو مدنٍ مكتوبةٌ في Move Pro. الربطُ برموزٍ لا بمعرّفاتِ CORE لأنّها تختلفُ بينَ البيئات.
 
+## زيادةٌ 2026-12-13 — اشتراكاتُ مقدّمي الخدمة (`WR-91`)
+
+- `provider_types(city_id, code)` — ستُّ فئاتٍ مبذورةٌ لكلِّ مدينةٍ (`seed_provider_types` بمُنبِّهِ `cities_seed_provider_types`)؛ فئةٌ جديدةٌ صفٌّ بلا هجرة.
+- `provider_subscription_plans` — `draft/approved/retired` و`is_active`؛ `price_minor`/`currency`/`trial_days`/`grace_hours`/`max_payment_retries`/`retry_interval_hours` **فارغةٌ** حتّى `approve_provider_plan` بمرجعِ موافقة؛ و`entitlements` (`{"key": true}`) و`usage_limits` (`{"metric": n | null}`: `null` بلا عدّاد، `0` لا شيء)؛ و`core_plan_id` فارغٌ حتّى النقلِ إلى CORE.
+- `provider_subscriptions` — لقطةُ شروطٍ في `terms`، والحالاتُ السبع، وقيدُ `provider_subscriptions_one_live` (`EXCLUDE` جزئيّ)، و`legacy_subscription_id` (بلا مفتاحٍ أجنبيٍّ عمدًا: مفتاحٌ إلى `subscriptions` كانَ يمدُّ `truncate users … cascade` إلى سجلِّ الإلحاقِ فيرفضُه)، و`core_subscription_id`، و`idempotency_key` فريد.
+- `provider_subscription_usage(subscription_id, metric, period_start)`، و`provider_subscription_payment_results(subscription_id, payment_ref)`، و`provider_subscription_events` (إلحاقٌ فقط بمشغِّلٍ يرفضُ `update/delete/truncate`)، و`provider_subscription_ledger_intents` (`book = 'move_pro'`، مفتاحُ لا-تكرارٍ فريد، `pending/posted/failed`).
+- الدوالُّ (`security definer`، مسحوبةٌ من `public/anon/authenticated`): `define_provider_plan` · `approve_provider_plan` · `set_provider_plan_active` · `start_provider_subscription` · `record_provider_subscription_payment` · `change_provider_subscription` · `run_provider_subscription_cycle` · `consume_provider_usage` · `provider_subscription_entitled`؛ والعرضُ `provider_subscriptions_legacy_driver` (قراءةُ `subscriptions` القائمِ بلا مساس).

@@ -114,14 +114,21 @@ export function renderDoc(steps: readonly CutoverStep[]): string {
         `${step.blockedBy.map((id) => `\`${id}\``).join(" · ") || "—"} |`,
     );
   }
+  // شكلُ العودةِ صفةُ الآليّةِ لا الخطوة (`MechanismDefinition.rollbackShape`)، فيُكتَبُ مرّةً لكلِّ
+  // آليّةٍ مستعمَلةٍ لا في كلِّ خطوة (WR-91): الوثيقةُ تبقى تحتَ سقفِ ميزانِ التوثيقِ (ADR 0097)
+  // بلا حذفِ معلومة، والحاجزُ أدناهُ ما زالَ يرفضُ خطوةً بلا شكلِ عودة.
+  lines.push("", "## شكلُ العودةِ لكلِّ آليّةٍ", "");
+  const shapes = new Map<string, string>();
+  for (const step of steps) {
+    if (!shapes.has(step.mechanism)) shapes.set(step.mechanism, step.rollback.shape);
+  }
+  for (const [mechanism, shape] of shapes) lines.push(`- \`${mechanism}\`: ${shape}`);
   lines.push("", "## العكسُ والمِسبارُ لكلِّ خطوةٍ", "");
   for (const step of steps) {
     lines.push(
-      // الجدولُ والطورُ والرتبةُ في العنوانِ نفسِه (WR-64): ستّةُ أسطرٍ للخطوةِ تُبقي الوثيقةَ
-      // المُولَّدةَ تحتَ سقفِ ميزانِ التوثيقِ (ADR 0097) بلا حذفِ معلومة.
-      `### \`${step.id}\` — الجدولُ \`${step.table}\` · الطورُ ${step.phase} · الرتبةُ ${step.order}`,
+      // الجدولُ والطورُ والرتبةُ والآليّةُ في العنوانِ نفسِه (WR-64 · WR-91): خمسةُ أسطرٍ للخطوة.
+      `### \`${step.id}\` — الجدولُ \`${step.table}\` · الطورُ ${step.phase} · الرتبةُ ${step.order} · \`${step.mechanism}\``,
       `- **خطوةُ الاسترجاعِ العكسيّةُ** (عكسُ \`${step.rollback.inverseOf}\`): ${step.rollback.action}`,
-      `- **شكلُ العودةِ للآليّةِ**: ${step.rollback.shape}`,
       `- **مِسبارُ التحقُّقِ (قراءةٌ فقط)**: \`${step.probe.statement}\``,
       `- **يُقرأُ «تمَّت» بـ**: ${step.probe.readsAs}`,
       "",

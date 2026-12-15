@@ -184,6 +184,23 @@ export const TABLE_RETENTION: Readonly<Record<string, RetentionClass>> = {
    */
   service_offerings: RETENTION_CLASSES.lifecycleBound,
   /**
+   * `WR-91`: فئاتُ المزوّدين والخطط — مرجعيّةٌ تعيشُ ما عاشَ المنتج؛ والخطّةُ تنتهي `retired` لا حذفًا.
+   */
+  provider_types: RETENTION_CLASSES.lifecycleBound,
+  provider_subscription_plans: RETENTION_CLASSES.lifecycleBound,
+  /**
+   * `WR-91`: الاشتراكُ ونتائجُ دفعِه ونيّاتُ قيدِه في دفترِ `move_pro` أثرٌ ماليٌّ لعقدٍ —
+   * ستُّ سنينَ بحدٍّ أدنى كـ`subscriptions`؛ والعدّادُ أساسُ الفوترةِ والنزاعِ فيتبعُها.
+   */
+  provider_subscriptions: RETENTION_CLASSES.financialSixYears,
+  provider_subscription_usage: RETENTION_CLASSES.financialSixYears,
+  provider_subscription_payment_results: RETENTION_CLASSES.financialSixYears,
+  provider_subscription_ledger_intents: RETENTION_CLASSES.financialSixYears,
+  /**
+   * `WR-91`: سجلُّ الإلحاقِ لتغييراتِ الخططِ والاشتراكات — تدقيقٌ بلا حدٍّ حتّى قرارِ `F12-10`.
+   */
+  provider_subscription_events: RETENTION_CLASSES.auditUnboundedUntilCompliance,
+  /**
    * `WR-89`/`WR-90` (`20261215150100`): صفّا الربطِ بالحساب — يعيشانِ ما عاشَ الحسابُ
    * والعرضُ أو الحجز، ويُحذَفانِ بالمحوِ (`erase_my_account`) أو بحذفِ ما يربطانِه
    * (`on delete cascade`). لا مؤقِّتَ يحذفُ منهما.
