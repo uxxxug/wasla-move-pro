@@ -1,0 +1,69 @@
+{
+  "id": "wr-91-provider-subscriptions-20261213",
+  "goal": "WR-91 (الشريحةُ الأولى): نموذجُ اشتراكاتٍ مرنٌ لكلِّ فئاتِ مقدّمي الخدمة — فئات، وخطط، ودورةُ حياة، وامتيازات، وحدودُ استخدام، وتجديدٌ وإيقافٌ وانتهاء، وفشلٌ وإعادةُ محاولة، وخطّافُ دفترِ move_pro — بلا أيِّ سعرٍ أو رسم، والخططُ غيرُ مفعّلةٍ وغيرُ معتمدةٍ حتّى يوافقَ المالك، معَ بقاءِ اشتراكِ السائقِ القائمِ كما هو (التوجيه §5.3 و§8.5).",
+  "canonical_source": [
+    "docs/roadmap/execution/STATUS.md",
+    "docs/decisions/DEC-26-20261212-master-completion-directive.md"
+  ],
+  "implementation": [
+    ".github/workflows/ci.yml",
+    "packages/shared/config/erasure-policy.ts",
+    "packages/shared/config/retention-policy.ts",
+    "scripts/check-cutover-plan.ts",
+    "scripts/lib/skip-registry.ts",
+    "scripts/lib/wasla-boundary-registry.ts",
+    "scripts/lib/wasla-migration-matrix.ts",
+    "supabase/migrations/20261224100000_wr_91_provider_subscriptions.sql",
+    "tests/integration/provider-subscriptions-db.test.ts",
+    "tests/unit/check-migration-matrix.test.ts",
+    "tests/unit/skip-audit.test.ts",
+    "tests/unit/wr-91-provider-ref-erasure-guard.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/migration/matrix.md",
+    "docs/roadmap/execution/STATUS.md",
+    "docs/wasla-pro/10-data.md",
+    "docs/wasla-pro/14-test-log.md",
+    "docs/wasla/boundary-audit.md",
+    "docs/wasla/cutover-plan.md"
+  ],
+  "decision": "CORE يملكُ الخطّةَ والاشتراكَ والدورةَ والاستخدامَ والاستحقاقَ (ADR 0013 في CORE، docs/subscriptions.md)، لكنَّ نقطةَ فحصِ الاستحقاقِ ومسارَ الاستخدامِ الواردِ هناكَ ينتظرانِ قرارَ مالك (ADR 0008)، ودفاترُ CORE بلا مسارِ HTTP بعد. فيُبنى هنا نموذجٌ مرحليٌّ بمفرداتِ CORE نفسِها (مفاتيحُ امتيازٍ معتمةٌ لا أعمدة، والحدُّ null بلا عدّاد و0 لا شيء، وcore_plan_id/core_subscription_id فارغان للتسليم)، وجداولُه الستّةُ MOVE_TO_CORE في الموجةِ ٣ كـsubscriptions، وprovider_types وحدَه KEEP لأنّه تصنيفُ منتج. كلُّ قيمةٍ تجاريّةٍ عمودٌ فارغٌ يملؤه approve_provider_plan بمرجعِ موافقة، وقيودُ CHECK تمنعُ الاعتمادَ الناقصَ والتفعيلَ قبلَ الاعتماد حتّى بالكتابةِ المباشرة، ولا خطّةَ مزروعة. الحكمُ كلُّه في القاعدة: قفلُ الصفِّ لكلِّ انتقالٍ واستهلاك، وEXCLUDE جزئيٌّ لاشتراكٍ حيٍّ واحدٍ لكلِّ مزوّدٍ وفئة، ومفتاحا لا-تكرارٍ للبدءِ والدفع، وskip locked لدورةِ الزمن. والفشلُ يُعِدُّ إعادةً بفاصلٍ معتمَدٍ حتّى الاستنفاد، و past_due مستحِقٌّ داخلَ الإمهالِ المعتمَدِ وحدَه (صفرٌ يطابقُ افتراضَ CORE). والنجاحُ يكتبُ نيّةَ قيدٍ لدفترِ move_pro بمفتاحٍ فريدٍ لا يُسلَّمُ اليوم. واشتراكُ السائقِ (subscriptions ودوالُّه ومساراتُه وأسعارُه في platform_settings) لا يُمسّ؛ يقرؤه عرضٌ بالشكلِ العامّ وتجمعُه provider_subscription_entitled، ويربطُه legacy_subscription_id عندَ نقلٍ يقرّرُه المالك. وخطّةُ التحوّلِ المولَّدةُ كانت ستتجاوزُ سقفَ ميزانِ التوثيقِ (415 > 400) بستِّ خطواتٍ جديدة؛ فشكلُ العودةِ — وهوَ صفةُ الآليّةِ لا الخطوة — يُكتَبُ مرّةً لكلِّ آليّةٍ بدلَ تكرارِه 49 مرّة (375 سطرًا، بلا حذفِ معلومةٍ ولا رفعِ سقف).",
+  "tests": [
+    "tests/integration/provider-subscriptions-db.test.ts",
+    "tests/unit/wr-91-provider-ref-erasure-guard.test.ts"
+  ],
+  "evidence": [
+    {
+      "command": "TEST_DATABASE_URL=… bun test tests/integration/provider-subscriptions-db.test.ts",
+      "result": "12/12 ناجحة على PostgreSQL 18 محلّيًّا بكلِّ الهجرات (427)"
+    },
+    {
+      "command": "psql -f <consume_provider_usage بلا for update ومعَ pg_sleep(0.05)> ثمّ bun test … -t 'حدُّ الاستخدام'",
+      "result": "ضابطٌ سلبيّ: سقط — 20 مقبولةً من حدِّ 5؛ وبعدَ إعادةِ إنشاءِ القاعدةِ 12/12"
+    },
+    {
+      "command": "alter table provider_subscriptions drop constraint provider_subscriptions_one_live ثمّ bun test … -t 'بدءٌ متزامن'",
+      "result": "ضابطٌ سلبيّ: سقط — 8 اشتراكاتٍ حيّةٍ من 8؛ وبعدَ إعادةِ إنشاءِ القاعدةِ 12/12"
+    },
+    {
+      "command": "bun run lint && bun run typecheck && bun test tests/unit",
+      "result": "نظيفٌ ونظيف، والوحداتُ كلُّها ناجحة"
+    },
+    {
+      "command": "check-boundary-audit · check-migration-matrix · check-cutover-plan · check-retention-policy · check-erasure-policy · check-migration-safety · check-migration-order · check-hot-query-index-coverage · check-business-constants · check-schema-contract · check-skip-classification",
+      "result": "كلُّها ناجحة (123 جدولًا؛ 257 ملفًّا · 2109 حالة)"
+    }
+  ],
+  "not_done": [
+    "مسارُ HTTP لإدارةِ الخططِ واشتراكِ المزوّدِ من جلسته، وعاملٌ يشغّلُ run_provider_subscription_cycle.",
+    "ربطُ record_provider_subscription_payment بطبقةِ الدفعِ الموحّدة (Tap/Moyasar) لاشتراكِ المزوّد.",
+    "تسليمُ نيّاتِ القيدِ إلى دفترِ move_pro في CORE — ينتظرُ مسارَ HTTP لدفاترِ CORE.",
+    "الفواتيرُ (ومنها ZATCA) والتسوياتُ لاشتراكاتِ المزوّدين.",
+    "نقلُ المصدرِ إلى CORE (POST /v1/plans و/v1/subscriptions) — ينتظرُ نقطةَ فحصِ الاستحقاقِ ومسارَ الاستخدامِ الواردِ بقرارِ مالك.",
+    "خطّةُ نقلِ السائقين من subscriptions إلى النموذجِ العامّ — قرارُ مالك.",
+    "الأسعارُ والتجربةُ والإمهالُ وعددُ المحاولاتِ وفاصلُها — قرارُ مالك.",
+    "النشرُ والهجرةُ الإنتاجيّة."
+  ]
+}
