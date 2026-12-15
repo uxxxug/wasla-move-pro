@@ -1,0 +1,48 @@
+{
+  "id": "wr-88-core-geography-link-20261213",
+  "goal": "WR-88 (الشريحةُ الأولى): ربطُ جدولِ cities بمرجعِ جغرافيا CORE برموزٍ مستقرّة (الدولة، والمنطقةُ ISO 3166-2، ورمزُ المدينةِ في CORE) بلا تغييرِ المعرّفاتِ ولا إنشاءِ سجلٍّ وطنيٍّ في Move Pro (التوجيه §9.3).",
+  "canonical_source": [
+    "docs/roadmap/execution/STATUS.md",
+    "docs/decisions/DEC-26-20261212-master-completion-directive.md"
+  ],
+  "implementation": [
+    ".github/workflows/ci.yml",
+    "packages/domain/geo/core-geography-link.ts",
+    "packages/domain/geo/index.ts",
+    "scripts/lib/skip-registry.ts",
+    "supabase/migrations/20261222100000_wr_88_core_geography_link.sql",
+    "tests/integration/core-geography-link-db.test.ts",
+    "tests/unit/core-geography-link.test.ts",
+    "tests/unit/skip-audit.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/roadmap/execution/STATUS.md",
+    "docs/wasla-pro/10-data.md",
+    "docs/wasla-pro/14-test-log.md"
+  ],
+  "decision": "الربطُ برموزِ CORE المستقرّةِ لا بمعرّفاتِها (uuid تختلفُ بينَ البيئات) ولا بنسخِ قائمةِ المناطقِ أو المدنِ إلى Move Pro. الأعمدةُ قابلةٌ للفراغ فلا تنكسرُ مدينةٌ قائمةٌ ولا اختبارٌ يُدرِجُ مدينة؛ والقيدُ يفرضُ الشكلَ وحدَه، والوجودُ في CORE يفحصُه coreLinkProblems مقابلَ Region في core-v1. core_city_code يبقى فارغًا حتّى يستوردَ CORE مدنًا مرخَّصةً وينشرَ city_code (قرارا مالك). لا تُختلَقُ رموزُ SA-xx-SLUG.",
+  "tests": [
+    "tests/unit/core-geography-link.test.ts",
+    "tests/integration/core-geography-link-db.test.ts"
+  ],
+  "evidence": [
+    {
+      "command": "TEST_DATABASE_URL=… bun test tests/integration/core-geography-link-db.test.ts",
+      "result": "3/3 ناجحة على PostgreSQL 18 محلّيًّا بكلِّ الهجرات (427) على قاعدةٍ جديدة"
+    },
+    {
+      "command": "DATABASE_URL=… bun run scripts/migrate.ts --from 20261215150100 (مرّتين، على قاعدةٍ مُهاجَرةٍ فيها مدينةٌ إضافيّة)",
+      "result": "معرّفاتُ المدنِ ورموزُها متطابقةٌ قبلُ وبعد؛ المدنُ الخمسُ مربوطة، والإضافيّةُ بلا ربط؛ القيدُ مُصادَق"
+    },
+    {
+      "command": "bun test tests/unit/core-geography-link.test.ts",
+      "result": "10/10"
+    },
+    {
+      "command": "bun run scripts/check-state-sync.ts origin/main HEAD",
+      "result": "سببُ إخفاقِ CI (run 49070476908): الـcommit الثاني 58bcfbfb عدّلَ tests/unit/skip-audit.test.ts (عدّاداتُ السجلّ 257/2100) بعدَ كتابةِ الـmanifest فلم يُصرَّح به في implementation. أُضيفَ إليه؛ البوابةُ تسقطُ بدونِه وتمرُّ به محلّيًّا، بلا تعديلٍ في البوابة"
+    }
+  ]
+}

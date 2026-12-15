@@ -1403,6 +1403,13 @@ jobs:
           TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/waslah
         run: bun test tests/integration/booking-rating-db.test.ts
 
+      # `WR-88` (`DEC-26` البابُ 3): `cities` مربوطةٌ برموزِ CORE المستقرّةِ (الدولة، والمنطقةُ
+      # ISO 3166-2) بلا تغييرِ `id`، وقيدُ القاعدةِ يطابقُ فحصَ الشكلِ في الشيفرة.
+      - name: ربطُ المدنِ بمرجعِ جغرافيا CORE على PostgreSQL حقيقيٍّ (WR-88)
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/waslah
+        run: bun test tests/integration/core-geography-link-db.test.ts
+
       # WR-89/WR-90: كتالوجُ القدرةِ لكلِّ مدينةٍ وأنواعٌ تُضافُ بلا هجرة، وتكافؤُ لغةِ السماتِ
       # بينَ القاعدةِ والنطاق، وحجزُ العرضِ تحتَ التزامن (ستُّ جولاتٍ × عشرة) وإعادةُ الحجزِ
       # الذرّيّةُ المتزامنة، والاستكشافُ بمؤشّرٍ بلا مرجعِ المزوّد.
