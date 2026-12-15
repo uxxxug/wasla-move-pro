@@ -30,6 +30,7 @@
  */
 
 import { Hono } from "hono";
+import { selectTelegramTransport } from "../../../packages/infrastructure/notification/telegram-client.ts";
 import { createStructuredLogger } from "../../../packages/infrastructure/observability/index.ts";
 import { tryLoadConfig } from "../../../packages/shared/config/index.ts";
 import { mountAdminSurface } from "../../gateway/src/admin/mount.ts";
@@ -50,6 +51,9 @@ async function main(): Promise<void> {
     log.error("admin.config_invalid", { detail: String(config.error) });
     process.exit(1);
   }
+
+  // `F-MP-RT-1`: ناقلُ تلغرام للعمليّةِ كلِّها قبلَ بناءِ الحاوية (`telegram-client.ts`).
+  selectTelegramTransport(config.value);
 
   /**
    * الحالُ المتناقضةُ تُسجَّلُ ولا تُسقِطُ: خدمةُ لوحةٍ تُقلعُ بـ

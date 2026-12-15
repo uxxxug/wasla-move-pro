@@ -7,6 +7,7 @@
  * ملاحظات مستقبلية: القفل الموزَّع يأتي من الحاوية، فتشغيل عدّة نسخ آمن بلا تعديل هنا.
  */
 
+import { selectTelegramTransport } from "../../../packages/infrastructure/notification/telegram-client.ts";
 import {
   createConfiguredMetricsExporter,
   createOperationalMetrics,
@@ -42,6 +43,9 @@ async function main(): Promise<void> {
     log.error("worker.config_invalid", { detail: String(config.error) });
     process.exit(1);
   }
+
+  // `F-MP-RT-1`: ناقلُ تلغرام للعمليّةِ كلِّها قبلَ بناءِ الحاوية (`telegram-client.ts`).
+  selectTelegramTransport(config.value);
 
   /**
    * مسجِّلُ مقاييسِ العامل — `F5-07` / `SCL-006`.

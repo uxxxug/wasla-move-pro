@@ -21,6 +21,7 @@
 | `monitor/analyze.ts` | أرقام الجولة من القاعدة والمحاكي مباشرة → `round-metrics.json` |
 | `tests/edge.ts` | مصفوفة الحالات الحدية على النظام الحي → `edge-cases.json` |
 | `run-round.sh` | جولة كاملة في مجلد فريد |
+| `build-evidence.py` | حزمةُ أدلّةِ الجولة. `source-revisions.json` يقيسُ `repo` من `git remote get-url origin` في النسخةِ العاملة (F-07، 2026-12-16)، وكانَ قبلُ اسماً قديماً مكتوباً يُحالُ إلى المستودعِ الممنوع. ورقمُ الطلبِ 558 من المستودعِ القديمِ قبلَ المنظّمة، ويُعلَنُ ذلك في `pr_repository_note` |
 
 ## تشغيل جولة
 ```bash

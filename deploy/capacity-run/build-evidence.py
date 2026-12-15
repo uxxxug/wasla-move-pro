@@ -81,7 +81,11 @@ json.dump(env, open(f"{out}/environment.json", "w"), ensure_ascii=False, indent=
 # ── source-revisions.json ──
 g = lambda c: sh(f"cd {REPO} && {c}")
 src = {
-    "repo": "https://github.com/uxxxug/ceezr", "pr": 558, "pr_branch": "sandbox/soak-fixes",
+    # F-07: المستودعُ يُقاسُ من النسخةِ العاملةِ لا يُكتَبُ حرفاً — كانَ الحرفُ اسماً قديماً
+    # يُحالُ إلى المستودعِ الممنوع، فكانَ كلُّ دليلٍ جديدٍ يُختَمُ به. ورقمُ الطلبِ 558
+    # وفرعُه من المستودعِ القديمِ قبلَ المنظّمة، فيُعلَنُ ذلك ولا يُنسَبُ إلى المقيس.
+    "repo": g("git remote get-url origin"), "pr": 558, "pr_branch": "sandbox/soak-fixes",
+    "pr_repository_note": "PR 558 and its branch belong to the pre-org legacy repository, not to the repo above",
     "origin_main_sha": g("git rev-parse origin/main"), "pr_head_sha": g("git rev-parse origin/sandbox/soak-fixes"),
     "work_branch": g("git rev-parse --abbrev-ref HEAD"), "work_head_sha": g("git rev-parse HEAD"),
     "baseline_worktree_for_B0": f"{B}/pr558 @ " + sh(f"cd {B}/pr558 && git rev-parse HEAD"),

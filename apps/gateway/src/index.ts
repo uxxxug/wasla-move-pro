@@ -127,6 +127,7 @@ import { grammyTelegramSender } from "../../../packages/infrastructure/notificat
 import {
   botUsernameProvider,
   createTelegramApi,
+  selectTelegramTransport,
 } from "../../../packages/infrastructure/notification/telegram-client.ts";
 import { createUserNotificationCenter } from "../../../packages/infrastructure/notification/user-notification-center.ts";
 import {
@@ -326,6 +327,10 @@ if (!configResult.ok) {
 }
 
 const config = configResult.value;
+
+// `F-MP-RT-1`: ناقلُ تلغرام للعمليّةِ كلِّها قبلَ أيِّ بناءٍ — فيسري `silent` على العاملِ
+// المدمجِ وتسجيلِ الأوامرِ و`getMe` لا على مُرسِلَي الحاويةِ وحدَهما.
+selectTelegramTransport(config);
 
 /**
  * حاجزُ تشابكِ الأبوابِ عندَ الإقلاعِ — البندُ `W-6` · `ADR 0086`.
