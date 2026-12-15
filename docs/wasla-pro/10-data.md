@@ -142,3 +142,9 @@ MOVE: هجراتُ التأجيل تصعدُ على قاعدةٍ فارغةٍ ب
 - الدوالُّ (`security definer`، مسحوبةٌ من `public/anon/authenticated`): `move_booking_hold_lapsed` · `move_bookings_hold_before` · `expire_booking_holds(p_limit)` (`for update skip locked`)، وإعادةُ تعريفِ `transition_booking` و`reschedule_booking` (`HOLD_EXPIRED`) و`move_sync_resource_claims` (يختمُ المنقضيَ المتداخلَ على الموردِ بعدَ قفلِه).
 - لا جدولَ جديدًا ولا عمودَ إنسان؛ والتصديرُ والمحوُ بلا تغيير (المحوُ يُلغي النشطَ، و`expired` نهائيٌّ لا يُلغى).
 - تتمّة (`20261221120500`): `move_find_offering` يستبعدُ من `busy` الطلبَ الذي انقضت مهلتُه وإشغالَ الموردِ التابعَ له (`not move_booking_hold_lapsed(...)`)، فتتّفقُ القراءةُ مع الكتابة قبلَ مرورِ الكانس. لا تغييرَ في المخطّط.
+## زيادةٌ 2026-12-13 — ربطُ `cities` بمرجعِ جغرافيا CORE (`WR-88`)
+
+- `cities.core_country_code` (ISO 3166-1 alpha-2) و`cities.core_region_code` (ISO 3166-2، `Region.code` في `core-v1`) و`cities.core_city_code` (رمزُ المدينةِ المستقرُّ في CORE، فارغٌ اليوم) — كلُّها قابلةٌ للفراغ؛ `cities_core_geography_link_check`: المنطقةُ تتطلّبُ الدولةَ وتبدأُ بها، ورمزُ المدينةِ يتطلّبُ المنطقة.
+- البذرُ للمدنِ الخمسِ القائمةِ وحدَها (JED/MKK/TIF ⇒ `SA-02`، RUH ⇒ `SA-01`، MED ⇒ `SA-03`)، حيثُ العمودُ فارغ. `id` و`city_id` و`code` لم تتغيّر، فكلُّ مفتاحٍ أجنبيٍّ إلى `cities(id)` باقٍ.
+- CORE مصدرُ الحقيقة؛ لا قائمةَ مناطقَ أو مدنٍ مكتوبةٌ في Move Pro. الربطُ برموزٍ لا بمعرّفاتِ CORE لأنّها تختلفُ بينَ البيئات.
+
