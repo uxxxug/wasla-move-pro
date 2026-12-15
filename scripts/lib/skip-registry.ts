@@ -157,6 +157,20 @@ export const SKIP_REGISTRY: readonly SkipEntry[] = [
     whyNotRun: null,
   },
   {
+    file: "tests/integration/core-geography-link-db.test.ts",
+    suites: ["WR-88 — ربطُ المدنِ بجغرافيا CORE على قاعدةٍ حقيقيّة"],
+    skipped: 3,
+    gate: "TEST_DATABASE_URL",
+    reason:
+      "يُثبِتُ على PostgreSQL حقيقيّةٍ أنّ الهجرةَ ربطَت المدنَ الخمسَ بدولتِها ومنطقتِها في CORE بلا تغييرِ المعرّف، وأنّ قيدَ cities_core_geography_link_check في القاعدةِ يرفضُ ما يرفضُه فحصُ الشكلِ في الشيفرة — ولا يُثبِتُ قيدَ قاعدةٍ بديلٌ في الذاكرة.",
+    activation:
+      "تُضبَط TEST_DATABASE_URL على قاعدةٍ حقيقيّةٍ بالهجرات مطبَّقة. يفعله CI في الوظيفة «تكامل على PostgreSQL حقيقي»، ويفعله المطوّرُ محلّياً بحاويةِ postgres.",
+    owner: "منفّذ المستودع",
+    criticalPath: null,
+    runsIn: "ربطُ المدنِ بمرجعِ جغرافيا CORE على PostgreSQL حقيقيٍّ (WR-88)",
+    whyNotRun: null,
+  },
+  {
     file: "tests/integration/booking-rating-db.test.ts",
     suites: ["WR-90 — تقييمُ الحجزِ على قاعدةٍ حقيقيّة"],
     skipped: 11,
