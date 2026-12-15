@@ -857,7 +857,7 @@ export const SKIP_REGISTRY: readonly SkipEntry[] = [
   {
     file: "tests/integration/database-privilege-surface.test.ts",
     suites: ["سطح صلاحيات قاعدة البيانات"],
-    skipped: 6,
+    skipped: 9,
     gate: "TEST_DATABASE_URL",
     reason:
       "يُثبِت «سطح صلاحيات قاعدة البيانات» على PostgreSQL حقيقيةٍ بالهجرات مطبَّقة. ولا يُثبَت ذلك ببديلٍ في الذاكرة: المقصودُ سلوكُ المحرّكِ نفسِه — القيودُ والمعاملاتُ والترتيبُ تحت التزامن — لا سلوكُ محاكٍ نكتبه نحن.",

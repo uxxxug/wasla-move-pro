@@ -1,0 +1,40 @@
+{
+  "id": "wr-none-f-rls-4-anon-truncate-surface-20261216",
+  "goal": "قياسُ ادّعاءِ F-RLS-4 (TRUNCATE لـanon على 97 جدولًا) على قاعدةٍ معزولةٍ بكلِّ الهجرات، وحراسةُ النتيجةِ بثلاثِ طبقاتٍ في اختبارِ سطحِ الصلاحيات — بلا هجرةٍ ولا شيفرةٍ إنتاجيّة.",
+  "canonical_source": [
+    "tests/integration/database-privilege-surface.test.ts",
+    "docs/evidence/security/F-RLS-4-anon-truncate-surface-20261216.md"
+  ],
+  "implementation": [
+    "tests/integration/database-privilege-surface.test.ts",
+    "scripts/lib/skip-registry.ts",
+    "tests/unit/skip-audit.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/wasla-pro/14-test-log.md",
+    "docs/evidence/security/F-RLS-4-anon-truncate-surface-20261216.md"
+  ],
+  "decision": "قرارٌ هندسيٌّ داخلَ حدودِ التفويض: لا انكشافَ لـanon/authenticated على السلسلةِ الحاليّة (0/124 بكلِّ عمليّةٍ في إقلاعِ CI وإقلاعِ قالبِ Supabase)، فلا هجرةَ revoke بلا أثر؛ والمُضافُ حراسةٌ مستقلّةٌ عن غيابِ USAGE. وتضييقُ service_role يمسُّ SEC-10 المحجوزَ للمالك فلا يُغيَّر.",
+  "tests": [
+    "tests/integration/database-privilege-surface.test.ts",
+    "tests/unit/skip-audit.test.ts"
+  ],
+  "evidence": [
+    {
+      "command": "TEST_DATABASE_URL=… bun test tests/integration/database-privilege-surface.test.ts (PostgreSQL 17.12 محلّيًّا، 435 هجرةً على main a3daff7d، إقلاعُ CI وإقلاعُ قالبِ Supabase)",
+      "result": "9 ناجحة · 0 فاشلة على القاعدتَين"
+    },
+    {
+      "command": "الضوابطُ السلبيّة م1–م4 (انظر الدليل §٦)",
+      "result": "م1: الطبقة ٥ تسقط · م2: ٣ و٥ و٦ تسقط · م3: ٧ تسقط · م4: 142 جدولًا مُسرَّبًا في الطبقة ٦"
+    }
+  ],
+  "not_done": [
+    "قاعدةُ الإنتاجِ ومشروعُ Supabase الحيّ لم يُقاسا",
+    "service_role يملكُ TRUNCATE على 142/142 في محاكاةِ Supabase (21/142 في CI) — تضييقُه قرارُ مالكٍ ضمنَ SEC-10",
+    "منحُ supabase_admin الافتراضيُّ لـanon/authenticated لا تملكُه هجرة",
+    "إقلاعُ CI لا يحاكي منحَ Supabase الافتراضيّة، فقياسُ service_role فيه أضيقُ من الحقيقة"
+  ]
+}
