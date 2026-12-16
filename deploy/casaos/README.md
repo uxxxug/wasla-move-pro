@@ -15,6 +15,7 @@
 - `PROCESS_TOPOLOGY=multi-process` و`SESSION_STORE=redis`.
 - `GATEWAY_INTERNAL_URL` بعنوانَي النسختَين، و`INTERNAL_SIGNAL_SECRET` بطولِ 16 حرفاً فأكثر (`MULTI_PROCESS_WITHOUT_PEER_SIGNAL`).
 - `RUN_WORKER_IN_GATEWAY=true` في `gateway-1` وحدَها.
+- الصورةُ تعملُ بالمستخدمِ `bun` (uid 1000) لا الجذر منذ 2026-12-16 (`USER bun` في `docker/Dockerfile.*`). البوّابةُ بلا مجلّدٍ مركَّبٍ تكتبُ فيه؛ فإن رُكِّبَ مجلّدٌ لاحقًا (مثل `BACKUP_LOCAL_DIR`) وجبَ أن يكونَ قابلًا للكتابةِ لـuid 1000. **لم يُبنَ الإصدارُ الجديدُ على الخادمِ بعد** — أوّلُ بناءٍ بعدَ الدمجِ يتحقّقُ من `/ready` كالمعتاد، والعودةُ بالوسمِ السابق.
 
 ## النشر
 
