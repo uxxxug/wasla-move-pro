@@ -42,6 +42,10 @@ import {
   createConsentRecordReader,
   createConsentRecordWriter,
 } from "../../../packages/infrastructure/consent/consent-store.ts";
+import {
+  checkDbRolePosture,
+  parseDbRuntimeRolePolicy,
+} from "../../../packages/infrastructure/db/runtime-role-posture.ts";
 import { verifySchemaContract } from "../../../packages/infrastructure/db/schema-guard.ts";
 import { createPostgresTelegramUpdateQueue } from "../../../packages/infrastructure/db/telegram-update-queue.ts";
 import {
@@ -446,6 +450,32 @@ const container = buildContainer(config, {
   metrics: operationalMetrics,
 });
 const databaseGauges = createDatabaseGaugeCollector(container.sql, operationalMetrics);
+
+// SEC-10 — الدورُ الذي تتّصلُ به البوّابةُ فعلًا يُقاسُ ويُسجَّلُ عندَ الإقلاع، وفي `enforce`
+// يرفضُ الإقلاعَ دورًا خارقًا أو مالكًا أو قادرًا على `TRUNCATE` (`runtime-role-posture.ts`).
+{
+  const policy = parseDbRuntimeRolePolicy(process.env.DB_RUNTIME_ROLE_POLICY);
+  if (!policy.ok) {
+    log.error("gateway.boot_db_role_policy_invalid", { detail: policy.detail });
+    process.exit(1);
+  }
+  try {
+    const outcome = await checkDbRolePosture(container.sql, policy.value);
+    const meta = { policy: policy.value, ...outcome.posture, violations: outcome.violations };
+    if (outcome.refuseBoot) {
+      log.error("gateway.boot_db_role_refused", meta);
+      process.exit(1);
+    }
+    log("db.role_posture", meta);
+  } catch (cause) {
+    const detail = cause instanceof Error ? cause.message : String(cause);
+    if (policy.value === "enforce") {
+      log.error("gateway.boot_db_role_unverifiable", { detail });
+      process.exit(1);
+    }
+    log.error("db.role_posture_unavailable", { detail });
+  }
+}
 
 /**
  * دفعُ المقاييس إلى مُجمِّعٍ مركزيّ — `F5-07` / `SCL-006` (ADR 0062).

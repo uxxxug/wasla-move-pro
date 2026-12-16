@@ -22,6 +22,10 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import type { TransactionSql } from "postgres";
 import { createSql, type Sql } from "../../packages/infrastructure/db/client.ts";
+import {
+  judgeDbRolePosture,
+  readDbRolePosture,
+} from "../../packages/infrastructure/db/runtime-role-posture.ts";
 
 const DATABASE_URL = process.env.TEST_DATABASE_URL;
 const RUNTIME = "wasla_move_runtime";
@@ -261,5 +265,20 @@ describeIf("SEC-10 — دورُ التشغيلِ يكتبُ ولا يملكُ و
         outcomes.push(`${await attempt(tx, statement)} ${statement}`);
     });
     expect(outcomes).toEqual(statements.map((statement) => `42501 ${statement}`));
+  });
+  it("قياسُ الإقلاع: `postgres` يُحكَمُ مخالفًا، و`wasla_move_runtime` نظيفٌ (runtime-role-posture)", async () => {
+    const owner = await readDbRolePosture(sql);
+    expect(owner.superuser).toBe(true);
+    expect(judgeDbRolePosture(owner)).toContain("SUPERUSER");
+    expect(judgeDbRolePosture(owner)).toContain("OWNS_PUBLIC_TABLES");
+    await asRuntime(async (tx) => {
+      const runtime = await readDbRolePosture(tx);
+      expect(runtime.role).toBe(RUNTIME);
+      expect(runtime.superuser).toBe(false);
+      expect(runtime.ownedPublicTables).toBe(0);
+      expect(runtime.truncatablePublicTables).toBe(0);
+      expect(runtime.canCreateInPublic).toBe(false);
+      expect(judgeDbRolePosture(runtime)).toEqual([]);
+    });
   });
 });

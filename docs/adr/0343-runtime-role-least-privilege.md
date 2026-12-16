@@ -30,6 +30,8 @@
 - سحبُ `truncate, trigger, references` من `wasla_move_runtime` و`service_role` و`public` على كلِّ جدولٍ وفي المنحِ الافتراضيّ.
 - سحبُ `create` على المخطّطِ `public`، و`create, temporary` على القاعدة، من الأدوارِ الثلاثة. لا جدولَ مؤقّتًا في الشيفرة (`rg -n -i "create temp" apps packages` فارغ).
 
+**قياسُ الإقلاع:** gateway وworkers يقرآنِ وضعَ `current_user` (superuser، الجداولُ المملوكة، `TRUNCATE`، `CREATE` على `public`) ويسجّلانِ `db.role_posture`. `DB_RUNTIME_ROLE_POLICY=report` (الافتراضيّ، لأنّ الإنتاجَ ما زالَ على `postgres`) يسجّلُ فقط؛ و`enforce` يرفضُ الإقلاع. السببُ: منحُ الدورِ وحدَه لا يمنعُ رجوعَ `DATABASE_URL` إلى المالكِ بصمت. `BYPASSRLS` لا يُحكَمُ هنا لأنّه مُعلَنٌ في §3.
+
 ## 3. ما يبقى ممكنًا لدورِ التشغيلِ عن قصد
 
 - الدوالُّ `security definer` المملوكةُ لـ`postgres` تعملُ بصلاحيّةِ مالكِها. منها اثنتانِ تُجريانِ `DDL` بطلبِ التطبيق: `ensure_driver_location_partitions` (تُنشئُ أقسامًا) و`location_archive_drop_day` (تفصلُ قسمَ يومٍ مؤرشَفٍ وتحذفُه بعدَ تحقّقِ الأرشيف). هذا **مسارٌ مصمَّمٌ ومقيَّدُ المدخلات** لا قدرةٌ عامّة، ويبقى مذكورًا خطرًا متبقّيًا.

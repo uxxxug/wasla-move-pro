@@ -12,7 +12,12 @@
     "tests/unit/skip-audit.test.ts",
     "scripts/lib/security-controls-registry.ts",
     "scripts/lib/rollback-registry.ts",
-    "tests/unit/rollback-audit.test.ts"
+    "tests/unit/rollback-audit.test.ts",
+    "packages/infrastructure/db/runtime-role-posture.ts",
+    "apps/gateway/src/index.ts",
+    "apps/workers/src/index.ts",
+    "tests/unit/runtime-role-posture.test.ts",
+    ".env.example"
   ],
   "state": ["docs/SYSTEM_STATE.md", "scripts/lib/security-controls-registry.ts"],
   "roadmap": ["ROADMAP.md"],
@@ -27,7 +32,8 @@
   "tests": [
     "tests/integration/runtime-role-least-privilege.test.ts",
     "tests/unit/skip-audit.test.ts",
-    "tests/unit/rollback-audit.test.ts"
+    "tests/unit/rollback-audit.test.ts",
+    "tests/unit/runtime-role-posture.test.ts"
   ],
   "evidence": [
     {
@@ -49,6 +55,10 @@
     {
       "command": "TEST_DATABASE_URL=… bun run scripts/rollback-schema-drill.ts على PostgreSQL 17.12 (قاعدةٌ جديدة)",
       "result": "436 هجرةً، و20261225100000: 72 فقدًا مُعلَنًا؛ exit 0"
+    },
+    {
+      "command": "bun test tests/unit/runtime-role-posture.test.ts و TEST_DATABASE_URL=… bun test tests/integration/runtime-role-least-privilege.test.ts على PostgreSQL 18.7 (قياسُ الإقلاع db.role_posture)",
+      "result": "3/3 · و8 ناجح · 0 فاشل · 31 expect()؛ لم يُقَس على 17.12"
     }
   ],
   "not_done": [
