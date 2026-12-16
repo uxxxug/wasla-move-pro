@@ -1,0 +1,22 @@
+{
+  "id": "wr-none-merge-queue-step2-20261216",
+  "goal": "دعمُ GitHub Merge Queue — الخطوةُ 2 من 2: `doc-gate.yml` على `merge_group` والفاحصُ 1.3.0، بالبايتاتِ التي اعتمدتها الخطوةُ 1.",
+  "canonical_source": ["tools/doc-gate/README.md"],
+  "implementation": [
+    ".github/workflows/doc-gate.yml",
+    "tools/doc-gate/integrity.mjs",
+    "tools/doc-gate/integrity.test.mjs",
+    "tools/doc-gate/INTEGRITY.sha256"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": ["tools/doc-gate/README.md"],
+  "decision": "لا بندَ وظيفيَّ (WR-NONE). الملفّاتُ مطابقةٌ بايتًا ببايتٍ لـCore #156. كلُّ حكمٍ يقبلُ حدثًا واحدًا: `pull_request` لرأسِ طلب، و`merge_group` لرأسِ طابورٍ وحدَه.",
+  "tests": ["node --test tools/doc-gate/"],
+  "evidence": [
+    {
+      "command": "sha256sum",
+      "result": "1241bd5e… · f788cbdd… · ffc5a43f… · d8efaeeb… — مطابقةٌ لبصماتِ الخطوةِ 1"
+    }
+  ]
+}
