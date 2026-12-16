@@ -157,6 +157,20 @@ JSON مسطَّحٌ: `id` · `first_name` · `last_name?` · `username?` · `pho
 [`docs/wasla-pro/21-move-api.md`](wasla-pro/21-move-api.md)، ويُقارَنُ آليًّا بالشيفرةِ في
 `tests/unit/move-api-contract.test.ts`.
 
+### `/v1/move/identity/core-link` — ربطُ الحسابِ بهويّةِ CORE (WR-87)
+
+جلسةُ Mini App موقَّعةٌ وحدٌّ لكلِّ مستخدم، **مُطفأةٌ افتراضيًّا** (`503 CORE_LINK_NOT_CONFIGURED` ما لم يكن
+`MOVE_CORE_ACCOUNT_LINKS=enabled` ومعه `CORE_API_BASE_URL` و`CORE_API_BEARER_TOKEN`).
+
+| الطريقة | المسار | الغرض |
+|---|---|---|
+| `GET` | `/v1/move/identity/core-link` | المرآةُ وحالةُ مراجعةِ CORE حيّةً إن كانَ تعارض |
+| `POST` | `/v1/move/identity/core-link` | ربطٌ صريحٌ بجسمِ `{initData}` لصاحبِ الجلسة؛ `409 CORE_LINK_CONFLICT` بحالةِ المراجعة |
+| `POST` | `/v1/move/identity/core-link/unlink` | فكٌّ بفعلِ صاحبِه `{reason: "account_request"}` |
+
+رموزُ الرفضِ وحالاتُها في `CORE_LINK_STATUS` (`apps/gateway/src/routes/move-core-link.ts`)، والشرحُ في
+[`docs/wasla-pro/19-identity-link.md`](wasla-pro/19-identity-link.md) §«WR-87».
+
 ---
 
 ## 2) لوحة الإدارة

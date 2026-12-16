@@ -326,6 +326,11 @@ describe("تحديدُ المعدَّلِ مقيسٌ على الردِّ لا م
       // WR-96: «مواردي» — مقيسةٌ حتى 429 في `tests/unit/move-market-routes.test.ts` كأخواتِها.
       "GET /v1/move/resources",
       "POST /v1/move/commands",
+      // WR-87: ربطُ الحسابِ بـCORE — الثلاثةُ مقيسةٌ بأرقامِ السِجلِّ حتى 429 في
+      // `tests/unit/move-core-link-routes.test.ts` («الحدودُ الثلاثةُ بأرقامِ السِجلِّ نفسِها حتى 429»).
+      "GET /v1/move/identity/core-link",
+      "POST /v1/move/identity/core-link",
+      "POST /v1/move/identity/core-link/unlink",
     ]);
     const unmeasured = limited.filter(
       (name) => !measured.has(name) && !measuredElsewhere.has(name),

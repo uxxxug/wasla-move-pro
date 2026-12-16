@@ -261,10 +261,17 @@ describeIf("D8 — بوابةُ صندوقِ الصادرِ: التسلسلُ ع
     await sql`delete from drivers where user_id = ${driverUserId}::uuid`;
     await sql`delete from riders where user_id = ${riderUserId}::uuid`;
     await sql`delete from users where id in (${riderUserId}::uuid, ${driverUserId}::uuid)`;
-    // مدينةُ الاختبارِ تُطفأُ ولا تُحذَف (البذرُ يعيدُ تفعيلَها بـ`on conflict`): لو بقيَت فعّالةً
-    // لرأتها `five-cities-launch.test.ts` مدينةً سادسةً فعّالةً بعدَ هذا الملفِّ في الترتيب —
-    // سقوطٌ على ترتيبِ الملفّاتِ لا على منطقٍ (قِيسَ 2026-12-10: 10/10 وحدَه، 9/10 بعدَ D8).
-    await sql`update cities set is_active = false where id = ${cityId}::uuid`;
+    // مدينةُ الاختبارِ تُحذَفُ لا تُطفأُ فقط: إطفاؤها أبعدَها عن `five-cities-launch` (قِيسَ 2026-12-10:
+    // 10/10 وحدَه، 9/10 بعدَ D8)، لكنّ إعداداتِها المبذورةَ مبدئيّةً (`is_provisional`) بقيَت، فسقطَ
+    // اختبارُ WR-90 «provisional = 0» متى جاءَ بعدَ هذا الملفّ (قِيسَ 2026-12-16). والحارسُ
+    // `scripts/check-integration-city-leaks.ts` يرفضُ في CI كلَّ مدينةٍ متروكة.
+    await sql`delete from audit_log where city_id = ${cityId}::uuid
+                  or actor_user_id in (select id from users where city_id = ${cityId}::uuid)`;
+    await sql`delete from riders where city_id = ${cityId}::uuid`;
+    await sql`delete from users where city_id = ${cityId}::uuid`;
+    await sql`delete from identity_marks where city_id = ${cityId}::uuid`;
+    await sql`delete from wasla_code_tombstones where city_id = ${cityId}::uuid`;
+    await sql`delete from cities where id = ${cityId}::uuid`;
     await sql.end({ timeout: 3 });
   });
 });
