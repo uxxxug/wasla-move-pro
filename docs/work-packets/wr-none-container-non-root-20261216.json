@@ -15,9 +15,15 @@
   "decision": "قرارٌ هندسيٌّ داخلَ التفويض: USER bun (المستخدمُ الذي تُنشئُه الصورةُ الأساسيّة) بعدَ آخرِ RUN وقبلَ CMD؛ الشيفرةُ تبقى ملكَ الجذرِ فلا تكتبُها العمليّة. مرفوض الآن: --production في التثبيت (يحتاجُ فحصَ كلِّ استيرادٍ وقتَ التشغيلِ من تبعيّاتِ التطوير؛ بندٌ لاحق).",
   "tests": ["tests/unit/container-runtime-user.test.ts"],
   "evidence": [
-    {"command": "bun test tests/unit/container-runtime-user.test.ts على main@814c45f", "result": "1 ناجح · 6 فاشل"},
-    {"command": "الأمرُ نفسُه على الفرع", "result": "7 ناجح · 0 فاشل"},
-    {"command": "bash scripts/verify-container-build.sh بعدَ حذفِ USER bun من Dockerfile.worker مؤقّتًا", "result": "❌ docker/Dockerfile.worker يعملُ بصلاحيّةِ الجذر · خروج 1"}
+    {
+      "command": "bun test tests/unit/container-runtime-user.test.ts على main@814c45f",
+      "result": "1 ناجح · 6 فاشل"
+    },
+    { "command": "الأمرُ نفسُه على الفرع", "result": "7 ناجح · 0 فاشل" },
+    {
+      "command": "bash scripts/verify-container-build.sh بعدَ حذفِ USER bun من Dockerfile.worker مؤقّتًا",
+      "result": "❌ docker/Dockerfile.worker يعملُ بصلاحيّةِ الجذر · خروج 1"
+    }
   ],
   "not_done": [
     "بناءُ الصورةِ وتشغيلُها فعلًا (لا Docker في بيئةِ العمل ولا خطوةَ بناءِ صورةٍ في CI)",
