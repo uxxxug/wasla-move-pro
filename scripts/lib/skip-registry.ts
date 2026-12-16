@@ -215,7 +215,7 @@ export const SKIP_REGISTRY: readonly SkipEntry[] = [
   {
     file: "tests/integration/provider-subscriptions-db.test.ts",
     suites: ["WR-91 — اشتراكاتُ مقدّمي الخدمةِ على قاعدةٍ حقيقيّة"],
-    skipped: 12,
+    skipped: 14,
     gate: "TEST_DATABASE_URL",
     reason:
       "يُثبِتُ نموذجَ اشتراكاتِ المزوّدينِ كلِّها على PostgreSQL حقيقيّة: قيودُ الخطّةِ غيرِ المعتمدةِ وبلا سعر، ودورةُ الحياةِ والإعادةُ والإمهال، وحدُّ الاستخدامِ وقيدُ الاشتراكِ الحيِّ الواحدِ تحتَ سباقٍ فعليٍّ باتّصالاتٍ مستقلّة، وسجلُّ الإلحاق — ولا بديلَ في الذاكرةِ يُنمذِجُ ذلك.",
