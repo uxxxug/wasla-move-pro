@@ -87,7 +87,20 @@ async function seedCities(tx: Tx): Promise<{ a: string; b: string }> {
  */
 async function restrictSqlstate(tx: Tx): Promise<"23001" | "23503"> {
   const [row] = await tx<{ v: number }[]>`select current_setting('server_version_num')::int as v`;
-  return (row?.v ?? 0) >= 180000 ? "23001" : "23503";
+  return sqlstateForServerVersion(row?.v);
+}
+
+/**
+ * لا افتراضَ صامتًا للنسخة: إن تعذّرت قراءةُ `server_version_num` أو جاءت قيمةً غيرَ صالحة
+ * يفشلُ الاختبارُ بخطأٍ صريح، بدلَ أن يُحوَّلَ الغيابُ إلى توقّعِ PostgreSQL 17 (مراجعةُ #70).
+ */
+function sqlstateForServerVersion(v: unknown): "23001" | "23503" {
+  if (typeof v !== "number" || !Number.isInteger(v) || v < 100000) {
+    throw new Error(
+      `server_version_num غيرُ مقروء أو غيرُ صالح: ${String(v)} — لا يُفترَضُ إصدارُ الخادم`,
+    );
+  }
+  return v >= 180000 ? "23001" : "23503";
 }
 
 /** الأحكامُ الثلاثةُ نفسُها بعدَ كلِّ مرحلة. */
@@ -126,6 +139,19 @@ async function expectRestrictHolds(tx: Tx, cities: { a: string; b: string }): Pr
   `;
   expect(rls[0]?.on).toBe(true);
 }
+
+// يعملُ دائمًا، بلا قاعدةِ بيانات: يثبتُ أنّ غيابَ النسخةِ فشلٌ صريحٌ لا افتراضُ PostgreSQL 17.
+describe("رمزُ RESTRICT بحسبِ النسخة: لا افتراضَ صامتًا (مراجعةُ #70)", () => {
+  it("17 ← 23503 و18 ← 23001", () => {
+    expect(sqlstateForServerVersion(170006)).toBe("23503");
+    expect(sqlstateForServerVersion(180007)).toBe("23001");
+  });
+  it("القيمةُ الغائبةُ أو غيرُ الصالحةِ ترمي خطأً", () => {
+    for (const v of [undefined, null, 0, Number.NaN, "170006", 17.5, 99999]) {
+      expect(() => sqlstateForServerVersion(v)).toThrow("server_version_num");
+    }
+  });
+});
 
 describeIf("شواهدُ الرموزِ ومدينتُها: الخطةُ B (WR-62)", () => {
   beforeAll(() => {
