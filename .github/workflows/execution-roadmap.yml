@@ -9,6 +9,10 @@ on:
     types: [opened, edited, synchronize, reopened]
   push:
     branches: [main]
+  # Merge Queue (توجيهُ المالك §9): الفحصُ المطلوبُ على التزامِ مجموعةِ الدمج. الإعلانُ يُقرأُ
+  # من الطلبِ المصطفِّ نفسِه (رقمُه من مرجعِ الطابور)، والمدى `merge_group.base_sha..head_sha`.
+  merge_group:
+    types: [checks_requested]
 
 permissions:
   contents: read
@@ -42,6 +46,29 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
         run: bun run scripts/check-execution-roadmap.ts --range
+
+      - name: الطلبُ المصطفُّ وربطُ التغييرِ ببندِه (merge_group)
+        if: github.event_name == 'merge_group'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          MG_HEAD_REF: ${{ github.event.merge_group.head_ref }}
+          MG_BASE_REF: ${{ github.event.merge_group.base_ref }}
+          BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+        run: |
+          set -euo pipefail
+          # يفشلُ مغلقًا: مرجعٌ لا يطابقُ صيغةَ الطابور، أو طلبٌ غيرُ مفتوحٍ أو بأساسٍ آخر.
+          base="${MG_BASE_REF#refs/heads/}"
+          ref="${MG_HEAD_REF#refs/heads/}"
+          [[ "$ref" =~ ^gh-readonly-queue/${base}/pr-([0-9]+)-[0-9a-f]{40}$ ]] || { echo "::error::مرجعُ طابورٍ غيرُ متوقَّع: $ref"; exit 1; }
+          pr="${BASH_REMATCH[1]}"
+          gh api "repos/${REPO}/pulls/${pr}" > /tmp/pr-full.json
+          state="$(jq -r .state /tmp/pr-full.json)"; pbase="$(jq -r .base.ref /tmp/pr-full.json)"
+          [ "$state" = "open" ] && [ "$pbase" = "$base" ] || { echo "::error::الطلبُ #${pr} غيرُ مفتوحٍ أو أساسُه ${pbase} لا ${base}"; exit 1; }
+          export PR_TITLE="$(jq -r '.title // ""' /tmp/pr-full.json)"
+          export PR_BODY="$(jq -r '.body // ""' /tmp/pr-full.json)"
+          bun run scripts/check-execution-roadmap.ts --range
 
       - name: بنيةُ الجدولِ وربطُ التغييرِ ببندِه (push على main)
         if: github.event_name == 'push'
