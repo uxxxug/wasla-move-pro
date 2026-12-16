@@ -81,7 +81,10 @@ describeIf("ADR 0035 — عميلُ المحوِ في Move Pro أمامَ CORE �
 
   it("حسابٌ لم يرَه CORE ⇒ 200 مكتملٌ بلا شيء", async () => {
     const out = await erasure(MOVE_TOKEN as string).erase("account_link", randomUUID(), REASON);
-    expect(out).toMatchObject({ kind: "ok", value: { erasureComplete: true, erased: [], retained: [] } });
+    expect(out).toMatchObject({
+      kind: "ok",
+      value: { erasureComplete: true, erased: [], retained: [] },
+    });
   });
 
   it("مفتاحُ Move القديم يُحرَّرُ وتُمحى قناتُه، والتكرارُ ⇒ `legacy_released: false` مكتملًا", async () => {
@@ -126,11 +129,16 @@ describeIf("ADR 0035 — عميلُ المحوِ في Move Pro أمامَ CORE �
 
     const account = await erasure(MOVE_TOKEN as string).erase("account_link", accountId, REASON);
     expect(account).toMatchObject({ kind: "ok", value: { erasureComplete: true, retained: [] } });
-    if (account.kind === "ok") expect(account.value.erased.map((l) => l.channelType)).toEqual(["telegram"]);
+    if (account.kind === "ok")
+      expect(account.value.erased.map((l) => l.channelType)).toEqual(["telegram"]);
   });
 
   it("اعتمادٌ غيرُ خدمةِ `wasla-move` ⇒ CORE يرفضُ (403) والعميلُ لا يُعيد", async () => {
-    const out = await erasure(REVIEWER_TOKEN as string).erase("legacy_identity", randomUUID(), REASON);
+    const out = await erasure(REVIEWER_TOKEN as string).erase(
+      "legacy_identity",
+      randomUUID(),
+      REASON,
+    );
     expect(out).toMatchObject({ kind: "rejected", status: 403 });
   });
 });
