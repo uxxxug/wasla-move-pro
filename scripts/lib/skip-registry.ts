@@ -98,6 +98,20 @@ export interface SkipEntry {
  */
 export const SKIP_REGISTRY: readonly SkipEntry[] = [
   {
+    file: "tests/core-live/core-account-link-live.test.ts",
+    suites: ["WR-87 — رحلةُ الربطِ والتعارضِ والمراجعةِ المركزيّةِ على CORE حقيقيّ"],
+    skipped: 8,
+    gate: "CORE_LIVE_URL",
+    reason:
+      "يُثبِتُ رحلةَ ربطِ الحسابِ بـCORE على خادمِ WASLA CORE حقيقيٍّ بقاعدتِه وهجراتِه: الربطُ `201`، والتكرارُ `200` بالربطِ نفسِه، والمحوُ في Move بلا فكٍّ آليٍّ عندَ CORE، و`409` بحالةِ مراجعةٍ مركزيّةٍ لا طابورَ في Move، ورفضُ CORE حكمَ المنتَج، وحكمُ مراجِعٍ بشريٍّ `upheld`، والفكُّ بمساواةِ معرّفٍ ثمّ الربطُ بالهويّةِ نفسِها. ولا يُثبَتُ ذلك ببديلٍ نكتبُه: البديلُ يُصدِّقُ ما تصوَّرناه عن عقدِ CORE لا ما يفعلُه CORE.",
+    activation:
+      "`scripts/ci/core-live-up.sh` يبني CORE بالالتزامِ المثبَّتِ ويُشغِّلُه على loopback ويسكُّ اعتمادَ `wasla-move` ومراجِعًا بشريًّا فيضبطُ `CORE_LIVE_URL` و`CORE_LIVE_MOVE_TOKEN` و`CORE_LIVE_REVIEWER_TOKEN`، ومعَها `TEST_DATABASE_URL` لقاعدةِ Move. يفعلُه CI في الوظيفةِ «رحلةُ ربطِ CORE الحيّة (WR-87)»، ويفعلُه المطوّرُ محلّيًّا بنسخةٍ مبنيّةٍ من wasla-core.",
+    owner: "منفّذ المستودع",
+    criticalPath: "الهويةُ والجلسةُ والصلاحيات",
+    runsIn: "رحلةُ ربطِ الحسابِ بـCORE على خادمِ CORE حقيقيٍّ وPostgreSQL حقيقيّ (WR-87)",
+    whyNotRun: null,
+  },
+  {
     file: "tests/e2e/ride-soak.test.ts",
     suites: ["صمود: ثلاثون رحلة متتابعة بلا تدخّل"],
     skipped: 3,
