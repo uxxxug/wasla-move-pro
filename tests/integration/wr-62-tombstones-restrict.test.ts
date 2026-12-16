@@ -96,7 +96,9 @@ async function restrictSqlstate(tx: Tx): Promise<"23001" | "23503"> {
  */
 function sqlstateForServerVersion(v: unknown): "23001" | "23503" {
   if (typeof v !== "number" || !Number.isInteger(v) || v < 100000) {
-    throw new Error(`server_version_num غيرُ مقروء أو غيرُ صالح: ${String(v)} — لا يُفترَضُ إصدارُ الخادم`);
+    throw new Error(
+      `server_version_num غيرُ مقروء أو غيرُ صالح: ${String(v)} — لا يُفترَضُ إصدارُ الخادم`,
+    );
   }
   return v >= 180000 ? "23001" : "23503";
 }
