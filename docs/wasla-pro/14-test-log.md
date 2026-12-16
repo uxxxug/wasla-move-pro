@@ -340,3 +340,10 @@ image line, مع تحقّقٍ داخليٍّ من أنّ النصَّ تغيّر
 - **معالجاتُ `23503` في المستودعاتِ الخمسة:** واحدٌ فقط في الشيفرةِ الإنتاجيّة — Market `services/orders/src/infrastructure/drizzle/repository.ts:308`، ويلتقطُ إدراجًا يشيرُ إلى صفٍّ غائب، وهذا يبقى `23503` على 18؛ فلا معالجَ يتأثّر.
 - **الضابطُ السلبيّ:** إعادةُ `?? 0` تجعلُ حالةَ `undefined` تعيدُ `23503` بدلَ الرمي، فيفشلُ الاختبارُ الثاني.
 - **أثرٌ لاحق:** مراجعةُ معالجاتِ `23503` قبلَ PG18 صارت الخطرَ R-14 في [١٢](12-risks.md).
+
+## 2026-12-16 — `SEC-10` دورُ تشغيلٍ أدنى صلاحيّة
+
+- **الاختبار:** `tests/integration/runtime-role-least-privilege.test.ts` (7 حالات). يثبتُ أنّ `wasla_move_runtime` يكتبُ ويقرأُ بـ`DML`، وأنّ `TRUNCATE` و`DDL` و`ALTER TABLE … DISABLE TRIGGER` تُرفَضُ له ولـ`service_role` بـ`42501`. بلا `TEST_DATABASE_URL` يتخطّى 9، وهو مسجَّلٌ في `scripts/lib/skip-registry.ts`.
+- **القياس:** على PostgreSQL 17.12 و18.7 محلّيًّا: 7 ناجح · 0 فاشل · 22 `expect()`. والطفراتُ في `docs/evidence/security/SEC-10-runtime-role-20261216.md`.
+- **حاجزُ العودة:** مدخلان في `scripts/lib/rollback-registry.ts` (`revoke_all_in_schema:tables:public` و`revoke_schema:public`). و`tests/unit/rollback-audit.test.ts` يضمُّ الهجرةَ إلى مجموعةِ السحبِ الجامع. وتمرينُ `scripts/rollback-schema-drill.ts` على 17.12: 436 هجرة، والفقدُ كلُّه مُعلَن.
+
