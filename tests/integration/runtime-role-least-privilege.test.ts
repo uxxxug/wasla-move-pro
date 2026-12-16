@@ -7,7 +7,7 @@
  * لماذا: الخدمةُ اليومَ تتّصلُ بـ`postgres` مالكِ كلِّ جدولٍ، والمالكُ يملكُ
  *   `TRUNCATE` و`DROP` و`ALTER TABLE … DISABLE TRIGGER` على `ledger_entries` و`audit_log`
  *   بالملكيّةِ لا بمنحٍ يُسحَب. والهجرةُ
- *   `20261225100000_sec_10_runtime_role_least_privilege.sql` تُنشئُ الدورَ البديل،
+ *   `20261228100000_sec_10_runtime_role_least_privilege.sql` تُنشئُ الدورَ البديل،
  *   وهذا الملفُّ يُثبِتُ أنّه يكفي لعملِ الخدمةِ ولا يزيدُ عليه.
  *
  * الحالة: اختبارُ تكاملٍ فعليٌّ — يتطلّبُ TEST_DATABASE_URL بدورٍ خارقٍ (CI) كي

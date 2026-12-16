@@ -5,7 +5,7 @@
 | الحالةُ | مقترَح (ينتظرُ مراجعةَ `xuuux-voox`؛ التفعيلُ في الإنتاجِ إجراءُ مالك) |
 | التاريخُ | 2026-12-16 |
 | السياقُ | الضابطُ `SEC-10` في `scripts/lib/security-controls-registry.ts` · توجيهُ المالكِ §10–§11 (فصلُ دورِ الهجرةِ عن دورِ التشغيل) |
-| المرتبطُ | الهجرةُ `20261225100000_sec_10_runtime_role_least_privilege.sql` · `tests/integration/runtime-role-least-privilege.test.ts` · `deploy/casaos/DB-ROLES-ROLLOUT.md` · الدليلُ `docs/evidence/security/SEC-10-runtime-role-20261216.md` |
+| المرتبطُ | الهجرةُ `20261228100000_sec_10_runtime_role_least_privilege.sql` · `tests/integration/runtime-role-least-privilege.test.ts` · `deploy/casaos/DB-ROLES-ROLLOUT.md` · الدليلُ `docs/evidence/security/SEC-10-runtime-role-20261216.md` |
 
 ## 1. المشكلةُ (حقيقةٌ مقيسة)
 

@@ -573,7 +573,7 @@ describe("السحبُ الجامعُ — أوسعُ تضييقٍ وأقلُّه
         "20260809000000_phase_3_close_postgrest_surface.sql",
         "20260809001000_phase_3_close_postgrest_surface_fix.sql",
         // SEC-10: سحبُ TRUNCATE/TRIGGER/REFERENCES الجامعُ من دورَي التشغيل (ADR 0343).
-        "20261225100000_sec_10_runtime_role_least_privilege.sql",
+        "20261228100000_sec_10_runtime_role_least_privilege.sql",
       ]),
     );
   });

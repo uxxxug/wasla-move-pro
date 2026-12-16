@@ -206,7 +206,7 @@ on conflict (city_id, key) do update set value = excluded.value;
 `refund_subscription_payment` من `20260917010000` ثمّ إسقاطُ الدوالِّ الأربعِ ثمّ الجدولِ **بعدَ تصديرِه** (سجلٌّ ماليٌّ
 يُستبقى ستَّ سنين). محاولةٌ `requested`/`pending` لحظةَ العودةِ تُحسَمُ يدويًّا من لوحةِ المزوّد. ومالكُ التنفيذ: منفّذ المستودع.
 
-### SEC-10 — `20261225100000_sec_10_runtime_role_least_privilege.sql` (2026-12-16)
+### SEC-10 — `20261228100000_sec_10_runtime_role_least_privilege.sql` (2026-12-16)
 
 تُنشئُ دورَ التشغيلِ `wasla_move_runtime` (`NOLOGIN`، لا يملكُ شيئًا، و`DML` وحدَه)، وتسحبُ `TRUNCATE`/`TRIGGER`/`REFERENCES`
 على كلِّ جداولِ `public`، و`CREATE` على المخطّط، و`CREATE, TEMPORARY` على القاعدة، من `service_role` و`PUBLIC` والدورِ الجديد.
