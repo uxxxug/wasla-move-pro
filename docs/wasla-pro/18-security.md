@@ -90,3 +90,18 @@ wasla-move-pro   public   main @ …
 - **منعُ الإعادة:** الحمولةُ تُحوَّلُ صيغةً قانونيّةً (مفاتيحُ مرتّبة) فتُستهلَكُ مرّةً واحدةً بحارسِ `SEC-17` (`SET NX EX`)؛
   وعجزُ الحارسِ إغلاقٌ (`503`) لا فتح. والسباقُ مقيسٌ على Redis حقيقيٍّ في CI.
 - **لا صلاحيّات:** المسارُ يُثبِتُ هويّةَ تيليجرامَ وحدَها، ولا يُنشئُ حسابًا ولا يربطُ بـCore ولا يُسجِّلُ الحمولة.
+
+## الدفعُ في وضعِ sandbox فقط — رفضُ المفاتيحِ الحيّةِ عندَ الإقلاع (تدقيقُ المنصّة MP-2 · 2026-12-16)
+
+- **قرارُ المالك:** Move Pro يعملُ مع Tap وMoyasar في وضعِ **sandbox فقط**. لا وضعَ حيًّا في الشيفرة (`PAYMENT_MODE = "sandbox"`).
+- **لماذا الرفضُ بالبادئةِ لا بالعنوان:** مضيفُ الاختبارِ والحيِّ واحدٌ عندَ المزوّدَين (`api.tap.company/v2` و`api.moyasar.com/v1`)،
+  والوضعُ يحدّدُه المفتاح ([Moyasar — Authentication](https://docs.moyasar.com/api/authentication)). فتغييرُ العنوانِ وحدَه لا يمنعُ تحصيلًا حقيقيًّا.
+- **عندَ الإقلاع:** البوّابةُ (`apps/gateway/src/index.ts`) والعامل (`apps/workers/src/index.ts`) يستدعيانِ
+  `assertSandboxPaymentEnvironment(process.env)`؛ أيُّ متغيّرٍ قيمتُه تبدأُ بـ`sk_live_` أو `pk_live_` يُسقِطُ الإقلاعَ (`process.exit(1)`)
+  بالحدث `gateway.boot_live_payment_key_refused` / `worker.boot_live_payment_key_refused`. الرسالةُ تذكرُ **أسماءَ** المتغيّراتِ لا قيمَها.
+- **في المصنع:** `createPaymentProvider` يرفضُ `TAP_LIVE_KEY_REFUSED` / `MOYASAR_LIVE_KEY_REFUSED`، ويشترطُ صيغةَ `sk_test_…`
+  (`TAP_SANDBOX_KEY_REQUIRED` / `MOYASAR_SANDBOX_KEY_REQUIRED`).
+- **لا عنوانَ ثابتًا في المحوّلَين:** يأتي الافتراضيُّ من `SANDBOX_PAYMENT_ENDPOINTS` في `packages/infrastructure/financial/payment-mode.ts`.
+- **الاختبارات:** `tests/unit/payment-provider-factory-sandbox.test.ts` و`tests/unit/payment-sandbox-only.test.ts`.
+- **بندُ المالك:** إن كانت بيئةُ الإنتاجِ تحملُ اليومَ مفتاحًا حيًّا فستتوقّفُ البوّابةُ والعاملُ عن الإقلاعِ بعدَ النشر؛ يُستبدَلُ بمفتاحِ اختبارٍ قبلَ النشر.
+  والانتقالُ إلى الوضعِ الحيِّ لاحقًا قرارٌ للمالكِ وتغييرٌ صريحٌ في الشيفرة، لا متغيّرُ بيئة.
