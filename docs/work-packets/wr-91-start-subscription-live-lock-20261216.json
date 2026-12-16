@@ -1,0 +1,50 @@
+{
+  "id": "wr-91-start-subscription-live-lock-20261216",
+  "goal": "WR-91 (تتمّة): start_provider_subscription لا ينتهي بجمودِ 40P01 تحتَ بدءٍ متزامنٍ لمزوّدٍ واحدٍ في فئةٍ واحدة؛ ثمانيةُ متسابقين ⇒ نجاحٌ واحدٌ وسبعةُ ALREADY_SUBSCRIBED (CI على main أحمر، التشغيل 49749142961).",
+  "canonical_source": [
+    "supabase/migrations/20261224100000_wr_91_provider_subscriptions.sql",
+    "tests/integration/provider-subscriptions-db.test.ts"
+  ],
+  "implementation": [
+    "supabase/migrations/20261224110000_wr_91_start_subscription_live_lock.sql",
+    "scripts/lib/rollback-registry.ts",
+    "scripts/lib/skip-registry.ts",
+    "tests/integration/provider-subscriptions-db.test.ts",
+    "tests/unit/skip-audit.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/wasla-pro/10-data.md",
+    "docs/wasla-pro/14-test-log.md",
+    "docs/roadmap/execution/STATUS.md"
+  ],
+  "decision": "قرارٌ هندسيٌّ داخلَ حدودِ التفويض (توجيهُ المنسّق): قفلٌ استشاريٌّ pg_advisory_xact_lock على المفتاحِ الطبيعيِّ للقيدِ الاستبعاديّ قبلَ الإدراج، وإعادةُ قراءةِ مفتاحِ الإدمبوتنسيّةِ بعدَه. مرفوض: التقاطُ deadlock_detected (المعاملةُ الضحيّةُ تُلغى وخطأُ الجمودِ يُكتشَفُ بعدَ deadlock_timeout)، وSERIALIZABLE (يُحوِّلُ الجمودَ إلى 40001 يحتاجُ إعادةَ محاولةٍ عندَ كلِّ مستدعٍ)، وتعديلُ الهجرةِ المطبّقة (ممنوع؛ الإنتاجُ يطبّقُ بـ--from).",
+  "tests": ["tests/integration/provider-subscriptions-db.test.ts"],
+  "evidence": [
+    {
+      "command": "200 جولةٍ × 8 متسابقين على الأصل 02b66a7 (سكربتٌ مؤقّتٌ غيرُ مُلتزَم)",
+      "result": "PostgreSQL 17.12: 10 × 40P01 · PostgreSQL 18.7: 174 × 40P01"
+    },
+    {
+      "command": "TEST_DATABASE_URL=… bun test tests/integration/provider-subscriptions-db.test.ts على الأصل (435 هجرة)",
+      "result": "17.12: 13 ناجح · 1 فاشل · 18.7: 12 ناجح · 2 فاشل"
+    },
+    {
+      "command": "الأمرُ نفسُه بعدَ scripts/migrate.ts --from 20261224100000 (436 هجرة)، ثلاثَ مرّاتٍ لكلِّ نسخة",
+      "result": "17.12 و18.7: 14 ناجح · 0 فاشل في كلِّ مرّة"
+    },
+    {
+      "command": "السباقُ المكرَّرُ مرفوعًا مؤقّتًا إلى 200 جولة بعدَ الإصلاح",
+      "result": "17.12 و18.7: ناجح، صفرُ جمود"
+    },
+    {
+      "command": "ضابطان سلبيّان: حذفُ pg_advisory_xact_lock، ومفتاحٌ يضمُّ مفتاحَ الإدمبوتنسيّة",
+      "result": "كلٌّ منهما ⇒ 12 ناجح · 2 فاشل"
+    }
+  ],
+  "not_done": [
+    "تطبيقُ الهجرةِ على قاعدةِ الإنتاجِ إجراءُ مالك",
+    "دوالُّ WR-91 الأخرى لا تُدرِجُ في provider_subscriptions فلا تحتاجُ القفل"
+  ]
+}
