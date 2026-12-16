@@ -107,6 +107,17 @@ describeIf("WR-87 — طلباتُ المحوِ عندَ CORE على قاعدة�
 
   afterAll(async () => {
     await sql`delete from move_core_erasure_requests where city_id = ${cityId}`;
+    // مدينةُ الملفّ تُحذَفُ أيضًا: إدراجُها يبذرُ إعداداتِها مبدئيّةً (`is_provisional`)،
+    // فبقاؤها يُسمِّمُ كلَّ اختبارٍ يعدُّ المدنَ أو الإعداداتِ حسبَ ترتيبِ تشغيلِ الملفات
+    // (booking-rating-db: «provisional» 1 بدلَ 0 — تقطُّعٌ على #81).
+    // التبعيّاتُ بلا cascade أوّلًا، على نمطِ account-data-rights وdriver-account-erasure.
+    await sql`delete from audit_log where city_id = ${cityId}
+                  or actor_user_id in (select id from users where city_id = ${cityId})`;
+    await sql`delete from riders where city_id = ${cityId}`;
+    await sql`delete from users where city_id = ${cityId}`;
+    await sql`delete from identity_marks where city_id = ${cityId}`;
+    await sql`delete from wasla_code_tombstones where city_id = ${cityId}`;
+    await sql`delete from cities where id = ${cityId}`;
     await sql.end();
     await sql2.end();
   });
