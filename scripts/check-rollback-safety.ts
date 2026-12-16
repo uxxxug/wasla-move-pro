@@ -33,6 +33,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { APPLIED_MIGRATIONS_DIR, declaredMigrations } from "./lib/migration-sources.ts";
+import { RETIRED_RENDER_MANIFEST } from "./lib/retired-render-manifest.ts";
 import {
   findRollbackRisks,
   type MigrationSource,
@@ -53,7 +54,7 @@ import {
 // (`ADR 0095`): سجلٌّ يشيرُ إلى هجرةٍ مؤجَّلةٍ ليسَ ميّتاً.
 const MIGRATIONS_DIR = APPLIED_MIGRATIONS_DIR;
 const ROLLBACK_DOC = "docs/rollback.md";
-const RENDER_FILE = "render.yaml";
+const RENDER_FILE = RETIRED_RENDER_MANIFEST;
 
 /** أقسامٌ لا تكون الوثيقةُ وثيقةَ عودةٍ بلا واحدٍ منها. */
 const REQUIRED_DOC_SECTIONS = [

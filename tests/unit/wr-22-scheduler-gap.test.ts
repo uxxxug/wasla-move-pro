@@ -4,7 +4,7 @@
  *   العتبة، والاستدراكَ مرّةً واحدةً بلا تكرار، والتعافيَ بعدَ إعادةِ التشغيلِ من النبضات.
  */
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import {
   assessSchedulerGap,
   createJobRunner,
@@ -38,7 +38,12 @@ const capture = () => {
 };
 
 describe("WR-22 — لا ادّعاءَ أنّ cron كلَّ 5 دقائق تنفيذٌ كلَّ 5 دقائق", () => {
-  const workflow = readFileSync(".github/workflows/gateway-keep-alive.yml", "utf8");
+  // 2026-12-16 (WR-NONE · تقاعدُ Render): ملفُّ الإيقاظِ نُقِلَ من .github/workflows إلى الأرشيف؛
+  // الإعلانُ نفسُه محفوظٌ هناك، ولا سيرَ عملٍ نشطًا يطرقُ onrender.com.
+  const workflow = readFileSync("deploy/legacy/render/gateway-keep-alive.yml.retired", "utf8");
+  test("ملفُّ الإيقاظِ لم يَعُد سيرَ عملٍ نشطًا", () => {
+    expect(existsSync(".github/workflows/gateway-keep-alive.yml")).toBe(false);
+  });
   test("ملفُّ الإيقاظِ يُعلِنُ أنّ جدولةَ GitHub قد تتأخّرُ ولا يَعِدُ بتوفّر", () => {
     // WR-17 (2026-11-14): الجدولةُ موقوفةٌ (Render لا يُجيبُ والإنتاجُ على CasaOS)، والسطرُ باقٍ معلَّقًا
     // لمن يُعيدُها — فلا جدولةَ نشطةً تفشلُ كلَّ 5 دقائق، والإعلانُ عن التأخّرِ باقٍ.

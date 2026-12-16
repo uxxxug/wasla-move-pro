@@ -34,14 +34,19 @@
  *   مُسجَّلةٌ في `OPS001_DIMENSIONS` بحاجزِها الصريحِ لا مسكوتٌ عنها (`ح-5`).
  */
 
+import {
+  RETIRED_RENDER_MANIFEST,
+  RETIRED_RENDER_STAGING_MANIFEST,
+} from "./retired-render-manifest.ts";
+
 /** اللاحقةُ الوحيدةُ التي تفرّقُ خدمةَ staging عن أختِها الإنتاجيّةِ. */
 export const STAGING_SUFFIX = "-staging";
 
 /** مسارُ مخطّطِ الإنتاجِ — المصدرُ الوحيدُ. */
-export const PRODUCTION_BLUEPRINT = "render.yaml";
+export const PRODUCTION_BLUEPRINT = RETIRED_RENDER_MANIFEST;
 
 /** مسارُ مخطّطِ staging المُشتقِّ المحفوظِ. خارجَ الجذرِ عمداً (لا التقاطَ تلقائيٌّ). */
-export const STAGING_BLUEPRINT = "deploy/staging/render.staging.yaml";
+export const STAGING_BLUEPRINT = RETIRED_RENDER_STAGING_MANIFEST;
 
 /** الرأسُ المُولَّدُ — ثابتٌ، فالاشتقاقُ حتميٌّ بايتاً ببايتٍ. */
 export const STAGING_HEADER = [

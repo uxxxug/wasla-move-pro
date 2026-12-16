@@ -62,6 +62,7 @@ import {
   type DbPoolRole,
   DECLARED_TOPOLOGY,
 } from "../packages/shared/config/connection-budget.ts";
+import { RETIRED_RENDER_MANIFEST } from "./lib/retired-render-manifest.ts";
 
 /** أشجارُ شيفرةِ الإنتاجِ وحدَها. */
 export const PRODUCTION_TREES = ["apps", "packages"] as const;
@@ -70,7 +71,7 @@ export const PRODUCTION_TREES = ["apps", "packages"] as const;
 export const BUDGET_MODULE = join("packages", "shared", "config", "connection-budget.ts");
 
 /** مانيفستُ النشرِ، ومطابقةُ أسماءِ خدماتِه بحقولِ الطوبولوجيا. */
-export const MANIFEST_NAME = "render.yaml";
+export const MANIFEST_NAME = RETIRED_RENDER_MANIFEST;
 export const GATEWAY_SERVICE = "waslah-gateway";
 export const WORKER_SERVICE = "waslah-worker";
 export const ADMIN_SERVICE = "waslah-admin";

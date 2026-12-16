@@ -104,6 +104,8 @@ describe("رأسُ التأطيرِ — F1-10 · TG-005 · ADR 0165", () => {
   });
 
   it("الملفُّ الحقيقيُّ في حالتِه الراهنةِ يمرُّ", () => {
-    expect(analyseManifestHeaders(readFileSync("render.yaml", "utf8"))).toEqual([]);
+    expect(
+      analyseManifestHeaders(readFileSync("deploy/legacy/render/render.yaml.retired", "utf8")),
+    ).toEqual([]);
   });
 });

@@ -345,7 +345,7 @@ describe("WR-75 — المساران", () => {
   it("البوّابةُ لا تُركِّبُ البطاقاتِ إلّا بـ`DIRECT_CHAT_CARDS=enabled`", () => {
     const source = readFileSync("apps/gateway/src/index.ts", "utf8");
     expect(source).toContain('process.env.DIRECT_CHAT_CARDS === "enabled"');
-    const render = readFileSync("render.yaml", "utf8");
+    const render = readFileSync("deploy/legacy/render/render.yaml.retired", "utf8");
     expect(render).not.toContain("DIRECT_CHAT_CARDS");
   });
 });

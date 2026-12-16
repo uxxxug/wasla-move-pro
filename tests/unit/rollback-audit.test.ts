@@ -43,7 +43,7 @@ import {
 import { lossesBetween } from "../../scripts/rollback-schema-drill.ts";
 
 const DOC = readFileSync("docs/rollback.md", "utf8");
-const RENDER = readFileSync("render.yaml", "utf8");
+const RENDER = readFileSync("deploy/legacy/render/render.yaml.retired", "utf8");
 
 function change(kind: SchemaChange["kind"], target: string): SchemaChange {
   return { migration: "0001_x.sql", kind, target, line: 1 };

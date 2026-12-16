@@ -1,0 +1,55 @@
+{
+  "id": "wr-none-retire-render-blueprint-20261216",
+  "goal": "WR-NONE: تقاعدُ مخطّطِ Render (توجيهُ المالك: Render مستبعَدٌ كلّيًّا). لا render.yaml في الجذر يكتشفُه Render، ولا سيرَ عملٍ يطرقُ onrender.com، والتاريخُ محفوظٌ في deploy/legacy/render/.",
+  "canonical_source": [
+    "deploy/legacy/render/README.md",
+    "deploy/casaos/README.md"
+  ],
+  "implementation": [
+    "deploy/legacy/render/render.yaml.retired",
+    "deploy/legacy/render/render.staging.yaml.retired",
+    "deploy/legacy/render/gateway-keep-alive.yml.retired",
+    "scripts/lib/retired-render-manifest.ts",
+    "scripts/check-env-drift.ts",
+    "scripts/check-instance-invariant.ts",
+    "scripts/check-connection-budget.ts",
+    "scripts/check-single-origin-assets.ts",
+    "scripts/check-rollback-safety.ts",
+    "scripts/lib/staging-blueprint.ts",
+    "tests/unit/render-blueprint-retired.test.ts",
+    "tests/unit/wr-22-scheduler-gap.test.ts",
+    "tests/unit/check-connection-budget.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "deploy/legacy/render/README.md",
+    "docs/render-deployment-vars.md",
+    "docs/ops/free-tier-keep-alive.md",
+    "deploy/watchdog/README.md"
+  ],
+  "decision": "قرارُ المالك (التوجيه): Render مستبعَد. قرارٌ هندسيٌّ داخلَ التفويض: نقلٌ إلى أرشيفٍ بامتدادِ .retired لا حذف، لأنّ ستّةَ حواجز تحرسُ ثوابتَ صالحةً على أيِّ مضيفٍ تقرأُ المانيفست؛ حذفُها أو تخطّيها إضعافٌ للاختبارات. مرفوض: إبقاءُ render.yaml في الجذر مع تعليق (Render يكتشفُه افتراضيًّا)، وحذفُ الحواجز.",
+  "tests": [
+    "tests/unit/render-blueprint-retired.test.ts",
+    "tests/unit/wr-22-scheduler-gap.test.ts",
+    "tests/unit/check-connection-budget.test.ts",
+    "tests/unit/check-instance-invariant.test.ts",
+    "tests/unit/check-env-drift.test.ts",
+    "tests/unit/staging-blueprint.test.ts"
+  ],
+  "evidence": [
+    {
+      "command": "bun test tests/unit/render-blueprint-retired.test.ts على main@814c45f (الاختبارُ والثابتُ منسوخان فقط)",
+      "result": "0 ناجح · 4 فاشل"
+    },
+    {
+      "command": "الأمرُ نفسُه على هذا الفرع",
+      "result": "4 ناجح · 0 فاشل"
+    }
+  ],
+  "not_done": [
+    "نقلُ الحواجزِ الستّةِ لتقرأَ deploy/casaos بدلَ الأرشيف",
+    "إزالةُ أيِّ موردٍ قائمٍ في حسابِ Render إجراءُ مالكٍ خارجَ المستودع؛ لم يُتّصَل بـRender",
+    "deploy/watchdog/setup.sql يبقى هدفُه الافتراضيُّ onrender (Supabase pg_cron؛ نصٌّ فقط)"
+  ]
+}
