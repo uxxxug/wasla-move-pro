@@ -81,6 +81,7 @@ import {
   createMiniAppSessionIssuer,
   createMiniAppSessionReader,
 } from "../../../packages/infrastructure/identity/miniapp-session.ts";
+import { createPostgresCoreAccountLinkStore } from "../../../packages/infrastructure/identity/postgres-core-account-link-store.ts";
 import { createRedisInitDataReplayGuard } from "../../../packages/infrastructure/identity/redis-init-data-replay-guard.ts";
 import { createRedisSessionRevocationStore } from "../../../packages/infrastructure/identity/redis-session-revocation-store.ts";
 import { createRevocableSessionReader } from "../../../packages/infrastructure/identity/revocable-session-reader.ts";
@@ -211,6 +212,7 @@ import {
   createMemoryVisitCounterStore,
   createRedisVisitCounterStore,
 } from "../../../packages/infrastructure/visits/visit-counter-store.ts";
+import { createCoreAccountLinkClient } from "../../../packages/infrastructure/wasla/core-account-link-client.ts";
 import { createOperationalJobRepository } from "../../../packages/infrastructure/wasla/operational-job-repository.ts";
 import {
   MAPLIBRE_CDN_ORIGIN,
@@ -1199,6 +1201,53 @@ const moveMarket =
           bookingPerUser: limiterFor("GET", "/v1/move/bookings/:bookingId", "جلسةٌ موقَّعةٌ منّا"),
           resourcesPerUser: limiterFor("GET", "/v1/move/resources", "جلسةٌ موقَّعةٌ منّا"),
           commandsPerUser: limiterFor("POST", "/v1/move/commands", "جلسةٌ موقَّعةٌ منّا"),
+        },
+        log,
+      };
+
+/**
+ * WR-87 — ربطُ الحسابِ بطبقةِ الربطِ في CORE (`docs/wasla-pro/19-identity-link.md` §WR-87). المساراتُ تُركَّبُ
+ * ما دامَ سرُّ الجلسةِ مهيّأً؛ والعميلُ لا يُحقَنُ إلّا بـ`MOVE_CORE_ACCOUNT_LINKS=enabled` حرفًا ومعَه
+ * `CORE_API_BASE_URL` و`CORE_API_BEARER_TOKEN` (رمزُ خدمةِ `wasla-move` بدورِ `service`)، وإلّا `503`.
+ * ولا يُقرأُ الرمزُ في سجلٍّ ولا يُطبَع.
+ */
+const coreApiBaseUrl = process.env.CORE_API_BASE_URL ?? "";
+const coreApiBearer = process.env.CORE_API_BEARER_TOKEN ?? "";
+const coreAccountLinksEnabled =
+  process.env.MOVE_CORE_ACCOUNT_LINKS === "enabled" &&
+  coreApiBaseUrl !== "" &&
+  coreApiBearer !== "";
+const moveCoreLink =
+  networkViewer === undefined
+    ? undefined
+    : {
+        viewer: networkViewer,
+        ...(coreAccountLinksEnabled
+          ? {
+              link: {
+                store: createPostgresCoreAccountLinkStore(container.sql),
+                core: createCoreAccountLinkClient({
+                  baseUrl: coreApiBaseUrl,
+                  bearerToken: coreApiBearer,
+                }),
+                verifier: createTelegramInitDataVerifier({
+                  bots: [
+                    { name: "driver", token: config.driverBotToken },
+                    { name: "rider", token: config.riderBotToken },
+                  ],
+                }),
+                now: () => new Date(),
+                log,
+              },
+            }
+          : {}),
+        limits: {
+          // biome-ignore format: حارسُ تغطيةِ المعدّلِ يطابقُ النداءَ حرفيًّا في سطرٍ واحد.
+          readPerUser: limiterFor("GET", "/v1/move/identity/core-link", "جلسةٌ موقَّعةٌ منّا"),
+          // biome-ignore format: حارسُ تغطيةِ المعدّلِ يطابقُ النداءَ حرفيًّا في سطرٍ واحد.
+          linkPerUser: limiterFor("POST", "/v1/move/identity/core-link", "جلسةٌ موقَّعةٌ منّا"),
+          // biome-ignore format: حارسُ تغطيةِ المعدّلِ يطابقُ النداءَ حرفيًّا في سطرٍ واحد.
+          unlinkPerUser: limiterFor("POST", "/v1/move/identity/core-link/unlink", "جلسةٌ موقَّعةٌ منّا"),
         },
         log,
       };
@@ -2318,6 +2367,7 @@ const app = createServer({
   ...(networkResolve === undefined ? {} : { networkResolve }),
   ...(trustNetwork === undefined ? {} : { trustNetwork }),
   ...(moveMarket === undefined ? {} : { moveMarket }),
+  ...(moveCoreLink === undefined ? {} : { moveCoreLink }),
   ...(operatingCity === undefined ? {} : { operatingCity }),
   ...(destinations === undefined ? {} : { destinations }),
   ...(quote === undefined ? {} : { quote }),

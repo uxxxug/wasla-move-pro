@@ -143,8 +143,10 @@ describe("مصفوفةُ الهجرةِ — الحالةُ الحاضرةُ في
     // `move_resources` و`move_resource_owners` و`move_offering_resources` و`move_resource_claims` (KEEP).
     // ثمَّ إلى **127** بجداولِ اشتراكاتِ المزوّدين السبعةِ (`WR-91` · `20261224100000` · 2026-12-13):
     // `provider_types` باقٍ (KEEP)، والستّةُ الباقيةُ تُسلَّمُ إلى CORE في الموجةِ ٣ (ADR 0013 في CORE).
-    expect(WASLA_MIGRATION_MATRIX.length).toBe(127);
-    expect(new Set(WASLA_MIGRATION_MATRIX.map((e) => e.table)).size).toBe(127);
+    // ثمَّ إلى **129** بجدولَي مرآةِ ربطِ CORE وسجلِّها الإلحاقيِّ (`WR-87` · `20261226100000` · 2026-12-13؛ بعدَ دمجِ WR-91 من main):
+    // `move_core_account_links` و`move_core_account_link_events` — بلا هجرةٍ (KEEP): CORE مالكُ الربطِ أصلًا.
+    expect(WASLA_MIGRATION_MATRIX.length).toBe(129);
+    expect(new Set(WASLA_MIGRATION_MATRIX.map((e) => e.table)).size).toBe(129);
   });
 
   it("لا مُدخلَ يدّعي تنفيذاً اليومَ — ولا خطّةَ عمودٍ", () => {
