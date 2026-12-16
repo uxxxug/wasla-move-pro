@@ -1613,10 +1613,23 @@ jobs:
           TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/waslah
         run: bun test tests/integration/driver-cannot-complete.test.ts
 
+      - name: لقطةُ المدنِ قبلَ اختباراتِ التكامل (حارسُ المدنِ المتروكة)
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/waslah
+        run: bun run scripts/check-integration-city-leaks.ts snapshot /tmp/cities-before.txt
+
       - name: اختبارات التكامل على قاعدة حقيقية
         env:
           TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/waslah
         run: set -o pipefail; bun run test:integration 2>&1 | tee /tmp/ci-output.log
+
+      # مدينةٌ يتركها اختبارٌ تبذرُ إعداداتٍ مبدئيّةً تُسقِطُ اختباراتٍ أخرى بحسبِ ترتيبِ الملفّات
+      # (WR-90 على #81، قِيسَ 2026-12-16). يعملُ حتى بعدَ فشلِ الاختبارات كي يُسمّي السبب.
+      - name: لا مدينةَ اختبارٍ متروكة بعدَ اختباراتِ التكامل
+        if: ${{ !cancelled() }}
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/waslah
+        run: bun run scripts/check-integration-city-leaks.ts verify /tmp/cities-before.txt
 
       - name: تفاصيل الإخفاق في تعليقٍ مقروء بلا سجلّات
         if: failure()
