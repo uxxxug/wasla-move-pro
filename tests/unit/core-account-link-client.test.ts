@@ -9,6 +9,8 @@ import { describe, expect, it } from "bun:test";
 import {
   createCoreAccountLinkClient,
   parseAccountLink,
+  parseReviewCase,
+  reviewCaseIdFromConflict,
   validateLinkInput,
 } from "../../packages/infrastructure/wasla/core-account-link-client.ts";
 
@@ -192,5 +194,71 @@ describe("core account links — no linking without proof", () => {
     const { identity_id: _drop, ...rest } = LINK;
     expect(parseAccountLink(rest)).toBeNull();
     expect(parseAccountLink(null)).toBeNull();
+  });
+});
+
+const CASE = {
+  review_case_id: "4d2c8a3e-1b9f-4c7d-8e6a-5f4b3c2d1e0a",
+  system: "wasla-move",
+  account_id: "user-42",
+  conflict_kind: "identity_linked_elsewhere",
+  status: "open",
+  decision: null,
+  decision_reason: null,
+  assigned: false,
+  opened_at: "2026-12-13T08:00:00.000Z",
+  updated_at: "2026-12-13T08:00:00.000Z",
+  resolved_at: null,
+};
+
+describe("WR-87 — the conflict carries CORE's central review case", () => {
+  it("409 exposes details.review_case_id and nothing guessed", async () => {
+    const out = await client(
+      respondWith(409, {
+        code: "conflict",
+        message: "identity linked elsewhere",
+        details: { account_link_id: LINK.account_link_id, review_case_id: CASE.review_case_id },
+        retryable: false,
+        correlation_id: "c-1",
+      }),
+    ).link(INPUT);
+    expect(out.kind === "conflict" && out.reviewCaseId === CASE.review_case_id).toBe(true);
+    expect(out.kind === "conflict" && out.blockingAccountLinkId === LINK.account_link_id).toBe(
+      true,
+    );
+  });
+
+  it("a 409 without a well-formed case id reports null, not a fabricated id", () => {
+    expect(reviewCaseIdFromConflict("not json")).toBeNull();
+    expect(reviewCaseIdFromConflict(JSON.stringify({ details: {} }))).toBeNull();
+    expect(
+      reviewCaseIdFromConflict(JSON.stringify({ details: { review_case_id: "x" } })),
+    ).toBeNull();
+  });
+
+  it("reads the case from CORE's review API with the service bearer", async () => {
+    const cap: Capture = { calls: 0 };
+    const out = await client(respondWith(200, CASE, cap)).readReviewCase(
+      CASE.review_case_id,
+      "corr-1",
+    );
+    expect(cap.url).toBe(
+      `https://core.example/v1/account-link-review-cases/${CASE.review_case_id}`,
+    );
+    expect(cap.init?.method).toBe("GET");
+    expect(out.kind === "ok" && out.value.status === "open" && out.value.decision === null).toBe(
+      true,
+    );
+  });
+
+  it("refuses a malformed case id before the network and a body off-contract", async () => {
+    const cap: Capture = { calls: 0 };
+    const local = await client(respondWith(200, CASE, cap)).readReviewCase("../admin");
+    expect(local.kind === "rejected" && local.status === 0).toBe(true);
+    expect(cap.calls).toBe(0);
+    expect(parseReviewCase({ ...CASE, status: "closed" })).toBeNull();
+    expect(parseReviewCase({ ...CASE, decision: "merged" })).toBeNull();
+    const notOurs = await client(respondWith(404, {})).readReviewCase(CASE.review_case_id);
+    expect(notOurs.kind).toBe("not_found");
   });
 });
