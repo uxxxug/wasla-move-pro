@@ -281,4 +281,32 @@ describeIf("SEC-10 — دورُ التشغيلِ يكتبُ ولا يملكُ و
       expect(judgeDbRolePosture(runtime)).toEqual([]);
     });
   });
+
+  it("قياسُ الإقلاع: عضوٌ بلا وراثةٍ في دورِ المالكِ يُحكَمُ مالكًا (يستطيعُ `set role` إليه)", async () => {
+    // عضويّةٌ `noinherit` لا تمنحُ صلاحيّاتِ المالكِ مباشرةً (فلا يظهرُ TRUNCATE)، لكنّها
+    // تسمحُ بـ`set role` إلى المالكِ ثمّ DDL/TRUNCATE. فمقارنةُ `relowner` بالدورِ نفسِه تُفوِّتُها.
+    const probe = "sec10_owner_member_probe";
+    const owner = (
+      await sql<{ owner: string }[]>`
+      select pg_get_userbyid(c.relowner) as owner from pg_class c
+        join pg_namespace n on n.oid = c.relnamespace
+       where n.nspname = 'public' and c.relname = 'audit_log'`
+    )[0]?.owner;
+    expect(owner).toBeDefined();
+    await sql
+      .begin(async (tx) => {
+        await tx.unsafe(`create role ${probe} nologin noinherit`);
+        await tx.unsafe(`grant "${owner}" to ${probe} with inherit false`);
+        await tx.unsafe(`set local role ${probe}`);
+        const posture = await readDbRolePosture(tx);
+        expect(posture.superuser).toBe(false);
+        expect(posture.truncatablePublicTables).toBe(0);
+        expect(posture.ownedPublicTables).toBeGreaterThan(0);
+        expect(judgeDbRolePosture(posture)).toContain("OWNS_PUBLIC_TABLES");
+        throw new Rollback();
+      })
+      .catch((error: unknown) => {
+        if (!(error instanceof Rollback)) throw error;
+      });
+  });
 });

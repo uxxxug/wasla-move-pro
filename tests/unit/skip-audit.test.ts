@@ -1192,7 +1192,8 @@ describe("السجلُّ الحقيقيُّ — أرقامٌ مقيسةٌ مُث
     // والسباقِ المكرَّرِ في `provider-subscriptions-db.test.ts`.
     // زيادةٌ (SEC-10 · دورُ التشغيلِ الأدنى · 2026-12-16): حالاتُ `runtime-role-least-privilege.test.ts` السبع.
     // دمجُ main (بعد WR-91 تتمّة) في SEC-10 (2026-12-16): المجموعُ 2141 = 2134 من main + السبع.
-    expect(SKIP_REGISTRY.reduce((sum, entry) => sum + entry.skipped, 0)).toBe(2141);
+    // زيادةٌ (SEC-10 · ملاحظةُ المراجعة · 2026-12-16): 2142 — حالةٌ ثامنة: عضوٌ بلا وراثةٍ في دورِ المالك.
+    expect(SKIP_REGISTRY.reduce((sum, entry) => sum + entry.skipped, 0)).toBe(2142);
     // زيادةٌ (WR-42 · التدخّلُ الإداريُّ · 2026-11-04): 1834 — حالاتُ
     // `wr-42-admin-order-intervention.test.ts` الثماني، ثمَّ 1836 بعدَ ملاحظتَي
     // المراجعةِ: حالتا `NULL` و`scheduled`.

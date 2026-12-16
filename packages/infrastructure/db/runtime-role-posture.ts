@@ -60,7 +60,14 @@ export function judgeDbRolePosture(posture: DbRolePosture): readonly DbRoleViola
   return v;
 }
 
-/** قراءةٌ واحدةٌ من الكتالوج بدورِ الجلسةِ الحاليّ (`current_user`). */
+/**
+ * قراءةٌ واحدةٌ من الكتالوج بدورِ الجلسةِ الحاليّ (`current_user`).
+ *
+ * `owned` يعدُّ الجداولَ التي يملكُها الدورُ **أو أيُّ دورٍ هو عضوٌ فيه** (`pg_has_role(..., 'MEMBER')`):
+ * العضويّةُ بلا وراثةٍ (`noinherit` أو `with inherit false`) لا تُظهِرُ `TRUNCATE` في
+ * `has_table_privilege`، لكنّها تسمحُ بـ`set role` إلى المالكِ ثمّ DDL. و`MEMBER` أوسعُ من `USAGE`
+ * عمدًا لهذا السبب (ملاحظةُ مراجعةِ #76).
+ */
 export async function readDbRolePosture(sql: Queryable): Promise<DbRolePosture> {
   const rows = await sql<
     {
@@ -76,7 +83,8 @@ export async function readDbRolePosture(sql: Queryable): Promise<DbRolePosture> 
            r.rolsuper as superuser,
            r.rolbypassrls as bypass_rls,
            (select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace
-             where n.nspname = 'public' and c.relkind in ('r', 'p') and c.relowner = r.oid) as owned,
+             where n.nspname = 'public' and c.relkind in ('r', 'p')
+               and pg_has_role(r.oid, c.relowner, 'MEMBER')) as owned,
            (select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace
              where n.nspname = 'public' and c.relkind in ('r', 'p')
                and has_table_privilege(c.oid, 'TRUNCATE')) as truncatable,

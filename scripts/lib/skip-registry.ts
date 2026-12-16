@@ -2002,7 +2002,7 @@ export const SKIP_REGISTRY: readonly SkipEntry[] = [
   {
     file: "tests/integration/runtime-role-least-privilege.test.ts",
     suites: ["SEC-10 — دورُ التشغيلِ يكتبُ ولا يملكُ ولا يُفرِّغُ ولا يُغيِّرُ المخطّط"],
-    skipped: 7,
+    skipped: 8,
     gate: "TEST_DATABASE_URL",
     reason:
       "يُثبِت أنّ دورَ التشغيلِ `wasla_move_runtime` (SEC-10) يكتبُ ويقرأُ ولا يملكُ ولا يُفرِّغُ ولا يُغيِّرُ المخطّطَ ولا يُطفئُ زنادًا، على PostgreSQL حقيقيّةٍ بالهجرات مطبَّقة. ولا يُثبَت ذلك ببديلٍ في الذاكرة: المقصودُ رفضُ المحرّكِ نفسِه بـ`42501`، لا نصُّ الهجرة.",
