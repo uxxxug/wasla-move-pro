@@ -1,0 +1,45 @@
+{
+  "id": "wr-none-integration-city-leaks-20261216",
+  "goal": "إزالةُ التقطُّعِ المرتبطِ بترتيبِ الملفّاتِ في اختباراتِ التكامل: مدينةُ اختبارٍ متروكةٌ تبذرُ إعداداتٍ مبدئيّةً فيسقطُ WR-90 «provisional = 0». حذفُ مدينةِ D8 كاملةً وحارسُ CI يرفضُ كلَّ مدينةٍ متروكة.",
+  "canonical_source": ["scripts/lib/integration-city-leaks.ts", "docs/wasla-pro/14-test-log.md"],
+  "implementation": [
+    ".github/workflows/ci.yml",
+    "scripts/check-integration-city-leaks.ts",
+    "scripts/lib/integration-city-leaks.ts",
+    "scripts/lib/guard-enforcement-registry.ts",
+    "tests/integration/d8-outbox-gate-per-recipient.test.ts",
+    "tests/unit/check-integration-city-leaks.test.ts",
+    "docs/work-packets/wr-none-integration-city-leaks-20261216.json"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": ["docs/wasla-pro/14-test-log.md", "docs/roadmap/execution/STATUS.md"],
+  "decision": "قرارٌ هندسيٌّ داخلَ حدودِ التفويض: مدينةُ الاختبارِ تُحذَفُ مع تبعيّاتِها بلا cascade (audit_log، riders، users، identity_marks، wasla_code_tombstones) بدلَ إطفائها، وحارسٌ بلقطةٍ قبلَ اختباراتِ التكاملِ وتحقُّقٍ بعدَها. لا تغييرَ مخطّطٍ ولا نشر.",
+  "tests": [
+    "tests/unit/check-integration-city-leaks.test.ts",
+    "tests/integration/d8-outbox-gate-per-recipient.test.ts",
+    "tests/integration/booking-rating-db.test.ts"
+  ],
+  "evidence": [
+    {
+      "command": "PostgreSQL 18.1 + PostGIS 3 (Ubuntu)، scripts/migrate.ts (438 هجرةً على فرعِ #81)، bun test tests/integration كاملةً",
+      "result": "2097 ناجح · 2 فاشل: WR-90 «provisional» (المدينةُ d8gate متروكة) وECO-008 (autovacuum غيرُ معطَّلٍ محلّيًّا كما في CI؛ ينجحُ وحدَه)"
+    },
+    {
+      "command": "على main: snapshot ← bun test d8-outbox-gate-per-recipient ← verify ← bun test booking-rating-db",
+      "result": "الحارسُ يفشلُ (d8gate)؛ booking-rating-db 10 ناجح · 1 فاشل"
+    },
+    {
+      "command": "على هذا الفرع: الأوامرُ نفسُها",
+      "result": "الحارسُ: لا مدينةَ متروكة (5 قبلَ وبعد)؛ booking-rating-db 11 ناجح · 0 فاشل؛ d8 3 ناجح"
+    },
+    {
+      "command": "bun test tests/unit/check-integration-city-leaks.test.ts",
+      "result": "4 ناجح · 0 فاشل"
+    }
+  ],
+  "not_done": [
+    "تسرُّبُ wr87e يخصُّ فرعَ #81 (WR-87) وأُصلحَ هناك في bfb58fd4",
+    "ECO-008 محلّيًّا يحتاجُ autovacuum = off كما في CI"
+  ]
+}
