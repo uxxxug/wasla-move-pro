@@ -2205,6 +2205,17 @@ export const ROLLBACK_DECLARATIONS: readonly RollbackDeclaration[] = [
     documentedIn: null,
   },
   {
+    migration: "20261224110000_wr_91_start_subscription_live_lock.sql",
+    change: "revoke_function:start_provider_subscription(5)",
+    why: "الهجرةُ `20261224110000` (`WR-91` تتمّة) تُعيدُ تعريفَ `start_provider_subscription` بالتوقيعِ والجوابِ نفسِهما، والتغييرُ الوحيدُ أنّها تأخذُ `pg_advisory_xact_lock(provider_subscription_live_lock_key(...))` قبلَ الإدراجِ وتُعيدُ قراءةَ مفتاحِ الإدمبوتنسيّةِ بعدَه، فلا ينتهي بدءٌ متزامنٌ بجمودِ `40P01`. والسحبُ بعدَه **إعادةُ قفلِ السطحِ كما كانَ لا تضييقٌ جديدٌ**: الدالّةُ مقفلةٌ عن `public/anon/authenticated` قبلَ التغييرِ وبعدَه. **والعودةُ بالكودِ وحدَه تكفي**: الشكلُ لم يتغيّر، والإصدارُ السابقُ لا يستدعي دالّةَ المفتاحِ الجديدة.",
+    breaksPreviousRelease: false,
+    rollbackPath: "code-only",
+    coupledDeploy: false,
+    owner: "منفّذ المستودع",
+    criticalPath: null,
+    documentedIn: null,
+  },
+  {
     migration: "20261221120500_wr_97_find_offering_lapsed_holds.sql",
     change: "revoke_function:move_find_offering(2)",
     why: "الهجرةُ `20261221120500` (`WR-97` تتمّة) تُعيدُ تعريفَ `move_find_offering` بالتوقيعِ والجوابِ نفسِهما، والتغييرُ الوحيدُ أنَّ `busy` لا يضمُّ طلبًا `requested` انقضت مهلتُه (`move_booking_hold_lapsed`) ولا إشغالَ موردٍ لطلبٍ كهذا. والسحبُ بعدَه **إعادةُ قفلِ السطحِ كما كانَ لا تضييقٌ جديدٌ**. **والعودةُ بالكودِ وحدَه تكفي**: الشكلُ لم يتغيّر، والإصدارُ السابقُ يقرأُ المصفوفةَ نفسَها.",

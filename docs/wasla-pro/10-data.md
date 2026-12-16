@@ -155,3 +155,10 @@ MOVE: هجراتُ التأجيل تصعدُ على قاعدةٍ فارغةٍ ب
 - `provider_subscriptions` — لقطةُ شروطٍ في `terms`، والحالاتُ السبع، وقيدُ `provider_subscriptions_one_live` (`EXCLUDE` جزئيّ)، و`legacy_subscription_id` (بلا مفتاحٍ أجنبيٍّ عمدًا: مفتاحٌ إلى `subscriptions` كانَ يمدُّ `truncate users … cascade` إلى سجلِّ الإلحاقِ فيرفضُه)، و`core_subscription_id`، و`idempotency_key` فريد.
 - `provider_subscription_usage(subscription_id, metric, period_start)`، و`provider_subscription_payment_results(subscription_id, payment_ref)`، و`provider_subscription_events` (إلحاقٌ فقط بمشغِّلٍ يرفضُ `update/delete/truncate`)، و`provider_subscription_ledger_intents` (`book = 'move_pro'`، مفتاحُ لا-تكرارٍ فريد، `pending/posted/failed`).
 - الدوالُّ (`security definer`، مسحوبةٌ من `public/anon/authenticated`): `define_provider_plan` · `approve_provider_plan` · `set_provider_plan_active` · `start_provider_subscription` · `record_provider_subscription_payment` · `change_provider_subscription` · `run_provider_subscription_cycle` · `consume_provider_usage` · `provider_subscription_entitled`؛ والعرضُ `provider_subscriptions_legacy_driver` (قراءةُ `subscriptions` القائمِ بلا مساس).
+
+## زيادةٌ 2026-12-16 — بدءُ الاشتراكِ بلا جمود (`WR-91` تتمّة)
+
+- `provider_subscription_live_lock_key(city_id, provider_ref, provider_type) → bigint` — مفتاحُ قفلٍ استشاريٍّ ثابت (`hashtextextended`) من المفتاحِ الطبيعيِّ للقيدِ `provider_subscriptions_one_live`؛ مسحوبةٌ من `public/anon/authenticated`.
+- `start_provider_subscription` (الهجرة `20261224110000_wr_91_start_subscription_live_lock.sql`) تأخذُ `pg_advisory_xact_lock` على هذا المفتاحِ قبلَ الإدراج، وتُعيدُ قراءةَ مفتاحِ الإدمبوتنسيّةِ بعدَ القفل. التوقيعُ والجوابُ لم يتغيّرا؛ لا جدولَ ولا عمودَ ولا صلاحيّة.
+- السبب: الفحصُ الاستبعاديُّ يقعُ بعدَ الإدراج، فمُدرِجانِ متزامنانِ ينتظرُ كلٌّ منهما الآخرَ فيقعُ `40P01` بدلَ `ALREADY_SUBSCRIBED` (CI على main، التشغيل 49749142961). التراجع: إعادةُ تعريفِ الدالّةِ من `20261224100000` ثمّ حذفُ دالّةِ المفتاح، بلا فقدِ بيانات.
+

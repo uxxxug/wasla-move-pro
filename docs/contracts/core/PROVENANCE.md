@@ -127,6 +127,8 @@ cd9d8369f35457abe8d86a5618b55801574ad0f4aa693208b2b73e9167265e51  core.fulfillme
 | `transport/core-v1.yaml` | `c775e1c3ee0e68973ad995c1273c18936e39dad6c9e0eb024b5516fc5a2d961d` | `CORE@15d470a` | طبقةُ ربطِ الحساباتِ في CORE (`b8fc6df`، ADR 0027، 2026-12-12) |
 | `transport/core-v1.yaml` | `aae30355a74d0a9b33ddef0fac403c30db39ddd8568af911ac4a61076232f36a` | `CORE@b8fc6df` | مراجعةُ تعارضاتِ ربطِ الحساباتِ في CORE (`fdfaca8`، دُمجَ في `992183e`، ADR 0031، 2026-12-12) |
 | `transport/core-v1.yaml` | `921158a8769176fbd232f7f9e31f06f495c4f42ddf3e01870470640add053ef3` | `CORE@992183e` | صلاحيّاتُ مستوى الأدواتِ في CORE (`POST /v1/tools/access/check` و`ToolPermission`، دُمجَ في `1e817af`، 2026-12-14) |
+| `transport/outbound-delivery.md` | `53205e913ba2f8ac1fdacfc03ed4ab207ee7dec37e44f569b32b58a637418237` | `CORE@f58a7e9` | قصرُ مساراتِ إدارةِ الاشتراكاتِ على `platform_admin` في CORE (`requirePlatformOperator`، F-AUTHZ-4، CORE #159، دُمجَ في `eb905ab`، 2026-12-16) |
+| `transport/core-v1.yaml` | `769528f4dcc22bf751aa85789893588d3b3f159204a9100410275193769d09ea` | `CORE@1e817af` | محوُ أساسِ الربطِ ومسارُ محوِ `legacy_id` في CORE (`POST /v1/account-links/erase` و`POST /v1/legacy-identities/erase`، ADR 0035، CORE #153، دُمجَ في `38d4275`، 2026-12-16) |
 
 ## البصمةُ محروسةٌ آليّاً الآنَ — ولِمَ صارَ ذلكَ لازماً
 
@@ -248,18 +250,31 @@ pin uxxxug/wasla-core 73f1467280d599286d431a2a43cb02ae3b595e81 contracts/events/
 `POST /v1/tools/access/check` والمخطَّطُ `ToolPermission` (`tools.execute`، `tools.approve`) لمستوى الأدوات
 (`wasla-tools`). والفرقُ **إضافةٌ محضةٌ** (+49 سطراً): لا حذفَ ولا تغييرَ لمسارٍ أو رمزِ رفضٍ قائم، ولا يستدعيه MOVE.
 
-| الحقل | القيمة |
-|---|---|
-| المستودعُ المصدرُ | `uxxxug/wasla-core` |
-| الالتزامُ المقروءُ منه | `1e817af5a20522db7c1bfbcfea4ae5f007a58899` (دمجُ CORE #130) |
-| ما تغيّرَ | المسارُ `POST /v1/tools/access/check` والمخطَّطُ `ToolPermission` |
-| أثرُه على MOVE | لا شيءَ في الشيفرة: MOVE لا يستدعي مستوى الأدوات |
-
-```
-769528f4dcc22bf751aa85789893588d3b3f159204a9100410275193769d09ea  transport/core-v1.yaml
-```
+المصدرُ `uxxxug/wasla-core@1e817af5a20522db7c1bfbcfea4ae5f007a58899` (دمجُ CORE #130)؛ وبصمتُه (`769528f4…`) نُسِخَت في 2026-12-16 إلى جدولِ البصماتِ المنسوخةِ.
 
 وبصمةُ `992183e` (`921158a8…`) لم تُمحَ: نُقِلَت إلى جدولِ البصماتِ المنسوخةِ.
+
+## إعادةُ نقلِ عقدِ النقلِ — محوُ أساسِ الربط (2026-12-16)
+
+مُقابِلُ الطزاجةِ في `verify` حكمَ على `transport/core-v1.yaml` بالتقادمِ بعدَ دمجِ CORE #153 (`38d42751215ad7e5e3dfc66c66cfc3d052f87e71`): المساران `POST /v1/account-links/erase` و`POST /v1/legacy-identities/erase` ومخطَّطاتُهما (ADR 0035)،
+**إضافةٌ محضةٌ** (+156 سطراً) بلا حذفٍ ولا تغييرٍ لمسارٍ قائم. لا يستدعيهما MOVE على `main` بعد (التبنّي في `waslah-app/move-pro#81`).
+
+```
+900aeb5b86926b0d71e4400f824bce7bdfd9808c98ed253a931728cee3c954cf  transport/core-v1.yaml
+```
+
+## إعادةُ نقلِ عقدِ التسليمِ الصادرِ — مُشغِّلُ المنصّة (2026-12-16)
+
+مُقابِلُ الطزاجةِ في `verify` حكمَ على `transport/outbound-delivery.md` بالتقادمِ بعدَ دمجِ CORE #159
+(`eb905abe3d47979ee85ca2d08365dda36819381e`): فقرةُ «Operating it» صارت تشترطُ معَ الصلاحيّةِ دورَ `platform_admin`
+لمساراتِ `/v1/event-subscriptions` و`/v1/event-deliveries` (`requirePlatformOperator`، تدقيقُ F-AUTHZ-4). نثرٌ (+7 −2)
+بلا مسارٍ ولا حقلٍ ولا رمزِ رفضٍ جديد، ولا أثرَ على شيفرةِ MOVE: لا يستدعي مساراتِ إدارةِ الاشتراكاتِ في CORE.
+
+```
+92da4c7313be3582399dd5ca94d4bef5535e8d880a0889e7e120e65ab61015e9  transport/outbound-delivery.md
+```
+
+وبصمةُ `f58a7e9` (`53205e9…`) لم تُمحَ: نُقِلَت إلى جدولِ البصماتِ المنسوخةِ.
 
 ## لماذا نُسخةٌ في المستودعِ، لا قراءةٌ من CORE وقتَ البناءِ
 
@@ -308,8 +323,8 @@ pin uxxxug/wasla-core 511624b3439c51558dcf9e126d27fc1d2377f280 contracts/events/
 pin uxxxug/wasla-core 511624b3439c51558dcf9e126d27fc1d2377f280 contracts/events/move.job.accepted.v1.schema.json -> move.job.accepted.v1.schema.json
 pin uxxxug/wasla-core 511624b3439c51558dcf9e126d27fc1d2377f280 contracts/events/move.job.completed.v1.schema.json -> move.job.completed.v1.schema.json
 pin uxxxug/wasla-core 511624b3439c51558dcf9e126d27fc1d2377f280 contracts/events/move.job.rejected.v1.schema.json -> move.job.rejected.v1.schema.json
-pin uxxxug/wasla-core 1e817af5a20522db7c1bfbcfea4ae5f007a58899 contracts/openapi/core-v1.yaml -> transport/core-v1.yaml
-pin uxxxug/wasla-core f58a7e9416901ee4cb671a7ae88b96c8093963be docs/outbound-delivery.md -> transport/outbound-delivery.md
+pin uxxxug/wasla-core 38d42751215ad7e5e3dfc66c66cfc3d052f87e71 contracts/openapi/core-v1.yaml -> transport/core-v1.yaml
+pin uxxxug/wasla-core eb905abe3d47979ee85ca2d08365dda36819381e docs/outbound-delivery.md -> transport/outbound-delivery.md
 ```
 
 وهذه الأسطرُ محروسةٌ بـ`scripts/check-vendored-contract-pins.ts`: ملفٌّ منقولٌ بلا
@@ -349,9 +364,8 @@ pin uxxxug/wasla-core f58a7e9416901ee4cb671a7ae88b96c8093963be docs/outbound-del
 | ما تغيّرَ دلاليًّا | إضافيٌّ: سياجُ `claim_token` للعاملِ المتأخّر (B-26)، وإحياءُ الطابورِ الميّت (B-27)، والإيقافُ يعني «أوقفِ الإرسال» (B-28)، وتوسّعُ OpenAPI بمساراتٍ وردودٍ لا يستهلكُها MOVE اليوم |
 | أثرُه على MOVE | لا شيء في الشيفرة: `scripts/check-core-contract-parity.ts` ✓ بعدَ النقل (ثوابتُ الناقلِ مطابقةٌ). ولا مرورَ حيَّ أصلًا (CORE غيرُ منشور) |
 
-```
-53205e913ba2f8ac1fdacfc03ed4ab207ee7dec37e44f569b32b58a637418237  transport/outbound-delivery.md
-```
+> بصمةُ `transport/outbound-delivery.md` في هذا القسمِ (`53205e9…`) نُسِخَت في 2026-12-16 إلى جدولِ البصماتِ المنسوخةِ؛
+> النافذةُ الآنَ في «إعادةُ نقلِ عقدِ التسليمِ الصادرِ — مُشغِّلُ المنصّة».
 
 > بصمةُ `transport/core-v1.yaml` في هذا القسمِ (`2022d4e…`) نُسِخَت في 2026-12-10 إلى جدولِ البصماتِ المنسوخةِ؛
 > النافذةُ الآنَ في «إعادةُ نقلِ عقدِ النقلِ — قراءةُ الهويّةِ بالمعرّف».
