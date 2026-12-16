@@ -1,3 +1,5 @@
+> **2026-12-15 — `WR-NONE`: توقّعُ SQLSTATE لقيودِ `RESTRICT` على PostgreSQL 18** (الحزمة `wr-none-pg18-restrict-sqlstate-20261215` · **اختبارٌ فقط؛ لا نشرَ ولا تغييرَ مخطّط**): `tests/integration/wr-62-tombstones-restrict.test.ts` كان يفشلُ على PostgreSQL 18.7 (`23001` بدلَ `23503`) لأنّ PostgreSQL 18 يرفعُ `restrict_violation` لرفضِ `ON DELETE RESTRICT`. صارَ التوقّعُ تابعًا لـ`server_version_num`. CI والإنتاجُ على PostgreSQL 17 فلا يتغيّرُ سلوكٌ؛ والترقيةُ إلى 18 تستلزمُ مراجعةَ معالجاتِ `23503`.
+
 > **2026-12-15 — `WR-NONE`: `@xuuux-voox` المالكُ الوحيدُ لكلِّ مسار (حوكمةٌ فقط):** لم يكن في المستودعِ `CODEOWNERS`، فلم يكن لشرطِ `require_code_owner_review` ما يفرضه. أُضيف `.github/CODEOWNERS` بقاعدةٍ واحدة `* @xuuux-voox`، والسياسةُ وحدودُها في [`docs/governance/REVIEW_POLICY.md`](docs/governance/REVIEW_POLICY.md). لا تغييرَ في الـruleset.
 
 > **2026-12-10 — `WR-NONE`: اعتمادُ بصمتَي سيرَي البوابةِ بعدَ ترقيةِ `actions/checkout`/`setup-node` إلى v7 (الخطوة 1 من 2، حوكمةٌ فقط):** `tools/doc-gate/WORKFLOW_PINS.json` يقبلُ البصمتين الجديدتين بجانبِ القديمتين؛ التفاصيلُ في `docs/governance/ACTION_PINNING.md`. الخطوة 2 ترقّي الملفّين ويُغلَقُ #29 مستبدَلاً.
