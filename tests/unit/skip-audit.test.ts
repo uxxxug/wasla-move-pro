@@ -1119,7 +1119,8 @@ describe("السجلُّ الحقيقيُّ — أرقامٌ مقيسةٌ مُث
     // زيادةٌ (WR-88 · ربطُ المدنِ بجغرافيا CORE · 2026-12-13): 259 — ملفُّ `tests/integration/core-geography-link-db.test.ts`.
     // زيادةٌ (WR-91 · اشتراكاتُ المزوّدين · 2026-12-13): 260 — ملفُّ `tests/integration/provider-subscriptions-db.test.ts`.
     // زيادةٌ (WR-87 · رحلةُ ربطِ CORE الحيّة · دمجُ main بعد WR-91 · 2026-12-16): 261 — ملفُّ `tests/core-live/core-account-link-live.test.ts`.
-    expect(SKIP_REGISTRY).toHaveLength(261);
+    // زيادةٌ (WR-87 · مسارُ المحوِ عندَ CORE · 2026-12-16): 262 — ملفُّ `tests/integration/core-erasure-requests-db.test.ts`.
+    expect(SKIP_REGISTRY).toHaveLength(262);
     // زيادةٌ (WR-39 · المحوُ الفوريُّ للوسائطِ · 2026-11-04): 227 —
     // `wr-39-erasure-media-purge.test.ts` (ستُّ حالاتٍ على PostgreSQL حقيقيٍّ
     // في وظيفةِ التكاملِ).
@@ -1189,7 +1190,8 @@ describe("السجلُّ الحقيقيُّ — أرقامٌ مقيسةٌ مُث
     // زيادةٌ (WR-88 · ربطُ المدنِ بجغرافيا CORE · 2026-12-13): 2120 — حالاتُ `core-geography-link-db.test.ts` الثلاث.
     // زيادةٌ (WR-91 · اشتراكاتُ المزوّدين · 2026-12-13): 2132 — حالاتُ `provider-subscriptions-db.test.ts` الاثنتا عشرة.
     // دمجُ main (بعد WR-91) في WR-87 (2026-12-16): المجموعُ 2140 = 2132 من main + حالاتُ `core-account-link-live.test.ts` الثماني.
-    expect(SKIP_REGISTRY.reduce((sum, entry) => sum + entry.skipped, 0)).toBe(2140);
+    // زيادةٌ (WR-87 · مسارُ المحوِ عندَ CORE · 2026-12-16): 2146 — حالاتُ `core-erasure-requests-db.test.ts` الستّ.
+    expect(SKIP_REGISTRY.reduce((sum, entry) => sum + entry.skipped, 0)).toBe(2146);
     // زيادةٌ (WR-42 · التدخّلُ الإداريُّ · 2026-11-04): 1834 — حالاتُ
     // `wr-42-admin-order-intervention.test.ts` الثماني، ثمَّ 1836 بعدَ ملاحظتَي
     // المراجعةِ: حالتا `NULL` و`scheduled`.

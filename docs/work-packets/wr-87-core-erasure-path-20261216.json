@@ -1,0 +1,81 @@
+{
+  "id": "wr-87-core-erasure-path-20261216",
+  "goal": "WR-87 (تتمّة): مسارُ محوٍ مستقلٌّ لـMove Pro عندَ CORE متوافقٌ مع عقدِ Core #153 (ADR 0035) — محوُ الحسابِ يودِعُ طلبَي account_link وlegacy_identity في معاملتِه، وعاملٌ مطفأٌ افتراضيًّا يرسلُهما ويسجّلُ pending/retained/complete/failed_contract بسجلٍّ إلحاقيّ، ولا يُعلَنُ اكتمالٌ قبلَ erasure_complete=true.",
+  "canonical_source": [
+    "docs/roadmap/execution/STATUS.md",
+    "docs/wasla-pro/19-identity-link.md",
+    "docs/adr/0341-resume-core-integration-independent-product-identity.md"
+  ],
+  "implementation": [
+    ".env.example",
+    "apps/workers/src/container.ts",
+    "packages/application/privacy/core-erasure-dispatch.ts",
+    "packages/infrastructure/db/schema-contract.ts",
+    "packages/infrastructure/privacy/postgres-core-erasure-store.ts",
+    "packages/infrastructure/wasla/core-erasure-client.ts",
+    "packages/shared/config/erasure-policy.ts",
+    "packages/shared/config/retention-policy.ts",
+    "scripts/check-erasure-policy.ts",
+    "scripts/lib/skip-registry.ts",
+    "scripts/lib/wasla-boundary-registry.ts",
+    "scripts/lib/wasla-migration-matrix.ts",
+    "supabase/migrations/20261227100000_wr_87_core_erasure_requests.sql",
+    "tests/core-live/core-account-link-live.test.ts",
+    "tests/integration/core-erasure-requests-db.test.ts",
+    "tests/unit/check-erasure-policy.test.ts",
+    "tests/unit/check-migration-matrix.test.ts",
+    "tests/unit/core-erasure-client.test.ts",
+    "tests/unit/core-erasure-dispatch.test.ts",
+    "tests/unit/skip-audit.test.ts",
+    "docs/work-packets/wr-87-core-erasure-path-20261216.json"
+  ],
+  "state": [
+    "docs/SYSTEM_STATE.md"
+  ],
+  "roadmap": [
+    "ROADMAP.md"
+  ],
+  "affected_docs": [
+    "docs/migration/matrix.md",
+    "docs/roadmap/execution/STATUS.md",
+    "docs/wasla-pro/14-test-log.md",
+    "docs/wasla-pro/19-identity-link.md",
+    "docs/wasla/boundary-audit.md"
+  ],
+  "decision": "الاتّجاهُ دفعٌ من Move بعقدِ Core #153 على 7440013ae6fedbb24876242ad965dcc87bfa9e99: POST /v1/account-links/erase وPOST /v1/legacy-identities/erase بمفتاحِ users.id وسببٍ ثابت، بلا Idempotency-Key. 429/502/503/504/شبكة ⇒ إعادة؛ 500 وكلُّ رفضٍ آخرَ ومخالفةُ العقد ⇒ failed_contract نهائيّ؛ erasure_complete=false ⇒ retained وإعادةُ فحص. الإرسالُ خلفَ MOVE_CORE_ERASURE=enabled؛ لا ملءَ لحساباتٍ مُحِيَت قبلَ الهجرة ولا مدّةَ استبقاء (قراراتُ مالك).",
+  "tests": [
+    "tests/integration/core-erasure-requests-db.test.ts",
+    "tests/unit/core-erasure-client.test.ts",
+    "tests/unit/core-erasure-dispatch.test.ts",
+    "tests/unit/check-erasure-policy.test.ts"
+  ],
+  "evidence": [
+    {
+      "command": "TEST_DATABASE_URL=postgres://…/mp87e bun test tests/integration/core-erasure-requests-db.test.ts",
+      "result": "6/6 ×3 على PostgreSQL 18.7 محلّيًّا بكلِّ الهجرات (437)"
+    },
+    {
+      "command": "TEST_DATABASE_URL=… bun test $(rg -l 'erase_my_account|eraseMyAccount|export_my_data|exportMyData|move_core' tests/integration)",
+      "result": "225 pass · 0 fail عبرَ 21 ملفًّا"
+    },
+    {
+      "command": "bun test tests/unit",
+      "result": "8112 pass · 0 fail"
+    },
+    {
+      "command": "bun run typecheck && biome check .",
+      "result": "نظيفان"
+    },
+    {
+      "command": "bun run check:* (عدا coverage وproduction-readiness وdependency-advisories) وcheck-migrations وcheck-rollback-safety",
+      "result": "كلُّها ناجحةٌ عدا core-contract-freshness (المخرجُ 3: لا نسخةَ CORE مُمرَّرةً محلّيًّا — حكمُه في CI)"
+    }
+  ],
+  "not_done": [
+    "تفعيلُ MOVE_CORE_ERASURE ورمزُ خدمةِ wasla-move الإنتاجيّ (قرارُ مالك).",
+    "طلباتٌ لحساباتٍ مُحِيَت قبلَ 20261227100000 (قرارُ مالك).",
+    "مدّةُ استبقاءِ الطلبِ المكتمل (pending-decision، قرارُ مالك).",
+    "دمجُ CORE #153 ثمّ إعادةُ تضمينِ contracts/core-v1.yaml وتحويلُ مدخلِ سجلِّ CORE من planned؛ ورحلةٌ حيّةٌ على خادمِ CORE حقيقيّ (UNVERIFIED).",
+    "النشرُ والهجرةُ الإنتاجيّة."
+  ]
+}
