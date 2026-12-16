@@ -1188,8 +1188,11 @@ describe("السجلُّ الحقيقيُّ — أرقامٌ مقيسةٌ مُث
     // زيادةٌ (WR-97 تتمّة · قراءةُ العرضِ بلا طلبٍ ميّت · 2026-12-14): 2117 — حالةٌ تاسعةٌ في الملفِّ نفسِه.
     // زيادةٌ (WR-88 · ربطُ المدنِ بجغرافيا CORE · 2026-12-13): 2120 — حالاتُ `core-geography-link-db.test.ts` الثلاث.
     // زيادةٌ (WR-91 · اشتراكاتُ المزوّدين · 2026-12-13): 2132 — حالاتُ `provider-subscriptions-db.test.ts` الاثنتا عشرة.
-    // دمجُ main (بعد WR-91) في WR-87 (2026-12-16): المجموعُ 2140 = 2132 من main + حالاتُ `core-account-link-live.test.ts` الثماني.
-    expect(SKIP_REGISTRY.reduce((sum, entry) => sum + entry.skipped, 0)).toBe(2140);
+    // دمجُ main (بعد WR-88) في WR-91 (2026-12-15): المجموعُ 2132 = 2120 من main + الاثنتا عشرة.
+    // زيادةٌ (WR-91 تتمّة · بدءٌ متزامنٌ بلا جمود · 2026-12-16): 2134 — حالتا القفلِ الاستشاريِّ
+    // والسباقِ المكرَّرِ في `provider-subscriptions-db.test.ts`.
+    // دمجُ main (بعد WR-91 تتمّة) في WR-87 (2026-12-16): المجموعُ 2142 = 2134 من main + حالاتُ `core-account-link-live.test.ts` الثماني.
+    expect(SKIP_REGISTRY.reduce((sum, entry) => sum + entry.skipped, 0)).toBe(2142);
     // زيادةٌ (WR-42 · التدخّلُ الإداريُّ · 2026-11-04): 1834 — حالاتُ
     // `wr-42-admin-order-intervention.test.ts` الثماني، ثمَّ 1836 بعدَ ملاحظتَي
     // المراجعةِ: حالتا `NULL` و`scheduled`.
