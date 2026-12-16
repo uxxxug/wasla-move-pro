@@ -14,7 +14,11 @@
   ],
   "state": ["docs/SYSTEM_STATE.md"],
   "roadmap": ["ROADMAP.md"],
-  "affected_docs": ["docs/wasla-pro/10-data.md", "docs/wasla-pro/14-test-log.md"],
+  "affected_docs": [
+    "docs/wasla-pro/10-data.md",
+    "docs/wasla-pro/14-test-log.md",
+    "docs/roadmap/execution/STATUS.md"
+  ],
   "decision": "قرارٌ هندسيٌّ داخلَ حدودِ التفويض (توجيهُ المنسّق): قفلٌ استشاريٌّ pg_advisory_xact_lock على المفتاحِ الطبيعيِّ للقيدِ الاستبعاديّ قبلَ الإدراج، وإعادةُ قراءةِ مفتاحِ الإدمبوتنسيّةِ بعدَه. مرفوض: التقاطُ deadlock_detected (المعاملةُ الضحيّةُ تُلغى وخطأُ الجمودِ يُكتشَفُ بعدَ deadlock_timeout)، وSERIALIZABLE (يُحوِّلُ الجمودَ إلى 40001 يحتاجُ إعادةَ محاولةٍ عندَ كلِّ مستدعٍ)، وتعديلُ الهجرةِ المطبّقة (ممنوع؛ الإنتاجُ يطبّقُ بـ--from).",
   "tests": ["tests/integration/provider-subscriptions-db.test.ts"],
   "evidence": [
