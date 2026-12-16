@@ -1,0 +1,38 @@
+{
+  "id": "sec-15-deps-vite-8-3-7-20261216",
+  "goal": "إغلاقُ نشرةٍ أمنيّةٍ جديدةٍ بشدّةِ «critical» على vite (GHSA-p4f5-76q4-ffq7، خادمُ التطويرِ المكشوفُ على الشبكةِ يسمحُ بتنفيذِ شيفرةٍ عن بُعد، نُشرَت 2026-12-16) أسقطَ بها حارسُ SEC-15 (`check-dependency-advisories`) وظيفةَ verify على كلِّ PR دونَ تغييرٍ في الشيفرة؛ الإصلاحُ في 8.3.7 على الخطِّ الثانويِّ الحاليّ.",
+  "canonical_source": ["scripts/check-dependency-advisories.ts"],
+  "implementation": [
+    "apps/miniapp/package.json",
+    "bun.lock",
+    "package-lock.json",
+    "docs/work-packets/sec-15-deps-vite-8-3-7-20261216.json"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [],
+  "decision": "vite 8.3.4 ← 8.3.7 (أوّلُ نسخةٍ مُصلَحةٍ على 8.3) والنطاقُ `^8.3.7` في apps/miniapp. التبعيّاتُ الانتقاليّةُ في bun.lock تتبعُ نطاقاتِ vite 8.3.7 نفسِها: rolldown 1.2.13 ← 1.2.19 وpostcss 8.5.29 ← 8.5.35 وsource-map-js 1.2.2 ← 1.3.0، وربطاتُ rolldown الاختياريّةُ لمنصّةِ wasm32-wasi (@emnapi/* و@napi-rs/wasm-runtime و@tybys/wasm-util وtslib) لا تُثبَّتُ على linux. في package-lock.json سطرا vite وحدَهما. لا ترقيةَ ثانويّةَ إلى 8.4، ولا تغييرَ في الشيفرة، ولا إقرارَ في سجلِّ النشرات.",
+  "tests": [
+    "bun run scripts/check-dependency-advisories.ts — خرقٌ واحدٌ «critical» على main (exit 1) ثمَّ 0 نشرةً على هذا الفرع (exit 0)",
+    "bun audit — No vulnerabilities found",
+    "bun run build:miniapp · check-performance-budget · measure-first-paint · check-single-origin-assets · check-css-class-coverage",
+    "biome check · tsc · bun install --frozen-lockfile"
+  ],
+  "evidence": [
+    {
+      "command": "على main d0d5dd59: bun run scripts/check-dependency-advisories.ts",
+      "result": "✗ 1 خرق: audit.no-unacknowledged — critical على vite (GHSA-p4f5-76q4-ffq7)"
+    },
+    {
+      "command": "على هذا الفرع: الأمرُ نفسُه وbun audit",
+      "result": "✓ 0 نشرةً عندَ الحدِّ أو فوقَه · No vulnerabilities found (122 حزمة)"
+    }
+  ],
+  "constraints": [
+    "لا ترقيةَ رئيسيّةَ ولا ثانويّة",
+    "لا تغييرَ في الكودِ التنفيذيّ",
+    "لا إقرارَ يُخفي النشرة"
+  ],
+  "limitations": "لم يُنشَر: النشرُ بموافقةِ المالكِ الصريحة. خادمُ تطويرِ vite لا يعملُ في الإنتاج (Mini App تُبنى ملفّاتٍ ثابتة)، فالأثرُ على أجهزةِ التطويرِ وCI؛ هذا وصفٌ للنشرة لا قياسٌ لاستغلال.",
+  "not_done": ["ترقيةُ vite إلى 8.4 خارجَ النطاق"]
+}
