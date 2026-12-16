@@ -112,6 +112,20 @@ export const SKIP_REGISTRY: readonly SkipEntry[] = [
     whyNotRun: null,
   },
   {
+    file: "tests/core-live/core-erasure-live.test.ts",
+    suites: ["ADR 0035 — عميلُ المحوِ في Move Pro أمامَ CORE حقيقيّ"],
+    skipped: 5,
+    gate: "CORE_LIVE_URL",
+    reason:
+      "يُثبِتُ أنّ عميلَ المحوِ في Move Pro ومُحلِّلَيه يقبلانِ ما يُجيبُ به CORE حقيقيٌّ عندَ دمجِ Core #153: محوُ أساسِ ربطٍ كاملًا وتكرارُه بلا شيء، وحسابٌ لم يرَه CORE، وتحريرُ مفتاحِ Move القديمِ وتكرارُه، واحتجازُ قناةٍ يربطُها حسابٌ نشطٌ (`active_link:wasla-move`) ثمّ اكتمالُها بمحوِ الحساب، ورفضُ اعتمادٍ غيرِ `wasla-move` (403). البديلُ يُصدِّقُ ما تصوَّرناه عن العقدِ لا ما يفعلُه CORE.",
+    activation:
+      "`scripts/ci/core-live-up.sh` نفسُه (لا يحتاجُ `TEST_DATABASE_URL`). يفعلُه CI في الوظيفةِ «رحلةُ ربطِ CORE الحيّة (WR-87)» ضمنَ `bun run test:core-live`.",
+    owner: "منفّذ المستودع",
+    criticalPath: "الهويةُ والجلسةُ والصلاحيات",
+    runsIn: "رحلةُ ربطِ الحسابِ بـCORE على خادمِ CORE حقيقيٍّ وPostgreSQL حقيقيّ (WR-87)",
+    whyNotRun: null,
+  },
+  {
     file: "tests/e2e/ride-soak.test.ts",
     suites: ["صمود: ثلاثون رحلة متتابعة بلا تدخّل"],
     skipped: 3,
