@@ -449,6 +449,96 @@ describeIf("WR-91 — اشتراكاتُ مقدّمي الخدمةِ على قا
     expect((await start(planId, provider("other"), at(0), key)).error).toBe("IDEMPOTENCY_CONFLICT");
   });
 
+  // تتمّةُ WR-91: الفحصُ الاستبعاديُّ وحدَه كان ينتهي بجمودٍ (`40P01`) حينَ يُدرِجُ متسابقانِ معًا
+  // (CI على main، التشغيل 49749142961). هذا الاختبارُ حتميٌّ: يمسكُ مفتاحَ القفلِ في معاملةٍ مفتوحة
+  // ويثبتُ أنّ البدءَ **ينتظرُ القفلَ الاستشاريَّ** قبلَ الإدراج، لا أنّه يُدرِجُ ثمّ يتصادم.
+  it("البدءُ يأخذُ القفلَ الاستشاريَّ لمفتاحِ (المدينة، المزوّد، الفئة) قبلَ الإدراج", async () => {
+    const planId = await livePlan("vehicle_owner");
+    const ref = provider("lock");
+    const holder = createSql({ connectionString: requiredUrl(), max: 1 });
+    const caller = createSql({ connectionString: requiredUrl(), max: 1 });
+    let release: () => void = () => {};
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    try {
+      let locked: () => void = () => {};
+      const held = new Promise<void>((resolve) => {
+        locked = resolve;
+      });
+      const holding = holder.begin(async (tx) => {
+        await tx`select pg_advisory_xact_lock(
+          provider_subscription_live_lock_key(${cityId}::uuid, ${ref}, 'vehicle_owner'))`;
+        locked();
+        await released;
+      });
+      await held;
+      const callerPid = (await caller<{ pid: number }[]>`select pg_backend_pid() as pid`)[0]?.pid;
+      let settled = false;
+      const pending = caller<{ r: Json }[]>`
+        select start_provider_subscription(${cityId}::uuid, ${ref}, ${planId}::uuid,
+          ${crypto.randomUUID()}, ${at(0)}) as r`.then((rows) => {
+        settled = true;
+        return rows[0]?.r;
+      });
+      let waiting = 0;
+      for (let i = 0; i < 100 && waiting === 0; i++) {
+        await Bun.sleep(20);
+        const w = await sql<{ n: number }[]>`
+          select count(*)::int as n from pg_locks
+           where pid = ${callerPid ?? -1} and locktype = 'advisory' and not granted`;
+        waiting = w[0]?.n ?? 0;
+      }
+      expect(waiting).toBe(1);
+      expect(settled).toBe(false);
+      release();
+      await holding;
+      const result = await pending;
+      expect(result?.ok).toBe(true);
+      expect(result?.created).toBe(true);
+    } finally {
+      release();
+      await holder.end();
+      await caller.end();
+    }
+  });
+
+  it("سباقُ البدءِ مكرَّرًا 50 جولة × 8 متسابقين ⇒ في كلِّ جولةٍ نجاحٌ واحدٌ و7 ALREADY_SUBSCRIBED، ولا جمود", async () => {
+    const planId = await livePlan("vehicle_owner");
+    const racers = Array.from({ length: 8 }, () =>
+      createSql({ connectionString: requiredUrl(), max: 1 }),
+    );
+    try {
+      await Promise.all(racers.map((c) => c`select 1`));
+      const failures: string[] = [];
+      for (let round = 0; round < 50; round++) {
+        const ref = provider(`storm-${round}`);
+        const settled = await Promise.allSettled(
+          racers.map(
+            (c) => c<{ r: Json }[]>`
+              select start_provider_subscription(${cityId}::uuid, ${ref}, ${planId}::uuid,
+                ${crypto.randomUUID()}, ${at(0)}) as r`,
+          ),
+        );
+        const values = settled.flatMap((s) => (s.status === "fulfilled" ? [s.value[0]?.r] : []));
+        for (const s of settled) {
+          if (s.status === "rejected") {
+            const reason = s.reason as { code?: string; message?: string };
+            failures.push(
+              `round ${round}: ${reason.code ?? ""} ${reason.message ?? String(s.reason)}`,
+            );
+          }
+        }
+        const ok = values.filter((r) => r?.ok).length;
+        const already = values.filter((r) => r?.error === "ALREADY_SUBSCRIBED").length;
+        if (ok !== 1 || already !== 7) failures.push(`round ${round}: ok=${ok} already=${already}`);
+      }
+      expect(failures).toEqual([]);
+    } finally {
+      await Promise.all(racers.map((c) => c.end()));
+    }
+  }, 120_000);
+
   it("سجلُّ الأحداثِ للإلحاقِ فقط ويحملُ كلَّ انتقال", async () => {
     const planId = await livePlan("delivery_courier");
     const id = await activeSubscription(planId, provider("audit"), at(0));
