@@ -367,3 +367,12 @@ image line, مع تحقّقٍ داخليٍّ من أنّ النصَّ تغيّر
 - **القياس:** على الأصل: 13 ناجح · 1 فاشل (17.12)، و12 ناجح · 2 فاشل (18.7). بعدَ الإصلاح: 14 ناجح · 0 فاشل ثلاثَ مرّاتٍ على كلٍّ من 17.12 و18.7؛ و200 جولةٍ ⇒ صفرُ جمودٍ على كليهما.
 - **الضابطُ السلبيّ:** حذفُ `pg_advisory_xact_lock` ⇒ الاختباران يفشلان؛ ومفتاحٌ يضمُّ مفتاحَ الإدمبوتنسيّة (لا يسلسلُ المتسابقين) ⇒ الاختباران يفشلان.
 
+
+## 2026-12-17 — صورُ CI من mirror.gcr.io بالبصمة (عطلُ Docker Hub، مؤقّت)
+
+- **العَرَض:** منذ 2026-12-16 نحو 20:38 UTC تفشلُ «Initialize containers» في كلِّ وظيفةٍ تسحبُ من Docker Hub: `authentication required - incorrect username or password` ثمّ `toomanyrequests: too many failed login attempts`. التشغيل 49903585009 على main أُعيدَ مرّةً بالنتيجةِ نفسِها. لا يسجّلُ أيُّ workflow هنا دخولًا إلى Docker Hub.
+- **القرار:** وافقَ المالكُ على `mirror.gcr.io` مصدرًا مؤقّتًا بشروط: البصماتُ نفسُها، ولا tag متغيّر، وبصمةٌ غائبةٌ تُفشِلُ الفحص.
+- **التغيير:** 6 حاوياتِ `postgis/postgis:17-3.5@sha256:01a6…`، و`redis:7-alpine@sha256:7f7d…`، و`hiett/serverless-redis-http@sha256:5b0b…` ← `mirror.gcr.io/...@` البصمة نفسها. وظيفةُ F5-06 تسحبُ `oven/bun@sha256:3aa040e5…` وتوسمُها `oven/bun:1.4.5` محلّيًّا، وتضيفُ `.github/ci/compose.f5-06.mirror.yaml` (postgis 01a6، وredis 7f7d، وhaproxy:2.8-alpine `b70773e0…`). `docker-compose.f5-06.yml` وملفّاتُ Dockerfile بلا تغيير.
+- **التحقّقُ قبلَ التعديل:** جُلبَت كلُّ بصمةٍ من Docker Hub ومن mirror.gcr.io: بايتاتُ الـmanifest متطابقة، وSHA-256 يساوي البصمة، ونسخةُ linux/amd64 موجودةٌ في المرآة.
+- **الاستعادة:** احذف البادئةَ `mirror.gcr.io/` (فتعودُ المراجعُ إلى Docker Hub بالبصمةِ نفسِها)، ثمّ احذف `.github/ci/compose.f5-06.mirror.yaml` ووسيطَ `-f` الخاصَّ به وخطوةَ سحبِ oven/bun.
+- **الحَكَم:** تشغيلُ CI على هذا الطلب.
