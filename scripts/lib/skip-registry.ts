@@ -2000,6 +2000,20 @@ export const SKIP_REGISTRY: readonly SkipEntry[] = [
     whyNotRun: null,
   },
   {
+    file: "tests/integration/runtime-role-least-privilege.test.ts",
+    suites: ["SEC-10 — دورُ التشغيلِ يكتبُ ولا يملكُ ولا يُفرِّغُ ولا يُغيِّرُ المخطّط"],
+    skipped: 7,
+    gate: "TEST_DATABASE_URL",
+    reason:
+      "يُثبِت أنّ دورَ التشغيلِ `wasla_move_runtime` (SEC-10) يكتبُ ويقرأُ ولا يملكُ ولا يُفرِّغُ ولا يُغيِّرُ المخطّطَ ولا يُطفئُ زنادًا، على PostgreSQL حقيقيّةٍ بالهجرات مطبَّقة. ولا يُثبَت ذلك ببديلٍ في الذاكرة: المقصودُ رفضُ المحرّكِ نفسِه بـ`42501`، لا نصُّ الهجرة.",
+    activation:
+      "تُضبَط TEST_DATABASE_URL على قاعدةٍ حقيقيّةٍ بالهجرات مطبَّقة وبدورٍ خارقٍ يستطيعُ `set local role`. يفعله CI في الوظيفة «تكامل على PostgreSQL حقيقي»، ويفعله المطوّرُ محلّياً بحاويةِ postgres.",
+    owner: "منفّذ المستودع",
+    criticalPath: "الهويةُ والجلسةُ والصلاحيات",
+    runsIn: "اختبارات التكامل على قاعدة حقيقية",
+    whyNotRun: null,
+  },
+  {
     file: "tests/integration/request-correlation.test.ts",
     suites: ["ارتباطُ الطلبِ يصلُ القاعدةَ — F8-01"],
     skipped: 8,

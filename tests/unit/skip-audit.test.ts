@@ -1118,7 +1118,8 @@ describe("السجلُّ الحقيقيُّ — أرقامٌ مقيسةٌ مُث
     // زيادةٌ (WR-97 · مهلةُ الحجزِ المعلَّق · 2026-12-14): 258 — ملفُّ `tests/integration/booking-hold-expiry-db.test.ts`.
     // زيادةٌ (WR-88 · ربطُ المدنِ بجغرافيا CORE · 2026-12-13): 259 — ملفُّ `tests/integration/core-geography-link-db.test.ts`.
     // زيادةٌ (WR-91 · اشتراكاتُ المزوّدين · 2026-12-13): 260 — ملفُّ `tests/integration/provider-subscriptions-db.test.ts`.
-    expect(SKIP_REGISTRY).toHaveLength(260);
+    // زيادةٌ (SEC-10 · دورُ التشغيلِ الأدنى · 2026-12-16): 261 — ملفُّ `tests/integration/runtime-role-least-privilege.test.ts`.
+    expect(SKIP_REGISTRY).toHaveLength(261);
     // زيادةٌ (WR-39 · المحوُ الفوريُّ للوسائطِ · 2026-11-04): 227 —
     // `wr-39-erasure-media-purge.test.ts` (ستُّ حالاتٍ على PostgreSQL حقيقيٍّ
     // في وظيفةِ التكاملِ).
@@ -1187,7 +1188,8 @@ describe("السجلُّ الحقيقيُّ — أرقامٌ مقيسةٌ مُث
     // زيادةٌ (WR-88 · ربطُ المدنِ بجغرافيا CORE · 2026-12-13): 2120 — حالاتُ `core-geography-link-db.test.ts` الثلاث.
     // زيادةٌ (WR-91 · اشتراكاتُ المزوّدين · 2026-12-13): 2132 — حالاتُ `provider-subscriptions-db.test.ts` الاثنتا عشرة.
     // دمجُ main (بعد WR-88) في WR-91 (2026-12-15): المجموعُ 2132 = 2120 من main + الاثنتا عشرة.
-    expect(SKIP_REGISTRY.reduce((sum, entry) => sum + entry.skipped, 0)).toBe(2132);
+    // زيادةٌ (SEC-10 · دورُ التشغيلِ الأدنى · 2026-12-16): 2139 — حالاتُ `runtime-role-least-privilege.test.ts` السبع.
+    expect(SKIP_REGISTRY.reduce((sum, entry) => sum + entry.skipped, 0)).toBe(2139);
     // زيادةٌ (WR-42 · التدخّلُ الإداريُّ · 2026-11-04): 1834 — حالاتُ
     // `wr-42-admin-order-intervention.test.ts` الثماني، ثمَّ 1836 بعدَ ملاحظتَي
     // المراجعةِ: حالتا `NULL` و`scheduled`.

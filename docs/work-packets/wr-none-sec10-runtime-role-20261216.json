@@ -1,0 +1,50 @@
+{
+  "id": "wr-none-sec10-runtime-role-20261216",
+  "goal": "SEC-10 (شطرُ الملكيّة) وتوجيهُ المالكِ §10–§11: فصلُ دورِ الهجرةِ والملكيّة (postgres) عن دورِ تشغيلٍ أدنى wasla_move_runtime لا يملكُ شيئًا ولا يستطيعُ TRUNCATE ولا DDL ولا إطفاءَ زناد، خصوصًا على ledger_entries وaudit_log.",
+  "canonical_source": [
+    "docs/adr/0343-runtime-role-least-privilege.md",
+    "scripts/lib/security-controls-registry.ts"
+  ],
+  "implementation": [
+    "supabase/migrations/20261225100000_sec_10_runtime_role_least_privilege.sql",
+    "tests/integration/runtime-role-least-privilege.test.ts",
+    "scripts/lib/skip-registry.ts",
+    "tests/unit/skip-audit.test.ts",
+    "scripts/lib/security-controls-registry.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md", "scripts/lib/security-controls-registry.ts"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/adr/0343-runtime-role-least-privilege.md",
+    "docs/evidence/security/SEC-10-runtime-role-20261216.md",
+    "deploy/casaos/DB-ROLES-ROLLOUT.md"
+  ],
+  "decision": "قرارٌ هندسيٌّ داخلَ حدودِ التفويض: دورٌ جديدٌ NOLOGIN بلا سرٍّ في المستودع، منحُ DML ومنحٌ افتراضيٌّ for role postgres، وسحبُ truncate/trigger/references وcreate/temporary من دورِ التشغيلِ وservice_role وpublic. BYPASSRLS يبقى مساواةً بالحال (47 جدولًا بـRLS بلا سياسة). تفعيلُ الدخولِ وتحويلُ DATABASE_URL إجراءُ مالك.",
+  "tests": [
+    "tests/integration/runtime-role-least-privilege.test.ts",
+    "tests/unit/skip-audit.test.ts"
+  ],
+  "evidence": [
+    {
+      "command": "TEST_DATABASE_URL=… bun test tests/integration/runtime-role-least-privilege.test.ts على PostgreSQL 17.12 بعدَ scripts/migrate.ts",
+      "result": "7 ناجح · 0 فاشل · 22 expect()"
+    },
+    {
+      "command": "الأمرُ نفسُه على PostgreSQL 18.7",
+      "result": "7 ناجح · 0 فاشل · 22 expect()"
+    },
+    {
+      "command": "145 ملفَّ تكاملٍ بلا truncate/DDL/grant: مرّةً بـpostgres ومرّةً بدخولٍ محلّيٍّ مؤقّتٍ لـwasla_move_runtime (PostgreSQL 17.12)",
+      "result": "postgres 1198/1200 ناجح؛ wasla_move_runtime 1186/1194 ناجح — الفروقُ الستّةُ في أدواتِ الاختبار (create database، information_schema.constraint_column_usage)"
+    },
+    {
+      "command": "تسعُ طفراتٍ على القاعدةِ ثمّ إعادةُ الهجرة",
+      "result": "كلُّ طفرةٍ تُسقِطُ 1–5 حالات؛ الضابطُ بلا طفرةٍ 7/7"
+    }
+  ],
+  "not_done": [
+    "تحويلُ DATABASE_URL في الإنتاجِ إلى wasla_move_runtime (إجراءُ مالك، deploy/casaos/DB-ROLES-ROLLOUT.md)",
+    "نزعُ BYPASSRLS بسياساتِ RLS حقيقيّة (بقيّةُ SEC-10)",
+    "نقلُ الملكيّةِ من postgres الخارقِ إلى دورِ مالكٍ غيرِ خارق"
+  ]
+}
