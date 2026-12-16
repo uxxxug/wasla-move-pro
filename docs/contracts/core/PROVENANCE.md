@@ -264,16 +264,10 @@ pin uxxxug/wasla-core 73f1467280d599286d431a2a43cb02ae3b595e81 contracts/events/
 
 ## إعادةُ نقلِ عقدِ التسليمِ الصادرِ — مُشغِّلُ المنصّة (2026-12-16)
 
-مُقابِلُ الطزاجةِ في `verify` حكمَ على `transport/outbound-delivery.md` بالتقادمِ بعدَ دمجِ CORE #159 (`eb905ab`):
-فقرةُ «Operating it» صارت تقولُ إنَّ مساراتِ إدارةِ الاشتراكاتِ تتطلّبُ معَ الصلاحيّةِ دورَ `platform_admin`
-(`requirePlatformOperator`، تدقيقُ F-AUTHZ-4). والفرقُ نثرٌ (+7 −2 أسطر): لا مسارَ جديدٌ ولا حقلَ ولا رمزَ رفضٍ.
-
-| الحقل | القيمة |
-|---|---|
-| المستودعُ المصدرُ | `uxxxug/wasla-core` |
-| الالتزامُ المقروءُ منه | `eb905abe3d47979ee85ca2d08365dda36819381e` (دمجُ CORE #159) |
-| ما تغيّرَ | مساراتُ `/v1/event-subscriptions` و`/v1/event-deliveries` تتطلّبُ `platform_admin` |
-| أثرُه على MOVE | لا شيءَ في الشيفرة: MOVE لا يستدعي مساراتِ إدارةِ الاشتراكاتِ في CORE (بحثٌ في `packages/` و`apps/` و`scripts/`، 2026-12-16) |
+مُقابِلُ الطزاجةِ في `verify` حكمَ على `transport/outbound-delivery.md` بالتقادمِ بعدَ دمجِ CORE #159
+(`eb905abe3d47979ee85ca2d08365dda36819381e`): فقرةُ «Operating it» صارت تشترطُ معَ الصلاحيّةِ دورَ `platform_admin`
+لمساراتِ `/v1/event-subscriptions` و`/v1/event-deliveries` (`requirePlatformOperator`، تدقيقُ F-AUTHZ-4). نثرٌ (+7 −2)
+بلا مسارٍ ولا حقلٍ ولا رمزِ رفضٍ جديد، ولا أثرَ على شيفرةِ MOVE: لا يستدعي مساراتِ إدارةِ الاشتراكاتِ في CORE.
 
 ```
 92da4c7313be3582399dd5ca94d4bef5535e8d880a0889e7e120e65ab61015e9  transport/outbound-delivery.md
