@@ -11,7 +11,11 @@
   "roadmap": ["ROADMAP.md"],
   "affected_docs": ["tools/doc-gate/README.md"],
   "decision": "لا بندَ وظيفيَّ (WR-NONE). الطابورُ لا يُفعَّلُ في الـRuleset هنا. `real-redis` يقبلُ `merge_group` صراحةً بدلَ أن يُتخطّى؛ `execution-roadmap` يقرأُ الطلبَ المصطفَّ من الواجهةِ ويفشلُ مغلقًا. البصماتُ الجديدةُ بجوارِ القديمةِ؛ الخطوةُ 2 تغيّرُ الملفّاتِ إليها.",
-  "tests": ["node --test tools/doc-gate/", "bun run scripts/check-state-sync.ts", "bun run scripts/check-execution-roadmap.ts --range"],
+  "tests": [
+    "node --test tools/doc-gate/",
+    "bun run scripts/check-state-sync.ts",
+    "bun run scripts/check-execution-roadmap.ts --range"
+  ],
   "evidence": [
     {
       "command": "sha256sum على بايتاتِ الخطوةِ 2",
