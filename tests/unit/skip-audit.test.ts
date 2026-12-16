@@ -1116,9 +1116,10 @@ describe("السجلُّ الحقيقيُّ — أرقامٌ مقيسةٌ مُث
     // زيادةٌ (WR-89/WR-90 · سوقُ Move عبرَ HTTP · 2026-12-13): 256 — ملفُّ `tests/integration/move-market-api.test.ts`.
     // زيادةٌ (WR-96 · المواردُ الحقيقيّة · 2026-12-14): 257 — ملفُّ `tests/integration/real-resource-bookings-db.test.ts`.
     // زيادةٌ (WR-97 · مهلةُ الحجزِ المعلَّق · 2026-12-14): 258 — ملفُّ `tests/integration/booking-hold-expiry-db.test.ts`.
-    // زيادةٌ (WR-87 · رحلةُ ربطِ CORE الحيّة · 2026-12-13): 259 — ملفُّ `tests/core-live/core-account-link-live.test.ts`.
-    // زيادةٌ (WR-88 · ربطُ المدنِ بجغرافيا CORE · 2026-12-13): 260 — ملفُّ `tests/integration/core-geography-link-db.test.ts`.
-    expect(SKIP_REGISTRY).toHaveLength(260);
+    // زيادةٌ (WR-88 · ربطُ المدنِ بجغرافيا CORE · 2026-12-13): 259 — ملفُّ `tests/integration/core-geography-link-db.test.ts`.
+    // زيادةٌ (WR-91 · اشتراكاتُ المزوّدين · 2026-12-13): 260 — ملفُّ `tests/integration/provider-subscriptions-db.test.ts`.
+    // زيادةٌ (WR-87 · رحلةُ ربطِ CORE الحيّة · دمجُ main بعد WR-91 · 2026-12-16): 261 — ملفُّ `tests/core-live/core-account-link-live.test.ts`.
+    expect(SKIP_REGISTRY).toHaveLength(261);
     // زيادةٌ (WR-39 · المحوُ الفوريُّ للوسائطِ · 2026-11-04): 227 —
     // `wr-39-erasure-media-purge.test.ts` (ستُّ حالاتٍ على PostgreSQL حقيقيٍّ
     // في وظيفةِ التكاملِ).
@@ -1186,8 +1187,9 @@ describe("السجلُّ الحقيقيُّ — أرقامٌ مقيسةٌ مُث
     // زيادةٌ (WR-87 · رحلةُ ربطِ CORE الحيّة · 2026-12-13): 2124 — حالاتُ `core-account-link-live.test.ts` الثماني.
     // زيادةٌ (WR-97 تتمّة · قراءةُ العرضِ بلا طلبٍ ميّت · 2026-12-14): 2117 — حالةٌ تاسعةٌ في الملفِّ نفسِه.
     // زيادةٌ (WR-88 · ربطُ المدنِ بجغرافيا CORE · 2026-12-13): 2120 — حالاتُ `core-geography-link-db.test.ts` الثلاث.
-    // دمجُ main (بعد WR-88) في WR-87 (2026-12-15): المجموعُ 2128 = 2120 من main + حالاتُ `core-account-link-live.test.ts` الثماني.
-    expect(SKIP_REGISTRY.reduce((sum, entry) => sum + entry.skipped, 0)).toBe(2128);
+    // زيادةٌ (WR-91 · اشتراكاتُ المزوّدين · 2026-12-13): 2132 — حالاتُ `provider-subscriptions-db.test.ts` الاثنتا عشرة.
+    // دمجُ main (بعد WR-91) في WR-87 (2026-12-16): المجموعُ 2140 = 2132 من main + حالاتُ `core-account-link-live.test.ts` الثماني.
+    expect(SKIP_REGISTRY.reduce((sum, entry) => sum + entry.skipped, 0)).toBe(2140);
     // زيادةٌ (WR-42 · التدخّلُ الإداريُّ · 2026-11-04): 1834 — حالاتُ
     // `wr-42-admin-order-intervention.test.ts` الثماني، ثمَّ 1836 بعدَ ملاحظتَي
     // المراجعةِ: حالتا `NULL` و`scheduled`.

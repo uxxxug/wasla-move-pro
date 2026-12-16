@@ -685,6 +685,62 @@ export const WASLA_BOUNDARY_INVENTORY: readonly BoundaryEntry[] = [
       "الاستردادُ وجهٌ من عمليّةِ الدفعِ نفسِها، فيتبعُ `payment_transactions` إلى CORE (W-7 · DEP-CORE-002)؛ والقيدُ الماليُّ يُنشَرُ حدثاً `move.payment.provider_refunded` لا دفتراً هنا.",
   },
   {
+    table: "provider_subscription_events",
+    concern: "سجلُّ إلحاقٍ لكلِّ تغييرٍ في خطّةِ مزوّدٍ أو اشتراكِه",
+    owner: "CORE",
+    disposition: "MOVE_TO_CORE",
+    rationale:
+      "سجلُّ تدقيقٍ لا ينفصلُ عن الاشتراكِ الذي يصفُه؛ وعندَ التسليمِ تحملُه أحداثُ `core.subscription.*.v1` المنشورةُ في CORE (WR-91).",
+  },
+  {
+    table: "provider_subscription_ledger_intents",
+    concern: "قيدٌ مقصودٌ لدفترِ `move_pro` في محرّكِ CORE الماليّ لم يُسلَّم",
+    owner: "CORE",
+    disposition: "MOVE_TO_CORE",
+    rationale:
+      "الدفترُ والقيدُ ملكُ CORE (ADR 0029: محرّكٌ واحدٌ ودفاترُ منفصلة)؛ وهذا طابورُ نيّةٍ بمفتاحِ لا-تكرارٍ فريدٍ لأنَّ دفاترَ CORE بلا مسارِ HTTP بعد (`docs/finance-books.md`: Wired to no route yet) — لا دفترَ هنا (WR-91).",
+  },
+  {
+    table: "provider_subscription_payment_results",
+    concern: "نتيجةُ كلِّ محاولةِ دفعٍ لاشتراكِ مزوّدٍ مرّةً (لا-تكرار)",
+    owner: "CORE",
+    disposition: "MOVE_TO_CORE",
+    rationale:
+      "التحصيلُ في CORE تفويضٌ ماليٌّ عاديٌّ بمرجعٍ مشتقٍّ من الدورة (docs/subscriptions.md)؛ وهذا الصفُّ مفتاحُ لا-تكرارٍ مرحليٌّ لطبقةِ الدفعِ يتبعُ الاشتراكَ إلى CORE (WR-91).",
+  },
+  {
+    table: "provider_subscription_plans",
+    concern: "خططُ اشتراكِ المزوّدين — مسودّةٌ غيرُ مفعّلةٍ وبلا سعرٍ حتّى اعتمادِ المالك",
+    owner: "CORE",
+    disposition: "MOVE_TO_CORE",
+    rationale:
+      "ADR 0013 في CORE يجعلُ الخطّةَ والاشتراكَ والدورةَ والاستخدامَ والاستحقاقَ ملكَ CORE؛ ويُبنى هنا نموذجٌ مرحليٌّ بمفرداتِ CORE نفسِها (`null` بلا عدّاد، `0` لا شيء، مفاتيحُ معتمة، `core_plan_id`/`core_subscription_id`) لأنَّ نقطةَ فحصِ الاستحقاقِ ومسارَ الاستخدامِ الواردِ في CORE ينتظرانِ قرارَ مالكٍ (ADR 0008) — فالوجهةُ التسليمُ لا البقاء (WR-91).",
+  },
+  {
+    table: "provider_subscription_usage",
+    concern: "عدّادُ استخدامِ امتيازٍ لكلِّ دورة",
+    owner: "CORE",
+    disposition: "MOVE_TO_CORE",
+    rationale:
+      "ADR 0013 في CORE يجعلُ الخطّةَ والاشتراكَ والدورةَ والاستخدامَ والاستحقاقَ ملكَ CORE؛ ويُبنى هنا نموذجٌ مرحليٌّ بمفرداتِ CORE نفسِها (`null` بلا عدّاد، `0` لا شيء، مفاتيحُ معتمة، `core_plan_id`/`core_subscription_id`) لأنَّ نقطةَ فحصِ الاستحقاقِ ومسارَ الاستخدامِ الواردِ في CORE ينتظرانِ قرارَ مالكٍ (ADR 0008) — فالوجهةُ التسليمُ لا البقاء (WR-91).",
+  },
+  {
+    table: "provider_subscriptions",
+    concern: "اشتراكُ مزوّدٍ بخطّةٍ بلقطةِ شروطِها ودورةُ حياتِه",
+    owner: "CORE",
+    disposition: "MOVE_TO_CORE",
+    rationale:
+      "ADR 0013 في CORE يجعلُ الخطّةَ والاشتراكَ والدورةَ والاستخدامَ والاستحقاقَ ملكَ CORE؛ ويُبنى هنا نموذجٌ مرحليٌّ بمفرداتِ CORE نفسِها (`null` بلا عدّاد، `0` لا شيء، مفاتيحُ معتمة، `core_plan_id`/`core_subscription_id`) لأنَّ نقطةَ فحصِ الاستحقاقِ ومسارَ الاستخدامِ الواردِ في CORE ينتظرانِ قرارَ مالكٍ (ADR 0008) — فالوجهةُ التسليمُ لا البقاء (WR-91).",
+  },
+  {
+    table: "provider_types",
+    concern: "فئاتُ مقدّمي الخدمةِ لكلِّ مدينة (سائقٌ، مندوبٌ، صاحبُ مركبةٍ أو معدّة، مزوّدٌ ميدانيٌّ، منشأة)",
+    owner: "MOVE",
+    disposition: "KEEP",
+    rationale:
+      "تصنيفُ المزوّدِ في سوقِ Move قرارُ منتجٍ يملكُه MOVE (ADR 0018 في CORE يُبقي منطقَ المنتجِ خارجَه)، وفئةٌ جديدةٌ صفٌّ بلا هجرة؛ و`city_id` عمودُ العزلِ الإلزاميّ (WR-91).",
+  },
+  {
     table: "queue_backpressure_events",
     concern: "أحداثُ الضغطِ العكسيِّ في طوابيرِ MOVE",
     owner: "MOVE",

@@ -1,0 +1,33 @@
+{
+  "id": "wr-none-wr62-version-read-20261216",
+  "goal": "إزالةُ الافتراضِ الصامتِ لـPostgreSQL 17 في اختبارِ WR-62: تعذّرُ قراءةِ server_version_num أو قيمةٌ غيرُ صالحةٍ يُفشلانِ الاختبارَ صراحةً (مراجعةُ xuuux-voox على #70).",
+  "canonical_source": [
+    "tests/integration/wr-62-tombstones-restrict.test.ts",
+    "docs/wasla-pro/14-test-log.md"
+  ],
+  "implementation": ["tests/integration/wr-62-tombstones-restrict.test.ts"],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": ["docs/wasla-pro/14-test-log.md", "docs/wasla-pro/12-risks.md"],
+  "decision": "قرارٌ هندسيٌّ داخلَ حدودِ التفويض: (row?.v ?? 0) كان يحوّلُ فشلَ القراءةِ إلى توقّعِ 23503. صارت الدالّةُ sqlstateForServerVersion ترمي خطأً لكلِّ قيمةٍ ليست عددًا صحيحًا ≥ 100000، ولها اختبارٌ بلا قاعدةِ بياناتٍ يعملُ دائمًا. وسُجّل بندُ مراجعةِ معالجاتِ 23503 قبلَ PG18 خطرًا R-14 في سجلِّ الأخطار.",
+  "tests": ["tests/integration/wr-62-tombstones-restrict.test.ts"],
+  "evidence": [
+    {
+      "command": "bun test tests/integration/wr-62-tombstones-restrict.test.ts (بلا DATABASE_URL، bun 1.4.5)",
+      "result": "2 ناجح · 3 متخطّى (أجزاءُ القاعدة؛ تعملُ في CI على PostgreSQL 17) · 0 فاشل"
+    },
+    {
+      "command": "TEST_DATABASE_URL=… bun test tests/integration/wr-62-tombstones-restrict.test.ts على PostgreSQL 17.12 (PGDG، postgis 3) بعدَ scripts/migrate.ts (435 هجرة) على main 392f4573",
+      "result": "3 ناجح · 0 فاشل · 0 متخطّى"
+    },
+    {
+      "command": "الأمرُ نفسُه على PostgreSQL 18.7 (PGDG)",
+      "result": "3 ناجح · 0 فاشل · 0 متخطّى"
+    },
+    {
+      "command": "rg -n '23503|23001' في الشيفرةِ الإنتاجيّةِ للمستودعاتِ الخمسة (بلا الاختبارات والوثائق)",
+      "result": "معالجٌ واحد: market services/orders/src/infrastructure/drizzle/repository.ts:308 — يلتقطُ 23503 عندَ إدراجٍ يشيرُ إلى صفٍّ غائب (لا رفضَ حذفٍ RESTRICT)، فلا يتأثّرُ بـPG18"
+    }
+  ],
+  "not_done": ["ترقيةُ الإنتاجِ إلى PostgreSQL 18 ما زالت تستلزمُ مراجعةَ معالجاتِ 23503 (R-14)"]
+}

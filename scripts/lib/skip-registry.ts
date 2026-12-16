@@ -213,6 +213,20 @@ export const SKIP_REGISTRY: readonly SkipEntry[] = [
     whyNotRun: null,
   },
   {
+    file: "tests/integration/provider-subscriptions-db.test.ts",
+    suites: ["WR-91 — اشتراكاتُ مقدّمي الخدمةِ على قاعدةٍ حقيقيّة"],
+    skipped: 12,
+    gate: "TEST_DATABASE_URL",
+    reason:
+      "يُثبِتُ نموذجَ اشتراكاتِ المزوّدينِ كلِّها على PostgreSQL حقيقيّة: قيودُ الخطّةِ غيرِ المعتمدةِ وبلا سعر، ودورةُ الحياةِ والإعادةُ والإمهال، وحدُّ الاستخدامِ وقيدُ الاشتراكِ الحيِّ الواحدِ تحتَ سباقٍ فعليٍّ باتّصالاتٍ مستقلّة، وسجلُّ الإلحاق — ولا بديلَ في الذاكرةِ يُنمذِجُ ذلك.",
+    activation:
+      "تُضبَط TEST_DATABASE_URL على قاعدةٍ حقيقيّةٍ بالهجرات مطبَّقة. يفعله CI في الوظيفة «تكامل على PostgreSQL حقيقي»، ويفعله المطوّرُ محلّياً بحاويةِ postgres.",
+    owner: "منفّذ المستودع",
+    criticalPath: null,
+    runsIn: "اشتراكاتُ مقدّمي الخدمةِ على PostgreSQL حقيقيٍّ (WR-91)",
+    whyNotRun: null,
+  },
+  {
     file: "tests/integration/move-market-api.test.ts",
     suites: ["WR-89/WR-90 — سوقُ Move عبرَ HTTP على قاعدةٍ حقيقيّة"],
     skipped: 11,
