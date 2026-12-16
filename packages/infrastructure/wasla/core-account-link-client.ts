@@ -47,8 +47,17 @@ export type AccountLinkOutcome<T> =
   | { readonly kind: "ok"; readonly value: T }
   /** `404`: لا ربطَ نشطَ لهذا الحساب. */
   | { readonly kind: "not_found" }
-  /** `409`: تعارضٌ لا يُحلُّ آليًّا — يُحالُ إلى مراجعةٍ بشريّة. */
-  | { readonly kind: "conflict"; readonly detail: string }
+  /**
+   * `409`: تعارضٌ لا يُحلُّ آليًّا — CORE يفتحُ له حالةَ مراجعةٍ مركزيّةً (CORE ADR 0031) ويُعيدُ
+   * معرّفَها في `details.review_case_id`. غيابُه (جسمٌ قديمٌ أو معيب) يبقى `null` صريحًا لا تخمينًا.
+   */
+  | {
+      readonly kind: "conflict";
+      readonly detail: string;
+      readonly reviewCaseId: string | null;
+      /** `details.account_link_id`: الربطُ القائمُ الحاجب (غائبٌ في `verified_channel_inactive`). */
+      readonly blockingAccountLinkId: string | null;
+    }
   /** `400`/`401`/`403` أو جسمٌ لا يطابقُ العقد: لا يصلحُه انتظار. */
   | { readonly kind: "rejected"; readonly status: number; readonly detail: string }
   /** شبكةٌ أو مهلةٌ أو `429`/`5xx`: يُعادُ لاحقًا. */
@@ -72,6 +81,29 @@ export interface CoreAccountLinkClientConfig {
   readonly fetchImpl?: typeof fetch;
 }
 
+export const CORE_ACCOUNT_LINK_REVIEW_CASES_PATH = "/v1/account-link-review-cases";
+
+export const REVIEW_CASE_STATUSES = [
+  "open",
+  "in_review",
+  "awaiting_information",
+  "resolved_upheld",
+  "resolved_dismissed",
+  "reopened",
+] as const;
+export type ReviewCaseStatus = (typeof REVIEW_CASE_STATUSES)[number];
+
+/** ما يراه المنتجُ من حالةِ مراجعةٍ تخصُّه (`AccountLinkReviewService.view` عندَ CORE). */
+export interface CoreAccountLinkReviewCase {
+  readonly reviewCaseId: string;
+  readonly accountId: string;
+  readonly conflictKind: string;
+  readonly status: ReviewCaseStatus;
+  readonly decision: "upheld" | "dismissed" | null;
+  readonly openedAt: string;
+  readonly resolvedAt: string | null;
+}
+
 export interface CoreAccountLinkClient {
   link(input: LinkAccountInput): Promise<AccountLinkOutcome<CoreAccountLinkResult>>;
   read(accountId: string, correlationId?: string): Promise<AccountLinkOutcome<CoreAccountLink>>;
@@ -80,6 +112,11 @@ export interface CoreAccountLinkClient {
     reason: string,
     correlationId?: string,
   ): Promise<AccountLinkOutcome<CoreAccountLink>>;
+  /** حالةُ مراجعةٍ فتحَها CORE لتعارضٍ لنا. حالةُ منتجٍ آخرَ تُجابُ `404` كالمعدوم. */
+  readReviewCase(
+    reviewCaseId: string,
+    correlationId?: string,
+  ): Promise<AccountLinkOutcome<CoreAccountLinkReviewCase>>;
 }
 
 const CHANNELS: readonly AccountLinkChannel[] = ["telegram", "phone", "email"];
@@ -145,6 +182,56 @@ export function parseAccountLink(body: unknown): CoreAccountLink | null {
   };
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** قراءةُ حالةِ المراجعةِ حرفًا؛ أيُّ نقصٍ مخالفةٌ لا قيمةٌ افتراضيّة. */
+export function parseReviewCase(body: unknown): CoreAccountLinkReviewCase | null {
+  if (body === null || typeof body !== "object") return null;
+  const o = body as Record<string, unknown>;
+  const reviewCaseId = str(o, "review_case_id");
+  const accountId = str(o, "account_id");
+  const conflictKind = str(o, "conflict_kind");
+  const status = str(o, "status");
+  const openedAt = str(o, "opened_at");
+  const decision = o.decision;
+  const resolvedAt = o.resolved_at;
+  if (
+    reviewCaseId === undefined ||
+    accountId === undefined ||
+    conflictKind === undefined ||
+    openedAt === undefined ||
+    !REVIEW_CASE_STATUSES.includes(status as ReviewCaseStatus) ||
+    !(decision === null || decision === "upheld" || decision === "dismissed") ||
+    !(resolvedAt === null || typeof resolvedAt === "string")
+  ) {
+    return null;
+  }
+  return {
+    reviewCaseId,
+    accountId,
+    conflictKind,
+    status: status as ReviewCaseStatus,
+    decision,
+    openedAt,
+    resolvedAt,
+  };
+}
+
+function conflictDetail(raw: string, key: "review_case_id" | "account_link_id"): string | null {
+  try {
+    const body = JSON.parse(raw) as { details?: Record<string, unknown> } | null;
+    const id = body?.details?.[key];
+    return typeof id === "string" && UUID.test(id) ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+/** `details.review_case_id` من خطأِ CORE (`{code,message,details,…}`) — وإلّا `null`. */
+export function reviewCaseIdFromConflict(raw: string): string | null {
+  return conflictDetail(raw, "review_case_id");
+}
+
 function snippet(body: string): string {
   return body.trim().slice(0, 300);
 }
@@ -154,7 +241,8 @@ export function createCoreAccountLinkClient(
 ): CoreAccountLinkClient {
   const doFetch = createGuardedFetch("core-account-links", config.fetchImpl, { env: process.env });
   const timeoutMs = config.timeoutMs ?? CORE_ACCOUNT_LINK_TIMEOUT_MS;
-  const base = `${config.baseUrl.replace(/\/+$/, "")}${CORE_ACCOUNT_LINKS_PATH}`;
+  const root = config.baseUrl.replace(/\/+$/, "");
+  const base = `${root}${CORE_ACCOUNT_LINKS_PATH}`;
 
   async function call<T>(
     url: string,
@@ -202,13 +290,20 @@ export function createCoreAccountLinkClient(
         return {
           kind: "rejected",
           status: response.status,
-          detail: "CONTRACT_MISMATCH: جسمٌ لا يطابقُ AccountLink",
+          detail: "CONTRACT_MISMATCH: جسمٌ لا يطابقُ العقد",
         };
       }
       return { kind: "ok", value };
     }
     if (response.status === 404) return { kind: "not_found" };
-    if (response.status === 409) return { kind: "conflict", detail: snippet(raw) };
+    if (response.status === 409) {
+      return {
+        kind: "conflict",
+        detail: snippet(raw),
+        reviewCaseId: reviewCaseIdFromConflict(raw),
+        blockingAccountLinkId: conflictDetail(raw, "account_link_id"),
+      };
+    }
     if (response.status === 429 || response.status >= 500) {
       return { kind: "retry", detail: `HTTP ${response.status}: ${snippet(raw)}` };
     }
@@ -274,6 +369,17 @@ export function createCoreAccountLinkClient(
           ...(correlationId === undefined ? {} : { correlationId }),
         },
         parseAccountLink,
+        [200],
+      );
+    },
+    async readReviewCase(reviewCaseId, correlationId) {
+      if (!UUID.test(reviewCaseId)) {
+        return { kind: "rejected", status: 0, detail: "LOCAL_VALIDATION: review_case_id: uuid" };
+      }
+      return call(
+        `${root}${CORE_ACCOUNT_LINK_REVIEW_CASES_PATH}/${reviewCaseId}`,
+        { method: "GET", ...(correlationId === undefined ? {} : { correlationId }) },
+        parseReviewCase,
         [200],
       );
     },
