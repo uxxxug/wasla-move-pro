@@ -41,6 +41,17 @@ $ bun run typecheck → clean (9.5 ثانية)
 `check-skip-classification` أسقطَ البناءَ فعلاً حين أُضيفَ الملفُّ بلا تسجيلٍ:
 هذا هوَ عملُه، لا عَرَضٌ جانبيّ.
 
+### حارسُ المدنِ المتروكة بعدَ اختباراتِ التكامل — 2026-12-16
+
+تقطُّعُ WR-90 («provisional» 1 بدلَ 0) على #81 سببُه مدينةُ اختبارٍ متروكة تبذرُ إعداداتِها مبدئيّةً.
+قِيسَ على PostgreSQL 18.1 + PostGIS بعدَ `scripts/migrate.ts`:
+
+```
+main:  snapshot → d8-outbox-gate (3 pass) → verify ✗ d8gate → booking-rating-db 10 pass · 1 fail
+فرع:  snapshot → d8-outbox-gate (3 pass) → verify ✓ (5 قبلَ وبعد) → booking-rating-db 11 pass · 0 fail
+$ bun test tests/unit/check-integration-city-leaks.test.ts → 4 pass, 0 fail
+```
+
 ### منطقةُ التأجيلِ على قاعدةٍ حقيقيّة — ٥٦
 
 كانت متخطّاةً. أُنشِئت قاعدةُ `wasla_move_it`، وأُضيفت أدوارُ `anon` ·
