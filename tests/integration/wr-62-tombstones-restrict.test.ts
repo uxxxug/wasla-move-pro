@@ -4,7 +4,7 @@
  *   ــ **الضابطُ السلبيّ**: ما دامَ `cascade` و`restrict` متعايشَينِ يمرُّ حذفُ المدينةِ ويضيعُ
  *      الشاهد — وهذا سببُ تقديمِ طورِ `contract` على `validate` (ترويسةُ ملفِّ التبديل).
  *   ــ (أ) بعدَ ملفِّ التبديلِ الذرّيِّ، (ب) بعدَ ملفِّ `validate`، (ج) بعدَ تطبيقِ الملفَّينِ
- *      مرّتين: حذفُ مدينةٍ لها شاهدٌ يُرفَضُ بـ`23503`، والصفُّ باقٍ، و`code_hash` فريدٌ
+ *      مرّتين: حذفُ مدينةٍ لها شاهدٌ يُرفَضُ بـ`23503` (PostgreSQL 17) أو `23001` (18)، والصفُّ باقٍ، و`code_hash` فريدٌ
  *      عالميًّا بين مدينتَين (`23505`)، وقيدٌ أجنبيٌّ واحدٌ `restrict` و`RLS` قائم.
  * الحالة: اختبار تكامل فعلي — يتطلّبُ `TEST_DATABASE_URL`. كلُّه داخلَ معاملةٍ واحدةٍ تُلغى
  *   عن قصدٍ في آخرِه، فلا يبقى في القاعدةِ المشتركةِ قيدٌ ولا صفٌّ من الاختبار.
@@ -80,9 +80,34 @@ async function seedCities(tx: Tx): Promise<{ a: string; b: string }> {
   return { a, b };
 }
 
+/**
+ * رمزُ رفضِ `ON DELETE RESTRICT` بحسبِ نسخةِ الخادم: PostgreSQL 18 (commit 086c84b23، ملاحظاتُ الإصدار
+ * «Migration to Version 18») يرفعُ `23001` (`restrict_violation`) حيثُ كانَ 17 يرفعُ `23503`
+ * (`foreign_key_violation`)؛ و`NO ACTION` باقٍ على `23503`. التوقّعُ دقيقٌ لكلِّ نسخة، لا «أيُّهما».
+ */
+async function restrictSqlstate(tx: Tx): Promise<"23001" | "23503"> {
+  const [row] = await tx<{ v: number }[]>`select current_setting('server_version_num')::int as v`;
+  return sqlstateForServerVersion(row?.v);
+}
+
+/**
+ * لا افتراضَ صامتًا للنسخة: إن تعذّرت قراءةُ `server_version_num` أو جاءت قيمةً غيرَ صالحة
+ * يفشلُ الاختبارُ بخطأٍ صريح، بدلَ أن يُحوَّلَ الغيابُ إلى توقّعِ PostgreSQL 17 (مراجعةُ #70).
+ */
+function sqlstateForServerVersion(v: unknown): "23001" | "23503" {
+  if (typeof v !== "number" || !Number.isInteger(v) || v < 100000) {
+    throw new Error(
+      `server_version_num غيرُ مقروء أو غيرُ صالح: ${String(v)} — لا يُفترَضُ إصدارُ الخادم`,
+    );
+  }
+  return v >= 180000 ? "23001" : "23503";
+}
+
 /** الأحكامُ الثلاثةُ نفسُها بعدَ كلِّ مرحلة. */
 async function expectRestrictHolds(tx: Tx, cities: { a: string; b: string }): Promise<void> {
-  expect(await errorCodeOf(tx, () => tx`delete from cities where id = ${cities.a}`)).toBe("23503");
+  expect(await errorCodeOf(tx, () => tx`delete from cities where id = ${cities.a}`)).toBe(
+    await restrictSqlstate(tx),
+  );
   const kept = await tx<{ n: number }[]>`
     select count(*)::int as n from wasla_code_tombstones where code_hash = ${HASH_A} and city_id = ${cities.a}
   `;
@@ -114,6 +139,19 @@ async function expectRestrictHolds(tx: Tx, cities: { a: string; b: string }): Pr
   `;
   expect(rls[0]?.on).toBe(true);
 }
+
+// يعملُ دائمًا، بلا قاعدةِ بيانات: يثبتُ أنّ غيابَ النسخةِ فشلٌ صريحٌ لا افتراضُ PostgreSQL 17.
+describe("رمزُ RESTRICT بحسبِ النسخة: لا افتراضَ صامتًا (مراجعةُ #70)", () => {
+  it("17 ← 23503 و18 ← 23001", () => {
+    expect(sqlstateForServerVersion(170006)).toBe("23503");
+    expect(sqlstateForServerVersion(180007)).toBe("23001");
+  });
+  it("القيمةُ الغائبةُ أو غيرُ الصالحةِ ترمي خطأً", () => {
+    for (const v of [undefined, null, 0, Number.NaN, "170006", 17.5, 99999]) {
+      expect(() => sqlstateForServerVersion(v)).toThrow("server_version_num");
+    }
+  });
+});
 
 describeIf("شواهدُ الرموزِ ومدينتُها: الخطةُ B (WR-62)", () => {
   beforeAll(() => {
