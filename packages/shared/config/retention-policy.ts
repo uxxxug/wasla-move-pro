@@ -217,7 +217,7 @@ export const TABLE_RETENTION: Readonly<Record<string, RetentionClass>> = {
   move_offering_resources: RETENTION_CLASSES.lifecycleBound,
   move_resource_claims: RETENTION_CLASSES.lifecycleBound,
   /**
-   * `WR-87` (`20261223100000`): مرآةُ ربطِ CORE تعيشُ ما عاشَ الحسابُ وتُحذَفُ بالمحو؛ وسجلُّها
+   * `WR-87` (`20261226100000`): مرآةُ ربطِ CORE تعيشُ ما عاشَ الحسابُ وتُحذَفُ بالمحو؛ وسجلُّها
    * الإلحاقيُّ تدقيقٌ بلا إنسانٍ كـ`booking_rating_audit`، لا مؤقِّتَ يحذفُ منه.
    */
   move_core_account_links: RETENTION_CLASSES.lifecycleBound,

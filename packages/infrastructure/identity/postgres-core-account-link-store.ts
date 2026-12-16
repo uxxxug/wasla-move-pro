@@ -1,6 +1,6 @@
 /**
  * الغرض: مرآةُ ربطِ CORE وسجلُّ إلحاقِه (`WR-87`) — كلُّ نداءٍ عبارةٌ واحدةٌ لدالّةِ `move_core_link_*`
- *   (`20261223100000_wr_87_core_account_links.sql`)، والحكمُ كلُّه داخلَ الدالّة.
+ *   (`20261226100000_wr_87_core_account_links.sql`)، والحكمُ كلُّه داخلَ الدالّة.
  * الحالة: منفّذ فعلياً — `WR-87`.
  * ينتمي إلى: infrastructure/identity
  * يُستخدم من: `apps/gateway/src/index.ts` و`scripts/core-account-link-review-unlink.ts` و`tests/integration/`.
