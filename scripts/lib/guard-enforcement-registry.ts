@@ -22,6 +22,12 @@ export const LOCAL_ONLY_EXEMPTIONS: readonly GuardExemption[] = [];
 /** حواجزُ ومُشغِّلاتٌ في سيرِ العملِ ولا تُنادى في `package.json → ci`. */
 export const REMOTE_ONLY_EXEMPTIONS: readonly GuardExemption[] = [
   {
+    script: "scripts/check-integration-city-leaks.ts",
+    reason:
+      "يقارنُ لقطةَ مدنِ قاعدةِ الاختبارِ قبلَ خطوةِ اختباراتِ التكاملِ وبعدَها في وظيفةِ PostgreSQL الحقيقيّ (2026-12-16)؛ " +
+      "ولا قاعدةَ ولا لقطةَ في `bun run ci` المحلّيّ، فتشغيلُه هناك إمّا يُخفِقُ بلا مُدخَلٍ أو يُخرِجُ أخضرَ لم يفحصْ شيئاً.",
+  },
+  {
     script: "scripts/check-core-contract-freshness.ts",
     reason:
       "يقرأُ مستودعَ CORE الخاصَّ برمزٍ من مخزنِ أسرارِ المستودعِ (D-07 · SEC-15)، " +
