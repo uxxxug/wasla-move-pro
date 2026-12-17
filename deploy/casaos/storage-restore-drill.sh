@@ -35,7 +35,7 @@ IMG=$(docker inspect -f '{{.Config.Image}}' wasla-storage-1)
 
 docker network create --internal "$NET" >/dev/null
 docker volume create "$VOL" >/dev/null
-docker run -d --name "$DB" --network "$NET" --env-file "$TMP/env" -e POSTGRES_DB=storage postgres:17-alpine >/dev/null
+docker run -d --name "$DB" --network "$NET" --env-file "$TMP/env" -e POSTGRES_DB=storage postgres:17-alpine@sha256:af0fdbc877fc571fd90e131fc083cd84b6ab35e2123a34192592c016cffb8428 >/dev/null
 wait_pg "$DB" || { echo "drill-FAIL db_start"; exit 1; }
 # الأدوارُ أوّلاً (`postgres` قائمٌ فيُتجاهَلُ خطؤه وحدَه)، ثمّ القاعدةُ بمُلّاكِها.
 grep -vE '^(CREATE|ALTER) ROLE postgres( |;)' "$D/storage-roles-$TS.sql" | docker exec -i "$DB" psql -q -U postgres -d storage -v ON_ERROR_STOP=1 >/dev/null

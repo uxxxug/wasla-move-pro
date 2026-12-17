@@ -1,0 +1,28 @@
+{
+  "id": "wr-none-deploy-image-pins-20261217",
+  "goal": "WR-NONE: كلُّ صورةٍ عامّةٍ تسحبُها حزمةُ CasaOS وملفّاتُ Docker للخدمات مثبّتةٌ ببصمةِ @sha256 كاملة، وحارسٌ يمنعُ العودةَ إلى الوسمِ وحدَه.",
+  "canonical_source": ["deploy/casaos/README.md"],
+  "implementation": [
+    "deploy/casaos/compose.gateways.yml",
+    "deploy/casaos/compose.storage.yml",
+    "deploy/casaos/storage-restore-drill.sh",
+    "docker/Dockerfile.admin",
+    "docker/Dockerfile.gateway",
+    "docker/Dockerfile.worker",
+    "docker/upstash-rest-shim/Dockerfile",
+    "tests/unit/deploy-image-pins.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": ["docs/wasla-pro/14-test-log.md"],
+  "decision": "قرارٌ هندسيٌّ داخلَ التفويض: الوسمُ يبقى أمامَ البصمةِ للقارئ، والبصمةُ هي ما يُسحَب. البصماتُ هي ما أشارَ إليه كلُّ وسمٍ على Docker Hub في 2026-12-17 (فهرسٌ متعدّدُ المعماريّات). مرفوض: تغييرُ النسخ (ليسَ ترقية)، وتثبيتُ docker-compose.f5-06.yml هنا (ملفُّ CI لا حزمةُ المضيف، ويعالجُه #89).",
+  "tests": ["tests/unit/deploy-image-pins.test.ts"],
+  "evidence": [
+    {"command": "bun test tests/unit/deploy-image-pins.test.ts على main@7cc85dcc (الاختبارُ وحدَه منسوخ)", "result": "3 ناجح · 7 فاشل"},
+    {"command": "الأمرُ نفسُه على هذا الفرع", "result": "10 ناجح · 0 فاشل"}
+  ],
+  "not_done": [
+    "docker-compose.f5-06.yml (ملفُّ CI) يبقى بالوسم؛ #89 يحوّلُه إلى mirror.gcr.io بالبصمة",
+    "#85 يعدّلُ ملفّاتِ docker/Dockerfile.* نفسَها (المستخدمُ غيرُ الجذر)؛ تعارضٌ نصّيٌّ متوقَّعٌ في سطرِ FROM وحدَه"
+  ]
+}
