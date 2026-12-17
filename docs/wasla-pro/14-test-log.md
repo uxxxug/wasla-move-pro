@@ -371,3 +371,4 @@ image line, مع تحقّقٍ داخليٍّ من أنّ النصَّ تغيّر
 
 - **الحارسُ الجديد:** `tests/unit/deploy-image-pins.test.ts` — كلُّ `image:` في `deploy/casaos/compose.*.yml`، وكلُّ `FROM` في `docker/Dockerfile.*` و`docker/upstash-rest-shim/Dockerfile` و`deploy/casaos/shim-overlay/Dockerfile`، وكلُّ صورةٍ عامّةٍ يشغّلُها `deploy/casaos/*.sh` تحملُ `@sha256:<64>`؛ المستثنى مرحلةُ بناءٍ سابقةٌ وصورُ `wasla/…` المبنيّةُ محلّيًّا. ضوابطُ سلبيّة: الوسمُ وحدَه، والمقتبَس، والبصمةُ القصيرة، والسطرُ الفارغ، ومرحلةٌ مجهولة ⇒ رفض.
 - **القياس:** على `main@7cc85dcc` (الاختبارُ وحدَه منسوخ): 3 ناجح · 7 فاشل. على الفرع: 10 ناجح · 0 فاشل.
+- **`scripts/verify-container-build.sh`:** كان يقارنُ مرجعَ `FROM` كاملاً بـ`oven/bun:<الإصدار>`، ففشلت خطوةُ verify بعد إضافةِ البصمة (run 49941389354). صار يقارنُ الوسمَ قبل `@`، ويرفضُ بصمةً ليست `sha256:<64 hex>`. محلّياً (bun 1.4.5): نجح.

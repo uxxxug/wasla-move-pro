@@ -1,7 +1,9 @@
 {
   "id": "wr-none-deploy-image-pins-20261217",
   "goal": "WR-NONE: كلُّ صورةٍ عامّةٍ تسحبُها حزمةُ CasaOS وملفّاتُ Docker للخدمات مثبّتةٌ ببصمةِ @sha256 كاملة، وحارسٌ يمنعُ العودةَ إلى الوسمِ وحدَه.",
-  "canonical_source": ["deploy/casaos/README.md"],
+  "canonical_source": [
+    "deploy/casaos/README.md"
+  ],
   "implementation": [
     "deploy/casaos/compose.gateways.yml",
     "deploy/casaos/compose.storage.yml",
@@ -10,19 +12,35 @@
     "docker/Dockerfile.gateway",
     "docker/Dockerfile.worker",
     "docker/upstash-rest-shim/Dockerfile",
+    "scripts/verify-container-build.sh",
     "tests/unit/deploy-image-pins.test.ts"
   ],
-  "state": ["docs/SYSTEM_STATE.md"],
-  "roadmap": ["ROADMAP.md"],
-  "affected_docs": ["docs/wasla-pro/14-test-log.md"],
+  "state": [
+    "docs/SYSTEM_STATE.md"
+  ],
+  "roadmap": [
+    "ROADMAP.md"
+  ],
+  "affected_docs": [
+    "docs/wasla-pro/14-test-log.md"
+  ],
   "decision": "قرارٌ هندسيٌّ داخلَ التفويض: الوسمُ يبقى أمامَ البصمةِ للقارئ، والبصمةُ هي ما يُسحَب. البصماتُ هي ما أشارَ إليه كلُّ وسمٍ على Docker Hub في 2026-12-17 (فهرسٌ متعدّدُ المعماريّات). مرفوض: تغييرُ النسخ (ليسَ ترقية)، وتثبيتُ docker-compose.f5-06.yml هنا (ملفُّ CI لا حزمةُ المضيف، ويعالجُه #89).",
-  "tests": ["tests/unit/deploy-image-pins.test.ts"],
+  "tests": [
+    "tests/unit/deploy-image-pins.test.ts"
+  ],
   "evidence": [
     {
       "command": "bun test tests/unit/deploy-image-pins.test.ts على main@7cc85dcc (الاختبارُ وحدَه منسوخ)",
       "result": "3 ناجح · 7 فاشل"
     },
-    { "command": "الأمرُ نفسُه على هذا الفرع", "result": "10 ناجح · 0 فاشل" }
+    {
+      "command": "الأمرُ نفسُه على هذا الفرع",
+      "result": "10 ناجح · 0 فاشل"
+    },
+    {
+      "command": "bash scripts/verify-container-build.sh (bun 1.4.5) بعد قبولِ `tag@sha256:<64 hex>`",
+      "result": "نجح — كانت خطوةُ verify في CI تفشلُ: «oven/bun:1.4.5@sha256:… مثبَّت لكن لا يطابق 1.4.5» (run 49941389354)"
+    }
   ],
   "not_done": [
     "docker-compose.f5-06.yml (ملفُّ CI) يبقى بالوسم؛ #89 يحوّلُه إلى mirror.gcr.io بالبصمة",
