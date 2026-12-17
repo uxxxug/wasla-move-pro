@@ -1,9 +1,7 @@
 {
   "id": "wr-none-deploy-image-pins-20261217",
   "goal": "WR-NONE: كلُّ صورةٍ عامّةٍ تسحبُها حزمةُ CasaOS وملفّاتُ Docker للخدمات مثبّتةٌ ببصمةِ @sha256 كاملة، وحارسٌ يمنعُ العودةَ إلى الوسمِ وحدَه.",
-  "canonical_source": [
-    "deploy/casaos/README.md"
-  ],
+  "canonical_source": ["deploy/casaos/README.md"],
   "implementation": [
     "deploy/casaos/compose.gateways.yml",
     "deploy/casaos/compose.storage.yml",
@@ -15,19 +13,11 @@
     "scripts/verify-container-build.sh",
     "tests/unit/deploy-image-pins.test.ts"
   ],
-  "state": [
-    "docs/SYSTEM_STATE.md"
-  ],
-  "roadmap": [
-    "ROADMAP.md"
-  ],
-  "affected_docs": [
-    "docs/wasla-pro/14-test-log.md"
-  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": ["docs/wasla-pro/14-test-log.md"],
   "decision": "قرارٌ هندسيٌّ داخلَ التفويض: الوسمُ يبقى أمامَ البصمةِ للقارئ، والبصمةُ هي ما يُسحَب. البصماتُ هي ما أشارَ إليه كلُّ وسمٍ على Docker Hub في 2026-12-17 (فهرسٌ متعدّدُ المعماريّات). مرفوض: تغييرُ النسخ (ليسَ ترقية)، وتثبيتُ docker-compose.f5-06.yml هنا (ملفُّ CI لا حزمةُ المضيف، ويعالجُه #89).",
-  "tests": [
-    "tests/unit/deploy-image-pins.test.ts"
-  ],
+  "tests": ["tests/unit/deploy-image-pins.test.ts"],
   "evidence": [
     {
       "command": "bun test tests/unit/deploy-image-pins.test.ts على main@7cc85dcc (الاختبارُ وحدَه منسوخ)",
