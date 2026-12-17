@@ -1119,7 +1119,9 @@ describe("السجلُّ الحقيقيُّ — أرقامٌ مقيسةٌ مُث
     // زيادةٌ (WR-88 · ربطُ المدنِ بجغرافيا CORE · 2026-12-13): 259 — ملفُّ `tests/integration/core-geography-link-db.test.ts`.
     // زيادةٌ (WR-91 · اشتراكاتُ المزوّدين · 2026-12-13): 260 — ملفُّ `tests/integration/provider-subscriptions-db.test.ts`.
     // زيادةٌ (WR-87 · رحلةُ ربطِ CORE الحيّة · دمجُ main بعد WR-91 · 2026-12-16): 261 — ملفُّ `tests/core-live/core-account-link-live.test.ts`.
-    expect(SKIP_REGISTRY).toHaveLength(261);
+    // زيادةٌ (WR-87 · مسارُ المحوِ عندَ CORE · 2026-12-16): 262 — ملفُّ `tests/integration/core-erasure-requests-db.test.ts`.
+    // زيادةٌ (WR-87 · المحوُ أمامَ CORE حقيقيّ · 2026-12-16): 263 — ملفُّ `tests/core-live/core-erasure-live.test.ts`.
+    expect(SKIP_REGISTRY).toHaveLength(263);
     // زيادةٌ (WR-39 · المحوُ الفوريُّ للوسائطِ · 2026-11-04): 227 —
     // `wr-39-erasure-media-purge.test.ts` (ستُّ حالاتٍ على PostgreSQL حقيقيٍّ
     // في وظيفةِ التكاملِ).
@@ -1191,8 +1193,10 @@ describe("السجلُّ الحقيقيُّ — أرقامٌ مقيسةٌ مُث
     // دمجُ main (بعد WR-88) في WR-91 (2026-12-15): المجموعُ 2132 = 2120 من main + الاثنتا عشرة.
     // زيادةٌ (WR-91 تتمّة · بدءٌ متزامنٌ بلا جمود · 2026-12-16): 2134 — حالتا القفلِ الاستشاريِّ
     // والسباقِ المكرَّرِ في `provider-subscriptions-db.test.ts`.
-    // دمجُ main (بعد WR-91 تتمّة) في WR-87 (2026-12-16): المجموعُ 2142 = 2134 من main + حالاتُ `core-account-link-live.test.ts` الثماني.
-    expect(SKIP_REGISTRY.reduce((sum, entry) => sum + entry.skipped, 0)).toBe(2142);
+    // دمجُ main (بعد WR-91 تتمّة) في WR-87 (2026-12-16): المجموعُ 2148 = 2134 من main + حالاتُ
+    // `core-account-link-live.test.ts` الثماني + `core-erasure-requests-db.test.ts` الستّ.
+    // زيادةٌ (WR-87 · المحوُ أمامَ CORE حقيقيّ عندَ 38d4275 · 2026-12-16): 2153 — `core-erasure-live.test.ts` الخمس.
+    expect(SKIP_REGISTRY.reduce((sum, entry) => sum + entry.skipped, 0)).toBe(2153);
     // زيادةٌ (WR-42 · التدخّلُ الإداريُّ · 2026-11-04): 1834 — حالاتُ
     // `wr-42-admin-order-intervention.test.ts` الثماني، ثمَّ 1836 بعدَ ملاحظتَي
     // المراجعةِ: حالتا `NULL` و`scheduled`.

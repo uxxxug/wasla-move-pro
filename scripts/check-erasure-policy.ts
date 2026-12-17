@@ -65,6 +65,16 @@ export function sectionsBuiltBySql(sql: string): readonly string[] {
     if (ch === ")") {
       depth -= 1;
       index += 1;
+      // `WR-87` (20261227100000): `jsonb_build_object` لا يقبلُ أكثرَ من مئةِ وسيط، فالأقسامُ بعدَ
+      // الخمسين تُضَمُّ بـ`|| jsonb_build_object(`. الضمُّ امتدادٌ للكائنِ نفسِه لا قسمٌ متداخل.
+      if (depth === 0) {
+        const tail = /^\s*\|\|\s*jsonb_build_object\(/.exec(body.slice(index));
+        if (tail !== null) {
+          depth = 1;
+          index += tail[0].length;
+          atKeyPosition = true;
+        }
+      }
       continue;
     }
     if (ch === "'" && depth === 1) {
