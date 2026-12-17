@@ -39,20 +39,27 @@ export function composeProblems(text: string): string[] {
 export function dockerfileProblems(text: string): string[] {
   const out: string[] = [];
   const stages = new Set<string>();
-  text.split("\n").forEach((raw, i) => {
-    if (!/^\s*FROM\s/i.test(raw)) return;
+  for (const [i, raw] of text.split("\n").entries()) {
+    if (!/^\s*FROM\s/i.test(raw)) continue;
     const m = raw.match(/^\s*FROM\s+(?:--platform=\S+\s+)?(\S+)(?:\s+AS\s+(\S+))?\s*$/i);
-    if (!m) return void out.push(`${i + 1}: unreadable FROM`);
+    if (!m) {
+      out.push(`${i + 1}: unreadable FROM`);
+      continue;
+    }
     const ref = m[1] ?? "";
-    if (!stages.has(ref.toLowerCase()) && !SELF_BUILT.test(ref) && !DIGEST.test(ref)) out.push(`${i + 1}: ${ref}`);
+    if (!stages.has(ref.toLowerCase()) && !SELF_BUILT.test(ref) && !DIGEST.test(ref))
+      out.push(`${i + 1}: ${ref}`);
     if (m[2]) stages.add(m[2].toLowerCase());
-  });
+  }
   return out;
 }
 
 /** Host scripts that `docker run` a public image by name (the restore drills). */
-const HOST_SCRIPTS = readdirSync("deploy/casaos").filter((f) => f.endsWith(".sh")).map((f) => `deploy/casaos/${f}`);
-const PUBLIC_IMAGE = /(?<![\w/.-])((?:library\/)?(?:postgres|redis|nginx|haproxy|caddy|node|alpine|ubuntu|debian|oven\/bun|supabase\/[\w-]+):[\w.-]+)(?!@sha256:|[\w.-])/g;
+const HOST_SCRIPTS = readdirSync("deploy/casaos")
+  .filter((f) => f.endsWith(".sh"))
+  .map((f) => `deploy/casaos/${f}`);
+const PUBLIC_IMAGE =
+  /(?<![\w/.-])((?:library\/)?(?:postgres|redis|nginx|haproxy|caddy|node|alpine|ubuntu|debian|oven\/bun|supabase\/[\w-]+):[\w.-]+)(?!@sha256:|[\w.-])/g;
 
 export function scriptProblems(text: string): string[] {
   const out: string[] = [];
@@ -66,7 +73,9 @@ export function scriptProblems(text: string): string[] {
 describe("deploy image pins (WR-NONE 2026-12-17)", () => {
   test("deploy/casaos/*.sh: every public image a drill runs is pinned by digest", () => {
     expect(HOST_SCRIPTS.length).toBeGreaterThan(0);
-    const problems = HOST_SCRIPTS.flatMap((f) => scriptProblems(readFileSync(f, "utf8")).map((p) => `${f}:${p}`));
+    const problems = HOST_SCRIPTS.flatMap((f) =>
+      scriptProblems(readFileSync(f, "utf8")).map((p) => `${f}:${p}`),
+    );
     expect(problems).toEqual([]);
   });
   for (const f of COMPOSE) {
@@ -80,7 +89,7 @@ describe("deploy image pins (WR-NONE 2026-12-17)", () => {
     });
   }
 
-  const D = "@sha256:" + "a".repeat(64);
+  const D = `@sha256:${"a".repeat(64)}`;
   test("the guard refuses what it must (negative controls)", () => {
     expect(composeProblems("  db:\n    image: postgres:17-alpine\n")).toHaveLength(1);
     expect(composeProblems('    image: "nginx:1.29-alpine"\n')).toHaveLength(1);
@@ -88,11 +97,21 @@ describe("deploy image pins (WR-NONE 2026-12-17)", () => {
     expect(composeProblems("    image:\n")).toHaveLength(1);
     expect(dockerfileProblems("FROM oven/bun:1.4.5 AS base\n")).toHaveLength(1);
     expect(dockerfileProblems(`FROM oven/bun:1.4.5${D} AS base\nFROM builder\n`)).toHaveLength(1);
-    expect(scriptProblems('docker run -d --name "$DB" postgres:17-alpine >/dev/null\n')).toHaveLength(1);
-    expect(scriptProblems(`docker run postgres:17-alpine${D} x\n# postgres:17 in a comment\n`)).toEqual([]);
+    expect(
+      scriptProblems('docker run -d --name "$DB" postgres:17-alpine >/dev/null\n'),
+    ).toHaveLength(1);
+    expect(
+      scriptProblems(`docker run postgres:17-alpine${D} x\n# postgres:17 in a comment\n`),
+    ).toEqual([]);
   });
   test("the guard accepts pins, stages and self-built images", () => {
-    expect(composeProblems(`    image: postgres:17-alpine${D}\n    image: wasla/gateway:\${TAG}\n`)).toEqual([]);
-    expect(dockerfileProblems(`FROM oven/bun:1.4.5${D} AS base\nFROM base AS deps\nFROM wasla/upstash-rest-shim:099c1076-base\n`)).toEqual([]);
+    expect(
+      composeProblems(`    image: postgres:17-alpine${D}\n    image: wasla/gateway:\${TAG}\n`),
+    ).toEqual([]);
+    expect(
+      dockerfileProblems(
+        `FROM oven/bun:1.4.5${D} AS base\nFROM base AS deps\nFROM wasla/upstash-rest-shim:099c1076-base\n`,
+      ),
+    ).toEqual([]);
   });
 });
