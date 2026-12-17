@@ -1,0 +1,35 @@
+{
+  "id": "load01m-test-unique-fetch-counter-20261217",
+  "goal": "إزالةُ تقلّبِ اختبارِ LOAD-01M «الالتقاطُ الدُّفعيُّ: لكلِّ وظيفةٍ مدّةُ رحلتِها وحجمُها وموضعٌ فريدٌ فيها» الذي أسقطَ verify على #81 (التشغيل 49885304893، السطر 125) دونَ أن يمسَّ #81 الدرينر.",
+  "canonical_source": ["tests/unit/drainer-job-timeline-timing.test.ts"],
+  "implementation": [
+    "tests/unit/drainer-job-timeline-timing.test.ts",
+    "docs/work-packets/load01m-test-unique-fetch-counter-20261217.json"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": ["docs/wasla-pro/14-test-log.md"],
+  "decision": "التجميعُ برقمِ رحلةٍ فريدٍ يسجّلُه مُحاكي الطابور (updateId → رقمُ الرحلة) بدلَ مفتاحِ `claimTripMs:claimBatch` الذي يدمجُ رحلتين بالحجمِ نفسِه إذا تطابقَت مدّتُهما المقرَّبة. التوكيداتُ زادت ولم تُخفَّف، وأُضيفَ اختبارُ انحدار. لا تغييرَ في telegram-update-drainer.ts.",
+  "tests": [
+    "bun test tests/unit/drainer-job-timeline-timing.test.ts — 6 ناجح · 0 فاشل",
+    "100 تشغيلٍ متتالٍ للملف — 0 فشل",
+    "biome check · tsc · check-sequence-witness-order · check-wall-clock-window-tests · check-skip-classification · check-docs-hygiene"
+  ],
+  "evidence": [
+    {
+      "command": "CI على #81 (e9d662c917): التشغيل 49885304893، وظيفة verify",
+      "result": "✗ drainer-job-timeline-timing.test.ts:125 — Received + 2 (موضعان 0, 1 زائدان)"
+    },
+    {
+      "command": "على هذا الفرع: for i in 1..100; bun test tests/unit/drainer-job-timeline-timing.test.ts",
+      "result": "✓ 0 فشل من 100"
+    }
+  ],
+  "constraints": [
+    "لا retries ولا رفعَ مهلٍ ولا skip",
+    "لا تخفيفَ للتوكيدات",
+    "لا تغييرَ في الكودِ التنفيذيّ"
+  ],
+  "limitations": "الأصلُ لم يفشل محلّيًّا في 300 تشغيل، فالتصادمُ يعتمدُ على توقيتِ مشغّلِ CI؛ الدليلُ المباشرُ هوَ سجلُّ CI المذكور.",
+  "not_done": ["تحديثُ #81 على main وإعادةُ verify بعدَ دمجِ هذا الطلب"]
+}
