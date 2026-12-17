@@ -17,6 +17,7 @@ import { PortFailureError } from "../../application/ports/index.ts";
 import { err, ok, type Result } from "../../shared/result/index.ts";
 import { createMoyasarProvider, type MoyasarProviderOptions } from "./moyasar-provider.ts";
 import { withPaymentGuard } from "./payment-guard.ts";
+import { isLivePaymentKey, isSandboxSecretKey } from "./payment-mode.ts";
 import { createTapProvider, type TapProviderOptions } from "./tap-provider.ts";
 
 export type PaymentProviderName = "tap" | "moyasar" | "manual";
@@ -59,6 +60,13 @@ export function createPaymentProvider(
     ) {
       return err(new PaymentProviderFactoryError("MOYASAR_CONFIGURATION_INCOMPLETE"));
     }
+    // وضعُ sandbox فقط (payment-mode.ts): مفتاحٌ حيٌّ يُرفَضُ صراحةً، وما ليسَ مفتاحَ اختبارٍ يُرفَض.
+    if (isLivePaymentKey(secrets.moyasar.secretKey)) {
+      return err(new PaymentProviderFactoryError("MOYASAR_LIVE_KEY_REFUSED"));
+    }
+    if (!isSandboxSecretKey(secrets.moyasar.secretKey)) {
+      return err(new PaymentProviderFactoryError("MOYASAR_SANDBOX_KEY_REQUIRED"));
+    }
     return ok(withPaymentGuard(createMoyasarProvider(secrets.moyasar)));
   }
   if (name === "tap") {
@@ -69,6 +77,12 @@ export function createPaymentProvider(
     // اثنان فقط، وكلاهما يُسقِط التركيب بدل أن يُنتج مزوّداً يفشل عند أول دفعة.
     if (secrets.tap.secretKey.trim() === "" || secrets.tap.redirectUrl.trim() === "") {
       return err(new PaymentProviderFactoryError("TAP_CONFIGURATION_INCOMPLETE"));
+    }
+    if (isLivePaymentKey(secrets.tap.secretKey)) {
+      return err(new PaymentProviderFactoryError("TAP_LIVE_KEY_REFUSED"));
+    }
+    if (!isSandboxSecretKey(secrets.tap.secretKey)) {
+      return err(new PaymentProviderFactoryError("TAP_SANDBOX_KEY_REQUIRED"));
     }
     return ok(withPaymentGuard(createTapProvider(secrets.tap)));
   }
