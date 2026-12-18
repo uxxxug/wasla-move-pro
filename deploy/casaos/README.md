@@ -81,3 +81,7 @@ age ← Google Drive المالك، ببيانٍ يوقّعُه الخادم، �
   - تثبّتُ مفتاحَ SSH للخادمِ بتحقّقٍ مستقلٍّ من المالكِ قبلَ أيِّ اتصال (`laptop/wasla-laptop-lib.sh`، [ADR 0299](../../docs/adr/0299-casaos-offsite-laptop-ssh-host-key-pinning.md)).
 - `shim-overlay/Dockerfile`: نسخةٌ من `/opt/wasla/shim-overlay/Dockerfile` في الإنتاج، ليُعادَ بناؤه عندَ الاستعادةِ على خادمٍ جديد.
 - الاختبارات (على الخادم، لا تمسُّ الإنتاج): `sudo bash tests/offsite-selftest.sh OUT`. واتصالٌ حقيقيٌّ من اللابتوب: `tests/offsite-laptop-e2e-server.sh up|down` على الخادم مع `tests/offsite-laptop-e2e-client.sh` على اللابتوب. وللقراءةِ فقط من الإنتاجِ إلى «Drive» محلّيّ: `sudo bash tests/offsite-prod-readonly-sim.sh OUT`. وحقيبةُ اللابتوبِ على Windows (Git Bash، age وrclone أصليّان، خادمٌ محاكًى): مسارُ CI `.github/workflows/offsite-kit-windows.yml` يشغّلُ `tests/offsite-kit-windows-test.sh` على حقيبةٍ مبنيّةٍ بـ`build-kit.sh` وأدلّةٍ من `tests/offsite-kit-fixtures.sh`.
+
+## Image pins (WR-NONE · 2026-12-17 · PR #90)
+
+Every public image in `deploy/casaos/compose.*.yml`, `deploy/casaos/storage-restore-drill.sh` and `docker/**/Dockerfile*` is pinned `tag@sha256:<digest>`; `tests/unit/deploy-image-pins.test.ts` fails on any unpinned reference. Pinned: `postgres:17-alpine@sha256:af0fdbc8…8428`, `haproxy:3.2-alpine@sha256:b3e936bc…6e98721`, `nginx:1.29-alpine@sha256:56168782…b830de`, `oven/bun:1.4.5@sha256:3aa040e5…62b2ee18`. To move a pin: resolve the new digest, change tag and digest together, run `bun test tests/unit/deploy-image-pins.test.ts`.

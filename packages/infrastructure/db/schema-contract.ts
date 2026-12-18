@@ -186,6 +186,8 @@ export const CONTRACT_FUNCTIONS: readonly string[] = [
   "move_add_offering_availability",
   "move_book_offering",
   "move_catalog",
+  "move_core_erasure_claim",
+  "move_core_erasure_record",
   "move_core_link_read",
   "move_core_link_record",
   "move_create_offering",

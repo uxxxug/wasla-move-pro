@@ -225,6 +225,31 @@ $ bun run live:core-identity-roundtrip
   والربطُ الحاجب) و`move_core_account_link_events` إلحاقيٌّ بمرجعٍ معتمٍ (`subject_ref`) لا بمعرّفِ المستخدم. المرآةُ تُكتَبُ **بعدَ**
   جوابِ CORE وحدَه. والمحوُ يحذفُ المرآةَ فينقطعُ النسب، والإيصالُ يقولُ `coreAccountLink: ACTIVE_AT_CORE_UNTIL_EXPLICIT_UNLINK`
   إن كانَ الربطُ نشطًا — لا فكَّ آليَّ عندَ CORE (قرارُ المالك §4). والتصديرُ قسمُ `coreAccountLink`.
+  **منسوخٌ في `20261227100000` (2026-12-16) — انظر «مسارُ المحوِ المستقلّ» أدناه؛ السطرُ باقٍ لا ممحوّ (`ح-8`).**
+
+### مسارُ المحوِ المستقلّ عندَ CORE (`WR-87` تتمّة، CORE ADR 0035 / `waslah-app/core#153`)
+
+- **الاتّجاهُ دفعٌ من Move:** `erase_my_account` يُودِعُ في معاملتِه نفسِها طلبَين دائمَين في `move_core_erasure_requests` —
+  `account_link` ⇒ `POST /v1/account-links/erase {account_id, reason}` و`legacy_identity` ⇒ `POST /v1/legacy-identities/erase
+  {legacy_id, reason}` (المفتاحُ في الاثنين `users.id`، والسببُ ثابتٌ `move_account_erased`، بـ`Authorization: Bearer` رمزِ `wasla-move`
+  و`x-correlation-id` = `move-erasure-<id>`، بلا `Idempotency-Key` لأنَّ CORE إدمبوتنتيٌّ بطبعِه). والإيصالُ يقولُ
+  `coreErasure: {state: "pending", mode: "worker-after-commit"}` — **لا «مكتمل»**.
+- **العامل:** `dispatch-core-erasures` كلَّ دقيقةٍ خلفَ `MOVE_CORE_ERASURE=enabled` و`CORE_API_BASE_URL` و`CORE_API_BEARER_TOKEN`
+  (مطفأٌ افتراضيًّا؛ وبلاه تبقى الطلباتُ `pending`). يحجزُ بـ`for update skip locked` ومهلةِ إيجارٍ 120 ثانية (`move_core_erasure_claim`)
+  ويسجّلُ الجوابَ (`move_core_erasure_record`).
+- **الحالات:** `pending` (لم يُجَب، أو `429`/`502`/`503`/`504`/شبكة ⇒ إعادةٌ بمهلةٍ 1، 2، 4… دقائق بسقفِ 6 ساعاتٍ أو `retry-after`
+  أطول) · `retained` (`erasure_complete=false` بقائمةِ `retained_identity_links` وسببٍ من المفردات `active_link:*`/`legacy_id` ⇒ إعادةُ فحصٍ
+  بعدَ ساعةٍ ثمّ ضعفِها بسقفِ يوم) · `complete` (`erasure_complete=true` بلا محتجَز؛ المفتاحُ يُصفَّر) · `failed_contract` (`400`/`401`/
+  `403`/`404`/**`500`**/جسمٌ يخالفُ العقد ⇒ نهائيٌّ، يُرفَعُ `core_erasure.needs_attention`). `erasure_complete=false` بلا قائمةٍ لا يُقرأُ
+  اكتمالًا ولا يُخترَعُ له سبب ⇒ إعادة.
+- **السجلّ:** `move_core_erasure_events` إلحاقيٌّ لكلِّ انتقال (من، إلى، الحالةُ، رمزُ الخطأِ بنمطٍ مغلق، الأعداد) — يرفضُ التعديلَ والحذفَ
+  المباشرَ والتفريغ، ويُحذَفُ تتابعًا مع طلبِه فقط. لا قيمةَ خام: من جوابِ CORE يُحفَظُ معرّفُ ربطِ الهويّةِ ونوعُ القناةِ والسبب.
+- **التنزيل:** قسمُ `coreErasure` (العمليّة، الحالة، المحاولات، التواريخ — بلا المفتاح).
+- **تحذيرُ CORE:** بعدَ التحرير يُعيدُ حدثُ `move.identity.linked` مُعادُ الإرسالِ إنشاءَ الربط؛ و`move_event_outbox`/`enqueue_move_identity_linked`
+  في `deferred/core-integration` وحدَها (غيرُ مطبَّقة) فلا مسارَ إعادةٍ اليوم. يُمنَعُ إعادةُ إرسالِ أحداثٍ لإنسانٍ مُحِيَ قبلَ تفعيلِ ذلك المسار.
+- **لم يُنفَّذ (قراراتُ مالك):** تفعيلُ `MOVE_CORE_ERASURE` ورمزُ الخدمةِ الإنتاجيّ؛ طلباتٌ لحساباتٍ مُحِيَت قبلَ `20261227100000`؛ مدّةُ
+  استبقاءِ الطلبِ المكتمل (`pending-decision`). وإعادةُ تضمينِ `core-v1.yaml` بعدَ دمجِ #153 في CORE (المساران غيرُ موجودَين في النسخةِ
+  المضمَّنةِ اليوم؛ العميلُ يتبعُ نصَّ #153 على `7440013`).
 
 ### ما قِيسَ — رحلةٌ كاملةٌ على CORE حقيقيّ، 8/8
 

@@ -37,7 +37,7 @@
       SERVICE_INSTANCE_ID: casaos-gw-2
       GATEWAY_INTERNAL_URL: http://gateway-1:8080,http://gateway-2:8080
   lb:
-    image: haproxy:3.2-alpine
+    image: haproxy:3.2-alpine@sha256:b3e936bc948e6f0ad5adc6e9871ec3a2b4b5693786340bb2dc41b4d106e98721
     restart: unless-stopped
     volumes: ["/opt/wasla/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"]
     ports: ["127.0.0.1:8080:8080", "0.0.0.0:8443:8443", "0.0.0.0:8444:8444"]
@@ -47,7 +47,7 @@
     mem_limit: 128m
     cpus: 0.5
   miniapp:
-    image: nginx:1.29-alpine
+    image: nginx:1.29-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de
     restart: unless-stopped
     read_only: true
     tmpfs: [/var/cache/nginx, /var/run, /tmp]

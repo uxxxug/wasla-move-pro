@@ -7,6 +7,7 @@
  * ملاحظات مستقبلية: القفل الموزَّع يأتي من الحاوية، فتشغيل عدّة نسخ آمن بلا تعديل هنا.
  */
 
+import { assertSandboxPaymentEnvironment } from "../../../packages/infrastructure/financial/payment-mode.ts";
 import {
   checkDbRolePosture,
   parseDbRuntimeRolePolicy,
@@ -44,6 +45,16 @@ async function main(): Promise<void> {
     // إقلاعٌ بإعداد ناقص أخطر من عدم الإقلاع: عاملٌ يعمل بنصف إعداد يُفسد بيانات
     // بصمت، وعاملٌ لا يعمل يظهر فوراً في Render.
     log.error("worker.config_invalid", { detail: String(config.error) });
+    process.exit(1);
+  }
+
+  // وضعُ الدفعِ sandbox فقط بقرارِ المالك (MP-2): مفتاحٌ حيٌّ في أيِّ متغيّرٍ يُسقِطُ الإقلاع.
+  try {
+    assertSandboxPaymentEnvironment(process.env);
+  } catch (error) {
+    log.error("worker.boot_live_payment_key_refused", {
+      detail: error instanceof Error ? error.message : String(error),
+    });
     process.exit(1);
   }
 

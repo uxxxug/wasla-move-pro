@@ -71,6 +71,7 @@ import {
   createProviderRefundRepository,
   createWebhookEventStore,
 } from "../../../packages/infrastructure/financial/index.ts";
+import { assertSandboxPaymentEnvironment } from "../../../packages/infrastructure/financial/payment-mode.ts";
 import { createCachedCityDirectory } from "../../../packages/infrastructure/geo/cached-city-directory.ts";
 import { createCityDirectory } from "../../../packages/infrastructure/geo/city-directory.ts";
 import {
@@ -349,6 +350,22 @@ try {
   log.error("gateway.boot_egress_env_invalid", {
     detail: error instanceof Error ? error.message : String(error),
     hint: "مفتاحُ مقصدٍ مضبوطٌ على بابِ مقصدٍ آخرَ — راجعْ docs/wasla/egress-boundary.md",
+  });
+  process.exit(1);
+}
+
+/**
+ * حاجزُ وضعِ الدفعِ عندَ الإقلاع — sandbox فقط بقرارِ المالك (تدقيقُ المنصّة MP-2).
+ *
+ * مفتاحٌ حيٌّ (`sk_live_…`/`pk_live_…`) في **أيِّ** متغيّرٍ يُسقِطُ الإقلاع، حتّى بلا
+ * `PAYMENT_PROVIDER`: مفتاحٌ حيٌّ كامنٌ لا يُنتبَهُ له إلى أن يُضبَطَ المزوّد. والرسالةُ أسماءٌ لا قيم.
+ */
+try {
+  assertSandboxPaymentEnvironment(process.env);
+} catch (error) {
+  log.error("gateway.boot_live_payment_key_refused", {
+    detail: error instanceof Error ? error.message : String(error),
+    hint: "Move Pro في وضعِ sandbox فقط — استبدِلْ المفتاحَ الحيَّ بمفتاحِ اختبارٍ sk_test_",
   });
   process.exit(1);
 }
