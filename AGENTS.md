@@ -10,7 +10,7 @@
 
 | المكوّن | المسار | ملاحظة |
 |---|---|---|
-| البوّابة (HTTP + webhooks + Socket.IO + `/admin`) | `apps/gateway` | **منصّةُ التشغيلِ المستهدفة: خادمُ CasaOS** (`deploy/casaos/`، ADR 0292/0293/0295): نسختانِ خلفَ HAProxy، والعاملُ داخلَ `gateway-1`، والنطاقُ `waslareev.dpdns.org` (`app`/`api` ← `:8443`، `admin` ← `:8444`). ملفّاتُ Render (`render.yaml`) باقيةٌ في المستودعِ ولا تُستعمَلُ للنشر |
+| البوّابة (HTTP + webhooks + Socket.IO + `/admin`) | `apps/gateway` | **منصّةُ التشغيلِ المستهدفة: خادمُ CasaOS** (`deploy/casaos/`، ADR 0292/0293/0295): نسختانِ خلفَ HAProxy، والعاملُ داخلَ `gateway-1`، والنطاقُ `waslareev.dpdns.org` (`app`/`api` ← `:8443`، `admin` ← `:8444`). ملفّاتُ Render مُتقاعِدةٌ في `deploy/legacy/render/` (لا `render.yaml` في الجذر، ولا تُستعمَلُ للنشر) |
 | الـMini App | `apps/miniapp` | Vite + Preact (`preact/compat`، ADR 0258). موقعٌ ساكنٌ `waslah-miniapp` |
 | العاملُ ولوحتا الإدارة | `apps/workers` · `apps/admin` · `apps/admin-dashboard` | |
 | المنطق | `packages/{domain,application,infrastructure,shared,maps,tracking,agent-core}` | |
