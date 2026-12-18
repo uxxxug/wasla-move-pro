@@ -1,0 +1,51 @@
+{
+  "id": "wr-none-payments-sandbox-only-20261216",
+  "goal": "الدفعُ في وضعِ sandbox فقط بقرارِ المالك: رفضُ مفاتيحِ Tap/Moyasar الحيّةِ (sk_live_/pk_live_) عندَ إقلاعِ البوّابةِ والعامل وفي مصنعِ المزوّدين، وإزالةُ العنوانِ الثابتِ من المحوّلَين (تدقيقُ المنصّة MP-2).",
+  "canonical_source": [
+    "packages/infrastructure/financial/payment-mode.ts",
+    "docs/wasla-pro/18-security.md"
+  ],
+  "implementation": [
+    "packages/infrastructure/financial/payment-mode.ts",
+    "packages/infrastructure/financial/payment-provider-factory.ts",
+    "packages/infrastructure/financial/tap-provider.ts",
+    "packages/infrastructure/financial/moyasar-provider.ts",
+    "apps/gateway/src/index.ts",
+    "apps/workers/src/index.ts",
+    "tests/unit/payment-provider-factory-sandbox.test.ts",
+    "tests/unit/payment-sandbox-only.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/wasla-pro/18-security.md",
+    "docs/wasla-pro/14-test-log.md",
+    "docs/render-deployment-vars.md"
+  ],
+  "decision": "قرارُ المالك: sandbox فقط. مضيفُ الاختبارِ والحيِّ واحدٌ عندَ المزوّدَين والوضعُ يحدّدُه المفتاح، فالرفضُ ببادئةِ المفتاحِ لا بالعنوان. الحاجزُ يفحصُ كلَّ متغيّراتِ البيئةِ ويذكرُ الأسماءَ لا القيم. لا متغيّرَ بيئةٍ يفتحُ الوضعَ الحيّ.",
+  "tests": [
+    "tests/unit/payment-provider-factory-sandbox.test.ts",
+    "tests/unit/payment-sandbox-only.test.ts"
+  ],
+  "evidence": [
+    {
+      "command": "bun test tests/unit/payment-provider-factory-sandbox.test.ts tests/unit/payment-sandbox-only.test.ts على الأصل 02b66a7 (bun 1.4.5)",
+      "result": "ملفُّ المصنع: 2 ناجح · 5 فاشل؛ ملفُّ الحاجز: لا يُحمَّل (payment-mode.ts غائب)"
+    },
+    {
+      "command": "الأمرُ نفسُه بعدَ الإصلاح",
+      "result": "13 ناجح · 0 فاشل"
+    },
+    {
+      "command": "bun test tests/unit",
+      "result": "8079 ناجح · 0 فاشل"
+    },
+    {
+      "command": "طفرات: حذفُ فحصَي Tap · حذفُ استدعاءِ الحاجزِ في البوّابة · نمطُ ^sk_live_ وحدَه · تسريبُ القيم",
+      "result": "3 · 1 · 3 · 1 فاشل على الترتيب"
+    }
+  ],
+  "not_done": [
+    "بندُ مالك: التحقّقُ من أنّ مفاتيحَ Tap/Moyasar في بيئةِ الإنتاجِ مفاتيحُ اختبارٍ قبلَ النشر، وإلّا لن تُقلِعَ البوّابةُ والعامل"
+  ]
+}
