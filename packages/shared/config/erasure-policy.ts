@@ -438,6 +438,24 @@ export const TABLE_ERASURE: Readonly<Record<string, ErasureRule>> = {
    */
   move_core_account_link_events: reference(),
 
+  /**
+   * `WR-87` (`20261227100000`، CORE ADR 0035): طلبا محوِ الحسابِ عندَ CORE يودِعُهما `erase_my_account`
+   * نفسُه — فهما **يولدان بالمحوِ** ولا يُمحيان به. المفتاحُ `users.id` نصًّا (الصفُّ باقٍ مُجهَّلًا
+   * أصلًا) ويُصفَّرُ عندَ `complete`، والجوابُ يُحفَظُ معرّفاتٍ ونوعَ قناةٍ وسببًا بلا قيمة.
+   */
+  move_core_erasure_requests: {
+    disposition: D.retainLegalBasis,
+    subjects: [S.rider, S.driver],
+    linkedBy: "move_core_erasure_requests.subject_key = users.id::text",
+    basis:
+      "تنفيذُ حقِّ المحوِ نفسِه عندَ CORE ودليلُه — حذفُه يُسقطُ المحوَ الذي طلبَه صاحبُه، ومفتاحُه يُصفَّرُ عندَ الاكتمال.",
+    exportSection: "coreErasure",
+    deferredTo: null,
+  },
+
+  /** `WR-87`: سجلُّ انتقالاتِ تلك الطلبات — معرّفُ الطلبِ والحالةُ ورمزُ الخطأ، لا إنسان. */
+  move_core_erasure_events: reference(),
+
   move_booking_customers: {
     disposition: D.erase,
     subjects: [S.rider, S.driver],

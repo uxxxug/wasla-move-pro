@@ -34,8 +34,8 @@ import type {
 import { PortFailureError } from "../../application/ports/index.ts";
 import type { PaymentTransactionStatus } from "../../domain/financial/index.ts";
 import { err, ok, type Result } from "../../shared/result/index.ts";
+import { SANDBOX_PAYMENT_ENDPOINTS } from "./payment-mode.ts";
 
-const TAP_API_URL = "https://api.tap.company/v2";
 const PAYMENT_METADATA_TRANSACTION_ID = "waslah_transaction_id";
 /** معرّفُ محاولةِ الاستردادِ عندنا، يُرسَلُ في metadata وفي reference.merchant (WR-84). */
 const REFUND_METADATA_REFUND_ID = "waslah_refund_id";
@@ -68,7 +68,7 @@ export interface TapProviderOptions {
   readonly redirectUrl: string;
   /** عنوان الويبهوك الذي يُرسل Tap إليه الحدث؛ غيابه يعني الاعتماد على ضبط لوحة Tap. */
   readonly postUrl?: string;
-  /** للاختبارات المحلية فقط؛ الإنتاج يستخدم عنوان Tap الرسمي. */
+  /** للاختبارات المحلية فقط؛ وإلّا `SANDBOX_PAYMENT_ENDPOINTS.tap` (payment-mode.ts). */
   readonly baseUrl?: string;
   /** حدّ زمني تقني للطلب؛ يضبطه التركيب ولا يرتبط بسعر أو سياسة تجارية. */
   readonly timeoutMs?: number;
@@ -253,7 +253,7 @@ export const refundHashString = chargeHashString;
 
 import { createGuardedFetch } from "../../shared/wasla/egress-gate.ts";
 export function createTapProvider(options: TapProviderOptions): RefundCapablePaymentProvider {
-  const baseUrl = (options.baseUrl ?? TAP_API_URL).replace(/\/$/, "");
+  const baseUrl = (options.baseUrl ?? SANDBOX_PAYMENT_ENDPOINTS.tap).replace(/\/$/, "");
   const timeoutMs = options.timeoutMs ?? 10_000;
   const maxAttempts = options.maxAttempts ?? 3;
   /** البوّابةُ: نداءٌ إلى غيرِ `api.tap.company` يُرفَضُ (`W-6` / `ADR 0086`). */

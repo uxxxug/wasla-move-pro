@@ -112,6 +112,20 @@ export const SKIP_REGISTRY: readonly SkipEntry[] = [
     whyNotRun: null,
   },
   {
+    file: "tests/core-live/core-erasure-live.test.ts",
+    suites: ["ADR 0035 — عميلُ المحوِ في Move Pro أمامَ CORE حقيقيّ"],
+    skipped: 5,
+    gate: "CORE_LIVE_URL",
+    reason:
+      "يُثبِتُ أنّ عميلَ المحوِ في Move Pro ومُحلِّلَيه يقبلانِ ما يُجيبُ به CORE حقيقيٌّ عندَ دمجِ Core #153: محوُ أساسِ ربطٍ كاملًا وتكرارُه بلا شيء، وحسابٌ لم يرَه CORE، وتحريرُ مفتاحِ Move القديمِ وتكرارُه، واحتجازُ قناةٍ يربطُها حسابٌ نشطٌ (`active_link:wasla-move`) ثمّ اكتمالُها بمحوِ الحساب، ورفضُ اعتمادٍ غيرِ `wasla-move` (403). البديلُ يُصدِّقُ ما تصوَّرناه عن العقدِ لا ما يفعلُه CORE.",
+    activation:
+      "`scripts/ci/core-live-up.sh` نفسُه (لا يحتاجُ `TEST_DATABASE_URL`). يفعلُه CI في الوظيفةِ «رحلةُ ربطِ CORE الحيّة (WR-87)» ضمنَ `bun run test:core-live`.",
+    owner: "منفّذ المستودع",
+    criticalPath: "الهويةُ والجلسةُ والصلاحيات",
+    runsIn: "رحلةُ ربطِ الحسابِ بـCORE على خادمِ CORE حقيقيٍّ وPostgreSQL حقيقيّ (WR-87)",
+    whyNotRun: null,
+  },
+  {
     file: "tests/e2e/ride-soak.test.ts",
     suites: ["صمود: ثلاثون رحلة متتابعة بلا تدخّل"],
     skipped: 3,
@@ -2014,6 +2028,20 @@ export const SKIP_REGISTRY: readonly SkipEntry[] = [
     whyNotRun: null,
   },
   {
+    file: "tests/integration/runtime-role-least-privilege.test.ts",
+    suites: ["SEC-10 — دورُ التشغيلِ يكتبُ ولا يملكُ ولا يُفرِّغُ ولا يُغيِّرُ المخطّط"],
+    skipped: 8,
+    gate: "TEST_DATABASE_URL",
+    reason:
+      "يُثبِت أنّ دورَ التشغيلِ `wasla_move_runtime` (SEC-10) يكتبُ ويقرأُ ولا يملكُ ولا يُفرِّغُ ولا يُغيِّرُ المخطّطَ ولا يُطفئُ زنادًا، على PostgreSQL حقيقيّةٍ بالهجرات مطبَّقة. ولا يُثبَت ذلك ببديلٍ في الذاكرة: المقصودُ رفضُ المحرّكِ نفسِه بـ`42501`، لا نصُّ الهجرة.",
+    activation:
+      "تُضبَط TEST_DATABASE_URL على قاعدةٍ حقيقيّةٍ بالهجرات مطبَّقة وبدورٍ خارقٍ يستطيعُ `set local role`. يفعله CI في الوظيفة «تكامل على PostgreSQL حقيقي»، ويفعله المطوّرُ محلّياً بحاويةِ postgres.",
+    owner: "منفّذ المستودع",
+    criticalPath: "الهويةُ والجلسةُ والصلاحيات",
+    runsIn: "اختبارات التكامل على قاعدة حقيقية",
+    whyNotRun: null,
+  },
+  {
     file: "tests/integration/request-correlation.test.ts",
     suites: ["ارتباطُ الطلبِ يصلُ القاعدةَ — F8-01"],
     skipped: 8,
@@ -3110,6 +3138,20 @@ export const SKIP_REGISTRY: readonly SkipEntry[] = [
     owner: "منفّذ المستودع",
     // «الهويةُ والجلسةُ والصلاحيات»: الحذفُ والتنزيلُ يمسّانِ صفَّ المستخدمِ
     // نفسَه وصلاحيّةَ قراءتِه. والقائمةُ مغلقةٌ ولم تُوسَّعْ لأجلِه.
+    criticalPath: "الهويةُ والجلسةُ والصلاحيات",
+    runsIn: "اختبارات التكامل على قاعدة حقيقية",
+    whyNotRun: null,
+  },
+  {
+    file: "tests/integration/core-erasure-requests-db.test.ts",
+    suites: ["WR-87 — طلباتُ المحوِ عندَ CORE على قاعدةٍ حقيقيّة"],
+    skipped: 6,
+    gate: "TEST_DATABASE_URL",
+    reason:
+      "المُدَّعى في `WR-87` (مسارُ المحوِ المستقلّ، CORE ADR 0035) أنَّ `erase_my_account` يُودِعُ طلبَي محوٍ دائمَين في معاملتِه والإيصالُ يقولُ «معلَّق» لا «مكتمل»، وأنَّ عاملَين متزامنَين لا يحجزان الطلبَ نفسَه (`for update skip locked` ومهلةُ إيجار)، وأنَّ كلَّ انتقالٍ مسجَّلٌ في سجلٍّ يرفضُ التعديلَ والحذفَ المباشر، وأنَّ الحالةَ النهائيّةَ لا يُكتَبُ فوقَها. هذه أحكامُ أقفالٍ ومُشغِّلاتٍ وقيودٍ لا يقيسُها إلّا مخطَّطٌ حقيقيّ — **وقد كشفَ أوّلُ تشغيلٍ عطبَين**: ترميزًا مزدوجًا لـ`jsonb` في المحوّل، وسجلًّا إلحاقيًّا يمنعُ حذفَ مدينةِ اختبارٍ فيُسقطُ تنظيفَ ملفّاتِ المحوِ الأخرى؛ وأُصلِحا في مصدرَيهما.",
+    activation:
+      "تُضبَط TEST_DATABASE_URL على قاعدةٍ حقيقيّةٍ بها الهجرات مطبَّقة (ومنها 20261227100000). يفعله CI في الوظيفة «تكامل على PostgreSQL حقيقي». والملفُّ يبذرُ مدينتَه ومفاتيحَه، ويعزلُ الحجزَ في نافذةٍ زمنيّةٍ قديمة، ويحذفُ طلباتِه في الختام.",
+    owner: "منفّذ المستودع",
     criticalPath: "الهويةُ والجلسةُ والصلاحيات",
     runsIn: "اختبارات التكامل على قاعدة حقيقية",
     whyNotRun: null,

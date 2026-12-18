@@ -505,9 +505,9 @@ Google Drive عبر `pg_dump` مضغوط، مع سياسة احتفاظ تلقا
 | المتغيّر | الوصف | مثال |
 | --- | --- | --- |
 | `PAYMENT_PROVIDER` | `tap` (مزوّد الإنتاج) أو `manual` (تفعيل يدوي عبر الدعم) أو `moyasar` (مدمج لكنه خارج نطاق الإطلاق) | `tap` |
-| `TAP_SECRET_KEY` | مفتاح Tap السرّي — Bearer للـAPI ومفتاح HMAC للويبهوك معاً | `sk_live_...` |
+| `TAP_SECRET_KEY` | مفتاح Tap السرّي — Bearer للـAPI ومفتاح HMAC للويبهوك معاً | `sk_test_...` (sandbox فقط؛ `sk_live_` يُرفَضُ عندَ الإقلاع) |
 | `TAP_REDIRECT_URL` | صفحة العودة بعد الدفع (لازمة لمدى و3DS، وليست سرّاً) | `https://waslah-gateway.onrender.com/payment/done` |
-| `MOYASAR_SECRET_KEY` | مفتاح Moyasar السرّي — اسم المستخدم في Basic auth | `sk_live_...` |
+| `MOYASAR_SECRET_KEY` | مفتاح Moyasar السرّي — اسم المستخدم في Basic auth | `sk_test_...` (sandbox فقط؛ `sk_live_` يُرفَضُ عندَ الإقلاع) |
 | `MOYASAR_WEBHOOK_SECRET` | السرّ الذي يُثبِته Moyasar في جسم الويبهوك | `openssl rand -hex 32` |
 | `MOYASAR_CALLBACK_URL` | صفحة النتيجة بعد الدفع | `https://waslah-gateway.onrender.com/payment/done` |
 | `MOYASAR_SUCCESS_URL` | اختياري — صفحة النجاح | — |

@@ -190,14 +190,15 @@ describeIf("WR-87 — رحلةُ الربطِ والتعارضِ والمراج�
     expect(counts).toEqual({ linked: 1, repeated: 1 });
   });
 
-  it("أ يمحو حسابَه في Move ⇒ المرآةُ تُحذَف، والإيصالُ يقولُ إنّ الربطَ باقٍ عندَ CORE — ولا فكَّ آليّ", async () => {
+  it("أ يمحو حسابَه في Move ⇒ المرآةُ تُحذَف، والإيصالُ يقولُ إنّ محوَ CORE معلَّقٌ (WR-87) — والربطُ نشطٌ حتى يرسلَ العامل", async () => {
     const [erased] = await sql<{ r: Record<string, unknown> }[]>`
       select erase_my_account(${telegramId}::bigint) as r`;
     expect(erased?.r).toMatchObject({ ok: true, reason: "ERASED" });
     // biome-ignore lint/suspicious/noExplicitAny: إيصالُ JSON يُقرأُ بمساراتِه.
     const receipt = erased?.r.receipt as any;
     expect(receipt.erased.coreAccountLink).toBe(1);
-    expect(receipt.coreAccountLink).toBe("ACTIVE_AT_CORE_UNTIL_EXPLICIT_UNLINK");
+    // 20261227100000: الطلبُ مودَعٌ والإرسالُ للعامل؛ فلا يُقالُ «مكتمل» ولا «باقٍ حتى فكٍّ صريح».
+    expect(receipt.coreErasure).toMatchObject({ state: "pending", mode: "worker-after-commit" });
     const left = await sql`select 1 from move_core_account_links where user_id = ${accountA}`;
     expect(left.length).toBe(0);
     const atCore = await core(MOVE_TOKEN as string, "GET", `/v1/account-links/${accountA}`);
