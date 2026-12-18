@@ -7,6 +7,10 @@
  * ملاحظات مستقبلية: القفل الموزَّع يأتي من الحاوية، فتشغيل عدّة نسخ آمن بلا تعديل هنا.
  */
 
+import {
+  checkDbRolePosture,
+  parseDbRuntimeRolePolicy,
+} from "../../../packages/infrastructure/db/runtime-role-posture.ts";
 import { assertSandboxPaymentEnvironment } from "../../../packages/infrastructure/financial/payment-mode.ts";
 import {
   createConfiguredMetricsExporter,
@@ -86,6 +90,29 @@ async function main(): Promise<void> {
     metrics: workerMetrics,
     settingsRememberMs: WORKER_SETTINGS_REMEMBER_MS,
   });
+
+  // SEC-10 — الدورُ الفعليُّ للعامل يُقاسُ كما في البوّابة (`runtime-role-posture.ts`).
+  const rolePolicy = parseDbRuntimeRolePolicy(process.env.DB_RUNTIME_ROLE_POLICY);
+  if (!rolePolicy.ok) {
+    log.error("worker.db_role_policy_invalid", { detail: rolePolicy.detail });
+    process.exit(1);
+  }
+  try {
+    const outcome = await checkDbRolePosture(container.sql, rolePolicy.value);
+    const meta = { policy: rolePolicy.value, ...outcome.posture, violations: outcome.violations };
+    if (outcome.refuseBoot) {
+      log.error("worker.db_role_refused", meta);
+      process.exit(1);
+    }
+    log.info("db.role_posture", meta);
+  } catch (cause) {
+    const detail = cause instanceof Error ? cause.message : String(cause);
+    if (rolePolicy.value === "enforce") {
+      log.error("worker.db_role_unverifiable", { detail });
+      process.exit(1);
+    }
+    log.error("db.role_posture_unavailable", { detail });
+  }
   const jobs = await container.jobs();
 
   if (jobs.length === 0) {

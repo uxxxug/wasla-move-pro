@@ -365,6 +365,14 @@ image line, مع تحقّقٍ داخليٍّ من أنّ النصَّ تغيّر
 - **القياس:** على الأصل: 13 ناجح · 1 فاشل (17.12)، و12 ناجح · 2 فاشل (18.7). بعدَ الإصلاح: 14 ناجح · 0 فاشل ثلاثَ مرّاتٍ على كلٍّ من 17.12 و18.7؛ و200 جولةٍ ⇒ صفرُ جمودٍ على كليهما.
 - **الضابطُ السلبيّ:** حذفُ `pg_advisory_xact_lock` ⇒ الاختباران يفشلان؛ ومفتاحٌ يضمُّ مفتاحَ الإدمبوتنسيّة (لا يسلسلُ المتسابقين) ⇒ الاختباران يفشلان.
 
+## 2026-12-16 — `SEC-10` دورُ تشغيلٍ أدنى صلاحيّة
+
+- **الاختبار:** `tests/integration/runtime-role-least-privilege.test.ts` (7 حالات). يثبتُ أنّ `wasla_move_runtime` يكتبُ ويقرأُ بـ`DML`، وأنّ `TRUNCATE` و`DDL` و`ALTER TABLE … DISABLE TRIGGER` تُرفَضُ له ولـ`service_role` بـ`42501`. بلا `TEST_DATABASE_URL` يتخطّى 9، وهو مسجَّلٌ في `scripts/lib/skip-registry.ts`.
+- **القياس:** على PostgreSQL 17.12 و18.7 محلّيًّا: 7 ناجح · 0 فاشل · 22 `expect()`. والطفراتُ في `docs/evidence/security/SEC-10-runtime-role-20261216.md`.
+- **حاجزُ العودة:** مدخلان في `scripts/lib/rollback-registry.ts` (`revoke_all_in_schema:tables:public` و`revoke_schema:public`). و`tests/unit/rollback-audit.test.ts` يضمُّ الهجرةَ إلى مجموعةِ السحبِ الجامع. وتمرينُ `scripts/rollback-schema-drill.ts` على 17.12: 436 هجرة، والفقدُ كلُّه مُعلَن.
+- **قياسُ الإقلاع (إضافةُ مراجعة):** `packages/infrastructure/db/runtime-role-posture.ts` تقرأُ دورَ `current_user` عندَ إقلاعِ gateway/workers وتسجّلُ `db.role_posture`؛ `DB_RUNTIME_ROLE_POLICY=enforce` يرفضُ الإقلاعَ بدورٍ superuser أو مالكٍ أو قادرٍ على `TRUNCATE`/`CREATE`. `tests/unit/runtime-role-posture.test.ts` 3/3، والحالةُ الثامنةُ في الاختبارِ التكامليّ تقيسُ `postgres` (مخالف) و`wasla_move_runtime` (نظيف): 8 ناجح · 0 فاشل على PostgreSQL 18.7 محلّيًّا (bun 1.4.5). لم يُقَس على 17.12 في هذه الإضافة.
+- **تتمّةُ المراجعة (2026-12-16، عضويّةُ المالك):** `OWNS_PUBLIC_TABLES` كان يقارنُ `relowner` بالدورِ نفسِه فقط، فدورٌ عضوٌ بلا وراثةٍ (`with inherit false`) في مالكِ الجداول يُحكَمُ نظيفًا وهو يستطيعُ `set role` إليه ثمّ DDL وTRUNCATE. صارَ العدُّ بـ`pg_has_role(r.oid, c.relowner, 'MEMBER')`. حالةٌ ثامنةٌ في `tests/integration/runtime-role-least-privilege.test.ts` تُنشئُ هذا العضوَ داخلَ معاملةٍ مُرجَعة: **قبلَ الإصلاح تفشلُ** (`Expected: > 0 · Received: 0`)، وبعدَه 9 ناجح · 0 فاشل · 36 `expect()` على PostgreSQL 18.7 محلّيًّا (bun 1.4.5).
+
 ## 2026-12-17 — `deploy-image-pins`: صورُ حزمةِ المضيفِ بالبصمة (`WR-NONE`)
 
 - **الحارسُ الجديد:** `tests/unit/deploy-image-pins.test.ts` — كلُّ `image:` في `deploy/casaos/compose.*.yml`، وكلُّ `FROM` في `docker/Dockerfile.*` و`docker/upstash-rest-shim/Dockerfile` و`deploy/casaos/shim-overlay/Dockerfile`، وكلُّ صورةٍ عامّةٍ يشغّلُها `deploy/casaos/*.sh` تحملُ `@sha256:<64>`؛ المستثنى مرحلةُ بناءٍ سابقةٌ وصورُ `wasla/…` المبنيّةُ محلّيًّا. ضوابطُ سلبيّة: الوسمُ وحدَه، والمقتبَس، والبصمةُ القصيرة، والسطرُ الفارغ، ومرحلةٌ مجهولة ⇒ رفض.

@@ -1121,7 +1121,9 @@ describe("السجلُّ الحقيقيُّ — أرقامٌ مقيسةٌ مُث
     // زيادةٌ (WR-87 · رحلةُ ربطِ CORE الحيّة · دمجُ main بعد WR-91 · 2026-12-16): 261 — ملفُّ `tests/core-live/core-account-link-live.test.ts`.
     // زيادةٌ (WR-87 · مسارُ المحوِ عندَ CORE · 2026-12-16): 262 — ملفُّ `tests/integration/core-erasure-requests-db.test.ts`.
     // زيادةٌ (WR-87 · المحوُ أمامَ CORE حقيقيّ · 2026-12-16): 263 — ملفُّ `tests/core-live/core-erasure-live.test.ts`.
-    expect(SKIP_REGISTRY).toHaveLength(263);
+    // زيادةٌ (SEC-10 · دورُ التشغيلِ الأدنى · 2026-12-16): ملفُّ `tests/integration/runtime-role-least-privilege.test.ts`.
+    // دمجُ main (بعد WR-87 · المحو) في SEC-10 (2026-12-18): 264 = 263 من main + ملفُّ SEC-10.
+    expect(SKIP_REGISTRY).toHaveLength(264);
     // زيادةٌ (WR-39 · المحوُ الفوريُّ للوسائطِ · 2026-11-04): 227 —
     // `wr-39-erasure-media-purge.test.ts` (ستُّ حالاتٍ على PostgreSQL حقيقيٍّ
     // في وظيفةِ التكاملِ).
@@ -1196,7 +1198,12 @@ describe("السجلُّ الحقيقيُّ — أرقامٌ مقيسةٌ مُث
     // دمجُ main (بعد WR-91 تتمّة) في WR-87 (2026-12-16): المجموعُ 2148 = 2134 من main + حالاتُ
     // `core-account-link-live.test.ts` الثماني + `core-erasure-requests-db.test.ts` الستّ.
     // زيادةٌ (WR-87 · المحوُ أمامَ CORE حقيقيّ عندَ 38d4275 · 2026-12-16): 2153 — `core-erasure-live.test.ts` الخمس.
-    expect(SKIP_REGISTRY.reduce((sum, entry) => sum + entry.skipped, 0)).toBe(2153);
+    // زيادةٌ (SEC-10 · دورُ التشغيلِ الأدنى · 2026-12-16): حالاتُ `runtime-role-least-privilege.test.ts` السبع.
+    // دمجُ main (بعد WR-91 تتمّة) في SEC-10 (2026-12-16): المجموعُ 2141 = 2134 من main + السبع.
+    // زيادةٌ (SEC-10 · ملاحظةُ المراجعة · 2026-12-16): 2142 — حالةٌ ثامنة: عضوٌ بلا وراثةٍ في دورِ المالك.
+    // دمجُ main (بعد WR-87) في SEC-10 (2026-12-17): المجموعُ 2150 = 2142 من main + حالاتُ SEC-10 الثماني.
+    // دمجُ main (بعد WR-87 · المحوُ أمامَ CORE حقيقيّ) في SEC-10 (2026-12-18): المجموعُ 2161 = 2153 من main + حالاتُ SEC-10 الثماني.
+    expect(SKIP_REGISTRY.reduce((sum, entry) => sum + entry.skipped, 0)).toBe(2161);
     // زيادةٌ (WR-42 · التدخّلُ الإداريُّ · 2026-11-04): 1834 — حالاتُ
     // `wr-42-admin-order-intervention.test.ts` الثماني، ثمَّ 1836 بعدَ ملاحظتَي
     // المراجعةِ: حالتا `NULL` و`scheduled`.
