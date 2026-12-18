@@ -5,6 +5,8 @@
   "implementation": [
     ".github/workflows/ci.yml",
     ".github/ci/compose.f5-06.mirror.yaml",
+    "scripts/lib/real-redis-runner.ts",
+    "tests/unit/check-real-redis-runner.test.ts",
     "docs/work-packets/ci-mirror-gcr-docker-hub-outage-20261217.json"
   ],
   "state": ["docs/SYSTEM_STATE.md"],
@@ -14,6 +16,7 @@
   "tests": [
     "تشغيلُ CI على هذا الطلب: الوظائفُ ذواتُ PostGIS وRedis ورصّةِ F5-06",
     "bun run scripts/check-state-sync.ts",
+    "bun test tests/unit/check-real-redis-runner.test.ts (مرآةٌ مقبولةٌ وسجلٌّ آخرُ مرفوض)",
     "biome · action-pins"
   ],
   "evidence": [
