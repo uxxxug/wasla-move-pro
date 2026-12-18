@@ -477,6 +477,38 @@ export const WASLA_BOUNDARY_INVENTORY: readonly BoundaryEntry[] = [
       "الحجزُ وتقييمُه في MOVE (`DEC-26`)، وصفُّ الربطِ هوَ وحدَه ما ينسبُهما إلى حسابٍ فيُحذَفُ بالمحوِ؛ يشيرُ إلى `users` اليومَ ويُعادُ توجيهُه إلى هويّةِ CORE في موجتِها لا يُنقَلُ إليها.",
   },
   {
+    table: "move_core_account_link_events",
+    concern: "سجلُّ إلحاقِ أفعالِ ربطِ الحسابِ بـCORE بمرجعٍ معتم (WR-87)",
+    owner: "MOVE",
+    disposition: "KEEP",
+    rationale:
+      "تدقيقُ فعلِ المنتجِ نفسِه على طبقةِ الربط (ربطٌ، تعارضٌ أُحيلَ إلى مراجعةِ CORE، فكٌّ صريح)؛ سجلُّ الربطِ نفسُه ومراجعتُه في CORE (ADR 0027 · 0031)، وهذا شاهدُ Move على ما طلبَ وما أُجيب.",
+  },
+  {
+    table: "move_core_account_links",
+    concern: "مرآةُ حالةِ ربطِ حسابِ Move بطبقةِ الربطِ في CORE (WR-87)",
+    owner: "MOVE",
+    disposition: "KEEP",
+    rationale:
+      "CORE مصدرُ حقيقةِ الربطِ وحالاتِ مراجعتِه؛ وهذه مرآةٌ لحسابٍ في Move تعرضُ حالتَه ومعرّفَ مراجعتِه بلا طابورٍ موازٍ، وتُحذَفُ بالمحو. لا تُنقَلُ إلى CORE لأنَّ لـCORE سجلَّه.",
+  },
+  {
+    table: "move_core_erasure_events",
+    concern: "سجلُّ انتقالاتِ طلباتِ المحوِ عندَ CORE (WR-87)",
+    owner: "MOVE",
+    disposition: "KEEP",
+    rationale:
+      "شاهدُ Move على ما طلبَ من CORE وما أجاب (ADR 0035 في CORE): المحوُ عندَ CORE يُنفَّذُ هناك، وهذا سجلُّ دَفعِ المنتجِ له؛ لا يُنقَلُ إلى CORE لأنَّ لـCORE سجلَّه.",
+  },
+  {
+    table: "move_core_erasure_requests",
+    concern: "طلباتُ محوِ أساسِ الحسابِ والمفتاحِ القديمِ عندَ CORE بعدَ محوِ حسابِ Move (WR-87)",
+    owner: "MOVE",
+    disposition: "KEEP",
+    rationale:
+      "اتّجاهُ الدفعِ من Move إلى CORE (`/v1/account-links/erase` و`/v1/legacy-identities/erase`): الطلبُ يولدُ في معاملةِ `erase_my_account` ويرسلُه عاملُ Move؛ CORE لا يحتاجُ نسخةً منه.",
+  },
+  {
     table: "move_event_outbox",
     concern: "صندوقُ صادرِ أحداثِ `move.job.*`",
     owner: "MOVE",

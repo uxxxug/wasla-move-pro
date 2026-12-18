@@ -41,14 +41,29 @@ function ledgerOf(pendingBack: PendingUpdateReplies[] = []): TelegramUpdateEffec
   };
 }
 
-function queueOf(jobs: ClaimedTelegramUpdateJob[], ledger: TelegramUpdateEffectLedger) {
+/**
+ * `fetchOf` (اختياريّ): عدّادُ رحلاتٍ فريدٌ يسجّلُه المُحاكي — updateId → رقمُ الرحلةِ التي جلبَتها.
+ * التجميعُ بـ`claimTripMs:claimBatch` يدمجُ رحلتين منفصلتين إذا تطابقَت مدّتُهما المقرَّبةُ وحجمُهما
+ * (LOAD-01M flaky)؛ رقمُ الرحلةِ من المُحاكي هويّةٌ لا تتصادم.
+ */
+function queueOf(
+  jobs: ClaimedTelegramUpdateJob[],
+  ledger: TelegramUpdateEffectLedger,
+  fetchOf?: Map<number, number>,
+) {
   const all = [...jobs];
+  let fetches = 0;
   const queue: TelegramUpdateQueue = {
     claim: async () => ({ job: all.shift() ?? null }),
     claimFor: async () => ({ job: all.shift() ?? null }),
     claimBatchFor: async (_bot, limit) => {
       await new Promise((r) => setTimeout(r, 3));
-      return { jobs: all.splice(0, limit) };
+      const got = all.splice(0, limit);
+      if (got.length > 0) {
+        fetches += 1;
+        for (const j of got) fetchOf?.set(j.updateId, fetches);
+      }
+      return { jobs: got };
     },
     finish: async () => true,
     abandon: async () => true,
@@ -97,9 +112,10 @@ function poolOf(accept: boolean): TelegramReplyPool & { runs: Promise<unknown>[]
 describe("LOAD-01M الدورةُ الرابعة — زمنُ الوظيفةِ claim → send → finish", () => {
   test("الالتقاطُ الدُّفعيُّ: لكلِّ وظيفةٍ مدّةُ رحلتِها وحجمُها وموضعٌ فريدٌ فيها", async () => {
     const r = recorder();
+    const fetchOf = new Map<number, number>();
     const jobs = [1, 2, 3, 4, 5].map((n) => job(n, 100 + n));
     const report = await drainTelegramUpdateJobsOnce({
-      queue: queueOf(jobs, ledgerOf()),
+      queue: queueOf(jobs, ledgerOf(), fetchOf),
       handler,
       lanes: 4,
       fairBots: ["driver", "rider"],
@@ -114,15 +130,69 @@ describe("LOAD-01M الدورةُ الرابعة — زمنُ الوظيفةِ c
       expect(t.claimBatch).toBeGreaterThanOrEqual(1);
       expect(t.claimPos).toBeLessThan(t.claimBatch as number);
     }
-    // الوظائفُ التي جلبَتها رحلةٌ واحدةٌ تتقاسمُ مدّتَها، ومواضعُها 0..n-1 بلا تكرار.
-    const byTrip = new Map<string, number[]>();
+    // التجميعُ برقمِ الرحلةِ الفريد (لا بمدّتِها وحجمِها): وظائفُ الرحلةِ الواحدةِ تتقاسمُ مدّتَها وحجمَها،
+    // ومواضعُها 0..n-1 بلا تكرار.
+    const byTrip = new Map<number, DrainerJobTiming[]>();
     for (const t of r.jobs) {
-      const k = `${t.claimTripMs}:${t.claimBatch}`;
-      byTrip.set(k, [...(byTrip.get(k) ?? []), t.claimPos as number]);
+      const id = fetchOf.get(t.updateId);
+      expect(id).toBeDefined();
+      byTrip.set(id as number, [...(byTrip.get(id as number) ?? []), t]);
     }
-    for (const [k, pos] of byTrip) {
-      const n = Number(k.split(":")[1]);
-      expect([...pos].sort()).toEqual(Array.from({ length: n }, (_, i) => i));
+    for (const group of byTrip.values()) {
+      const n = group[0]?.claimBatch as number;
+      expect(group).toHaveLength(n);
+      for (const t of group) {
+        expect(t.claimBatch).toBe(n);
+        expect(t.claimTripMs).toBe(group[0]?.claimTripMs as number);
+      }
+      expect(group.map((t) => t.claimPos as number).sort((a, b) => a - b)).toEqual(
+        Array.from({ length: n }, (_, i) => i),
+      );
+    }
+  });
+
+  test("انحدار LOAD-01M: رحلتان بالحجمِ نفسِه تبقيان منفصلتين حتّى لو تطابقَت مدّتُهما", async () => {
+    // lanes=4 وبوتان عادلان ⇒ سعةُ الرحلةِ ceil(4/2)=2؛ خمسُ وظائفَ ⇒ رحلاتٌ 2 و2 و1.
+    const r = recorder();
+    const fetchOf = new Map<number, number>();
+    await drainTelegramUpdateJobsOnce({
+      queue: queueOf(
+        [1, 2, 3, 4, 5].map((n) => job(n, 100 + n)),
+        ledgerOf(),
+        fetchOf,
+      ),
+      handler,
+      lanes: 4,
+      fairBots: ["driver", "rider"],
+      maxJobsPerRun: 50,
+      timing: r.timing,
+      replyPool: poolOf(true),
+    });
+    const sizes = new Map<number, number>();
+    for (const id of fetchOf.values()) sizes.set(id, (sizes.get(id) ?? 0) + 1);
+    const sameSizeTrips = [...sizes.values()].filter((n) => n === 2).length;
+    // الشرطُ الذي كشفَ التصادم قائمٌ: رحلتان منفصلتان بالحجمِ نفسِه.
+    expect(sameSizeTrips).toBeGreaterThanOrEqual(2);
+    // لو أُجبِرَت المدّةُ على التطابق، المفتاحُ القديمُ يدمجُهما في مجموعةٍ ذاتِ مواضعَ مكرّرة…
+    const oldKey = new Map<string, number[]>();
+    for (const t of r.jobs) {
+      if (t.claimBatch !== 2) continue;
+      const k = `FORCED_EQUAL_MS:${t.claimBatch}`;
+      oldKey.set(k, [...(oldKey.get(k) ?? []), t.claimPos as number]);
+    }
+    const merged = oldKey.get("FORCED_EQUAL_MS:2") ?? [];
+    expect(merged.length).toBe(4);
+    expect(new Set(merged).size).toBeLessThan(merged.length);
+    // …بينما رقمُ الرحلةِ الفريدُ يفصلُهما: لكلِّ رحلةٍ مواضعُ 0..n-1 بلا تكرار.
+    const byId = new Map<number, number[]>();
+    for (const t of r.jobs) {
+      const id = fetchOf.get(t.updateId) as number;
+      byId.set(id, [...(byId.get(id) ?? []), t.claimPos as number]);
+    }
+    for (const [id, pos] of byId) {
+      expect(pos.sort((a, b) => a - b)).toEqual(
+        Array.from({ length: sizes.get(id) as number }, (_, i) => i),
+      );
     }
   });
 

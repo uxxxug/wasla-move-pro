@@ -1617,10 +1617,23 @@ jobs:
           TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/waslah
         run: bun test tests/integration/driver-cannot-complete.test.ts
 
+      - name: لقطةُ المدنِ قبلَ اختباراتِ التكامل (حارسُ المدنِ المتروكة)
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/waslah
+        run: bun run scripts/check-integration-city-leaks.ts snapshot /tmp/cities-before.txt
+
       - name: اختبارات التكامل على قاعدة حقيقية
         env:
           TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/waslah
         run: set -o pipefail; bun run test:integration 2>&1 | tee /tmp/ci-output.log
+
+      # مدينةٌ يتركها اختبارٌ تبذرُ إعداداتٍ مبدئيّةً تُسقِطُ اختباراتٍ أخرى بحسبِ ترتيبِ الملفّات
+      # (WR-90 على #81، قِيسَ 2026-12-16). يعملُ حتى بعدَ فشلِ الاختبارات كي يُسمّي السبب.
+      - name: لا مدينةَ اختبارٍ متروكة بعدَ اختباراتِ التكامل
+        if: ${{ !cancelled() }}
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/waslah
+        run: bun run scripts/check-integration-city-leaks.ts verify /tmp/cities-before.txt
 
       - name: تفاصيل الإخفاق في تعليقٍ مقروء بلا سجلّات
         if: failure()
@@ -1827,6 +1840,101 @@ jobs:
       # (`runsIn`)، فأيُّ تخطٍّ فيه إخفاقٌ لا خُضرة.
       - name: منع تخطّي اختبارات deferred/core-integration صامتاً
         run: bun run scripts/check-no-skipped-tests.ts /tmp/deferred-tests.log
+
+  # WR-87: رحلةُ ربطِ الحسابِ بـCORE على **خادمِ CORE حقيقيٍّ** — لا بديلَ لعقدِه. CORE عامٌّ (`O-8`)
+  # فيُسحَبُ بلا رمز، بالتزامٍ مثبَّتٍ يُحدَّثُ عمدًا (كما في `wasla-trust` · `core-live`). وقاعدتا Move
+  # وCORE على خادمِ PostgreSQL الشغلةِ نفسِه، والرموزُ تُسَكُّ هنا وتُخفى ولا تُطبَع.
+  core-live-account-links:
+    name: رحلةُ ربطِ CORE الحيّة (WR-87)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: "postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6"
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: waslah
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      # التزامُ CORE الذي تُقاسُ عليه الرحلة. CORE يُعلِنُ `engines.node >=26`.
+      # تحديثٌ (2026-12-13): من 0453cb3 إلى main الحاليِّ effbaa5 — الفرقُ ثلاثةُ commits (books/registry)
+      # لا تمسُّ ربطَ الحسابات، والرحلةُ 8/8 عليه محلّيًّا.
+      # تحديثٌ (2026-12-15): من effbaa5 إلى main الحاليِّ ebfad78 (29 commit؛ `core-v1.yaml` +49 سطرًا إضافيّة،
+      # و`src/modules/identity-access` تغيّرَ (domain/http/service)، فالرحلةُ تُعادُ هنا على الرأسِ الجديد لا تُفترَض)،
+      # والمصدرُ `waslah-app/core` لا الاسمُ المُحوَّلُ `uxxxug/wasla-core`.
+      # تحديثٌ (2026-12-16): إلى 38d4275 (دمجُ Core #153، ADR 0035) — أوّلُ main فيه مسارا المحو؛
+      # `tests/core-live/core-erasure-live.test.ts` يُشغِّلُ عميلَ المحوِ عليه.
+      WASLA_CORE_SHA: 38d42751215ad7e5e3dfc66c66cfc3d052f87e71
+      PG_ADMIN_URL: postgres://postgres:postgres@127.0.0.1:5432
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: waslah-app/core
+          ref: ${{ env.WASLA_CORE_SHA }}
+          path: .core-src
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+
+      - name: بناءُ CORE بالالتزامِ المثبَّت
+        working-directory: .core-src
+        run: npm ci --no-audit --no-fund && npm run build
+
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      - name: أدوار Supabase التي تفترضها الهجرات
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d waslah -v ON_ERROR_STOP=1 <<'SQL'
+          do $$ begin
+            if not exists (select 1 from pg_roles where rolname = 'anon') then
+              create role anon nologin noinherit;
+            end if;
+            if not exists (select 1 from pg_roles where rolname = 'authenticated') then
+              create role authenticated nologin noinherit;
+            end if;
+            if not exists (select 1 from pg_roles where rolname = 'service_role') then
+              create role service_role nologin noinherit bypassrls;
+            end if;
+          end $$;
+          SQL
+
+      - name: تطبيق هجرات التطبيق بالمُطبِّقِ الآمن
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/waslah
+        run: bun run scripts/migrate.ts
+
+      - name: تشغيلُ CORE حقيقيٍّ على loopback
+        run: CORE_DIR="$GITHUB_WORKSPACE/.core-src" bash scripts/ci/core-live-up.sh
+
+      # الرمزانِ من `$GITHUB_ENV` (مُخفَيانِ)؛ والعنوانُ مُعلَنٌ هنا لأنّه الشرطُ الذي يُفعِّلُ الحزمة.
+      - name: رحلةُ ربطِ الحسابِ بـCORE على خادمِ CORE حقيقيٍّ وPostgreSQL حقيقيّ (WR-87)
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/waslah
+          CORE_LIVE_URL: http://127.0.0.1:18091
+        run: set -o pipefail; bun run test:core-live 2>&1 | tee /tmp/core-live-output.log
+
+      - name: منع تخطّي رحلةِ CORE الحيّة صامتاً
+        run: bun run scripts/check-no-skipped-tests.ts /tmp/core-live-output.log
+
+      - name: سجلُّ CORE عندَ الإخفاق
+        if: failure()
+        run: tail -n 100 .core-live/logs/core-api.log || true
 
   real-redis:
     name: تكامل على Redis حقيقي

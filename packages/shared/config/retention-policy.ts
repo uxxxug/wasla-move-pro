@@ -217,6 +217,19 @@ export const TABLE_RETENTION: Readonly<Record<string, RetentionClass>> = {
   move_offering_resources: RETENTION_CLASSES.lifecycleBound,
   move_resource_claims: RETENTION_CLASSES.lifecycleBound,
   /**
+   * `WR-87` (`20261226100000`): مرآةُ ربطِ CORE تعيشُ ما عاشَ الحسابُ وتُحذَفُ بالمحو؛ وسجلُّها
+   * الإلحاقيُّ تدقيقٌ بلا إنسانٍ كـ`booking_rating_audit`، لا مؤقِّتَ يحذفُ منه.
+   */
+  move_core_account_links: RETENTION_CLASSES.lifecycleBound,
+  move_core_account_link_events: RETENTION_CLASSES.auditUnboundedUntilCompliance,
+  /**
+   * `WR-87` (`20261227100000`): طلبُ المحوِ عندَ CORE وسجلُّ انتقالاتِه. **المدّةُ لا تُحسَمُ ههنا**
+   * (`DIRECTIVE §12`): الطلبُ `pending-decision` حتى يقرّرَ المالكُ متى يُحذَفُ المكتملُ، والسجلُّ تدقيقٌ
+   * بلا إنسانٍ كأخيه.
+   */
+  move_core_erasure_requests: RETENTION_CLASSES.pendingDecision,
+  move_core_erasure_events: RETENTION_CLASSES.auditUnboundedUntilCompliance,
+  /**
    * `F12-08`: سجلُّ حوادثِ اختراقِ البياناتِ الشخصيّةِ — المادةُ ٢٤ من اللائحةِ
    * التنفيذيّةِ لـPDPL تُلزِمُ بالاحتفاظِ بنسخِ البلاغاتِ والإجراءاتِ
    * التصحيحيّةِ والأدلّةِ. ولا مدّةَ محسومةً بعدُ (`pendingDecision`)،

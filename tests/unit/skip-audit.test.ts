@@ -1118,7 +1118,12 @@ describe("السجلُّ الحقيقيُّ — أرقامٌ مقيسةٌ مُث
     // زيادةٌ (WR-97 · مهلةُ الحجزِ المعلَّق · 2026-12-14): 258 — ملفُّ `tests/integration/booking-hold-expiry-db.test.ts`.
     // زيادةٌ (WR-88 · ربطُ المدنِ بجغرافيا CORE · 2026-12-13): 259 — ملفُّ `tests/integration/core-geography-link-db.test.ts`.
     // زيادةٌ (WR-91 · اشتراكاتُ المزوّدين · 2026-12-13): 260 — ملفُّ `tests/integration/provider-subscriptions-db.test.ts`.
-    expect(SKIP_REGISTRY).toHaveLength(260);
+    // زيادةٌ (WR-87 · رحلةُ ربطِ CORE الحيّة · دمجُ main بعد WR-91 · 2026-12-16): 261 — ملفُّ `tests/core-live/core-account-link-live.test.ts`.
+    // زيادةٌ (WR-87 · مسارُ المحوِ عندَ CORE · 2026-12-16): 262 — ملفُّ `tests/integration/core-erasure-requests-db.test.ts`.
+    // زيادةٌ (WR-87 · المحوُ أمامَ CORE حقيقيّ · 2026-12-16): 263 — ملفُّ `tests/core-live/core-erasure-live.test.ts`.
+    // زيادةٌ (SEC-10 · دورُ التشغيلِ الأدنى · 2026-12-16): ملفُّ `tests/integration/runtime-role-least-privilege.test.ts`.
+    // دمجُ main (بعد WR-87 · المحو) في SEC-10 (2026-12-18): 264 = 263 من main + ملفُّ SEC-10.
+    expect(SKIP_REGISTRY).toHaveLength(264);
     // زيادةٌ (WR-39 · المحوُ الفوريُّ للوسائطِ · 2026-11-04): 227 —
     // `wr-39-erasure-media-purge.test.ts` (ستُّ حالاتٍ على PostgreSQL حقيقيٍّ
     // في وظيفةِ التكاملِ).
@@ -1183,11 +1188,22 @@ describe("السجلُّ الحقيقيُّ — أرقامٌ مقيسةٌ مُث
     // الإحدى عشرة، وحالةُ النافذةِ الكسريّةِ (P4) في `booking-rating-db.test.ts`.
     // زيادةٌ (WR-96 · المواردُ الحقيقيّة · 2026-12-14): 2108 — حالاتُ `real-resource-bookings-db.test.ts` الإحدى عشرة.
     // زيادةٌ (WR-97 · مهلةُ الحجزِ المعلَّق · 2026-12-14): 2116 — حالاتُ `booking-hold-expiry-db.test.ts` الثماني.
+    // زيادةٌ (WR-87 · رحلةُ ربطِ CORE الحيّة · 2026-12-13): 2124 — حالاتُ `core-account-link-live.test.ts` الثماني.
     // زيادةٌ (WR-97 تتمّة · قراءةُ العرضِ بلا طلبٍ ميّت · 2026-12-14): 2117 — حالةٌ تاسعةٌ في الملفِّ نفسِه.
     // زيادةٌ (WR-88 · ربطُ المدنِ بجغرافيا CORE · 2026-12-13): 2120 — حالاتُ `core-geography-link-db.test.ts` الثلاث.
     // زيادةٌ (WR-91 · اشتراكاتُ المزوّدين · 2026-12-13): 2132 — حالاتُ `provider-subscriptions-db.test.ts` الاثنتا عشرة.
     // دمجُ main (بعد WR-88) في WR-91 (2026-12-15): المجموعُ 2132 = 2120 من main + الاثنتا عشرة.
-    expect(SKIP_REGISTRY.reduce((sum, entry) => sum + entry.skipped, 0)).toBe(2132);
+    // زيادةٌ (WR-91 تتمّة · بدءٌ متزامنٌ بلا جمود · 2026-12-16): 2134 — حالتا القفلِ الاستشاريِّ
+    // والسباقِ المكرَّرِ في `provider-subscriptions-db.test.ts`.
+    // دمجُ main (بعد WR-91 تتمّة) في WR-87 (2026-12-16): المجموعُ 2148 = 2134 من main + حالاتُ
+    // `core-account-link-live.test.ts` الثماني + `core-erasure-requests-db.test.ts` الستّ.
+    // زيادةٌ (WR-87 · المحوُ أمامَ CORE حقيقيّ عندَ 38d4275 · 2026-12-16): 2153 — `core-erasure-live.test.ts` الخمس.
+    // زيادةٌ (SEC-10 · دورُ التشغيلِ الأدنى · 2026-12-16): حالاتُ `runtime-role-least-privilege.test.ts` السبع.
+    // دمجُ main (بعد WR-91 تتمّة) في SEC-10 (2026-12-16): المجموعُ 2141 = 2134 من main + السبع.
+    // زيادةٌ (SEC-10 · ملاحظةُ المراجعة · 2026-12-16): 2142 — حالةٌ ثامنة: عضوٌ بلا وراثةٍ في دورِ المالك.
+    // دمجُ main (بعد WR-87) في SEC-10 (2026-12-17): المجموعُ 2150 = 2142 من main + حالاتُ SEC-10 الثماني.
+    // دمجُ main (بعد WR-87 · المحوُ أمامَ CORE حقيقيّ) في SEC-10 (2026-12-18): المجموعُ 2161 = 2153 من main + حالاتُ SEC-10 الثماني.
+    expect(SKIP_REGISTRY.reduce((sum, entry) => sum + entry.skipped, 0)).toBe(2161);
     // زيادةٌ (WR-42 · التدخّلُ الإداريُّ · 2026-11-04): 1834 — حالاتُ
     // `wr-42-admin-order-intervention.test.ts` الثماني، ثمَّ 1836 بعدَ ملاحظتَي
     // المراجعةِ: حالتا `NULL` و`scheduled`.

@@ -205,3 +205,64 @@ $ bun run live:core-identity-roundtrip
 
 **الدفعة 2 (2026-12-12):** عميلُ `/v1/account-links` بُنيَ واختُبِرَ بالوحدةِ (`tests/unit/core-account-link-client.test.ts` 18/18)، ولم يُركَّبْ
 بعدُ في أيِّ عمليّة. الوصفُ في `docs/wasla-pro/09-integrations.md` §«طبقةُ ربطِ الحساباتِ في CORE».
+
+## زيادةٌ 2026-12-13 — `WR-87`: العميلُ مُركَّبٌ ومُثبَتٌ على CORE حقيقيّ
+
+ما بُنيَ في الدفعة 2 صارَ مُركَّبًا في البوّابةِ خلفَ رايةٍ مطفأة (`MOVE_CORE_ACCOUNT_LINKS=enabled` معَ `CORE_API_BASE_URL`
+و`CORE_API_BEARER_TOKEN`؛ وبغيرِها `503 CORE_LINK_NOT_CONFIGURED`). ما سبقَ أعلاه باقٍ كما هو.
+
+- **الربطُ فعلٌ صريحٌ بمعرّفٍ مُتحقَّق:** `POST /v1/move/identity/core-link` جسمُه `{initData}` وحدَه — `initData` تيليجرامَ
+  موقَّعٌ بأحدِ البوتَين، طازجٌ (≤ 5 دقائق)، ومعرّفُ المستخدمِ فيه **يساوي** معرّفَ الجلسة. ويُرسَلُ إلى CORE `channel_type=telegram`
+  و`external_id` و`verified_at` = وقتُ توقيعِ تيليجرام. لا هاتفَ ولا اسمَ ولا بريد، ولا مطابقةَ بتشابه.
+- **التعارضُ حالةُ مراجعةٍ في CORE:** CORE `409` ⇒ `409 CORE_LINK_CONFLICT` ومعه حالةُ المراجعةِ (`review_case_id`، `status`،
+  `conflict_kind`) تُقرأُ من `GET /v1/account-link-review-cases/{id}` حيّةً في كلِّ `GET /v1/move/identity/core-link`. لا جدولَ مراجعةٍ
+  في Move ولا طابور؛ ومنتَجُ Move لا يُسنِدُ ولا يحكمُ (`403` من CORE، مُقاسٌ).
+- **الفكّ:** صاحبُ الحسابِ يفكُّ بفعلِه (`POST …/unlink` بسببٍ من قائمةٍ مغلقة: `account_request`). وبعدَ حكمِ مراجِعٍ بشريٍّ في CORE
+  `upheld` يفكُّ المشغِّلُ الربطَ الحاجبَ بأمرٍ مُسمّى (`scripts/core-account-link-review-unlink.ts --review-case --blocking-account`)
+  لا يمضي إلّا إن كانَ ربطُ الحسابِ المُسمّى النشطُ عندَ CORE **هوَ** الربطَ الحاجبَ الذي سمّاه CORE (مساواةُ معرّف). ولا يُعادُ ربطُ
+  الطالبِ آليًّا.
+- **المرآةُ والسجلّ:** `move_core_account_links` (صفٌّ لكلِّ حساب: معرّفا الربطِ والهويّةِ في CORE، الحالة، الأساسُ وتاريخُه، الحالةُ
+  والربطُ الحاجب) و`move_core_account_link_events` إلحاقيٌّ بمرجعٍ معتمٍ (`subject_ref`) لا بمعرّفِ المستخدم. المرآةُ تُكتَبُ **بعدَ**
+  جوابِ CORE وحدَه. والمحوُ يحذفُ المرآةَ فينقطعُ النسب، والإيصالُ يقولُ `coreAccountLink: ACTIVE_AT_CORE_UNTIL_EXPLICIT_UNLINK`
+  إن كانَ الربطُ نشطًا — لا فكَّ آليَّ عندَ CORE (قرارُ المالك §4). والتصديرُ قسمُ `coreAccountLink`.
+  **منسوخٌ في `20261227100000` (2026-12-16) — انظر «مسارُ المحوِ المستقلّ» أدناه؛ السطرُ باقٍ لا ممحوّ (`ح-8`).**
+
+### مسارُ المحوِ المستقلّ عندَ CORE (`WR-87` تتمّة، CORE ADR 0035 / `waslah-app/core#153`)
+
+- **الاتّجاهُ دفعٌ من Move:** `erase_my_account` يُودِعُ في معاملتِه نفسِها طلبَين دائمَين في `move_core_erasure_requests` —
+  `account_link` ⇒ `POST /v1/account-links/erase {account_id, reason}` و`legacy_identity` ⇒ `POST /v1/legacy-identities/erase
+  {legacy_id, reason}` (المفتاحُ في الاثنين `users.id`، والسببُ ثابتٌ `move_account_erased`، بـ`Authorization: Bearer` رمزِ `wasla-move`
+  و`x-correlation-id` = `move-erasure-<id>`، بلا `Idempotency-Key` لأنَّ CORE إدمبوتنتيٌّ بطبعِه). والإيصالُ يقولُ
+  `coreErasure: {state: "pending", mode: "worker-after-commit"}` — **لا «مكتمل»**.
+- **العامل:** `dispatch-core-erasures` كلَّ دقيقةٍ خلفَ `MOVE_CORE_ERASURE=enabled` و`CORE_API_BASE_URL` و`CORE_API_BEARER_TOKEN`
+  (مطفأٌ افتراضيًّا؛ وبلاه تبقى الطلباتُ `pending`). يحجزُ بـ`for update skip locked` ومهلةِ إيجارٍ 120 ثانية (`move_core_erasure_claim`)
+  ويسجّلُ الجوابَ (`move_core_erasure_record`).
+- **الحالات:** `pending` (لم يُجَب، أو `429`/`502`/`503`/`504`/شبكة ⇒ إعادةٌ بمهلةٍ 1، 2، 4… دقائق بسقفِ 6 ساعاتٍ أو `retry-after`
+  أطول) · `retained` (`erasure_complete=false` بقائمةِ `retained_identity_links` وسببٍ من المفردات `active_link:*`/`legacy_id` ⇒ إعادةُ فحصٍ
+  بعدَ ساعةٍ ثمّ ضعفِها بسقفِ يوم) · `complete` (`erasure_complete=true` بلا محتجَز؛ المفتاحُ يُصفَّر) · `failed_contract` (`400`/`401`/
+  `403`/`404`/**`500`**/جسمٌ يخالفُ العقد ⇒ نهائيٌّ، يُرفَعُ `core_erasure.needs_attention`). `erasure_complete=false` بلا قائمةٍ لا يُقرأُ
+  اكتمالًا ولا يُخترَعُ له سبب ⇒ إعادة.
+- **السجلّ:** `move_core_erasure_events` إلحاقيٌّ لكلِّ انتقال (من، إلى، الحالةُ، رمزُ الخطأِ بنمطٍ مغلق، الأعداد) — يرفضُ التعديلَ والحذفَ
+  المباشرَ والتفريغ، ويُحذَفُ تتابعًا مع طلبِه فقط. لا قيمةَ خام: من جوابِ CORE يُحفَظُ معرّفُ ربطِ الهويّةِ ونوعُ القناةِ والسبب.
+- **التنزيل:** قسمُ `coreErasure` (العمليّة، الحالة، المحاولات، التواريخ — بلا المفتاح).
+- **تحذيرُ CORE:** بعدَ التحرير يُعيدُ حدثُ `move.identity.linked` مُعادُ الإرسالِ إنشاءَ الربط؛ و`move_event_outbox`/`enqueue_move_identity_linked`
+  في `deferred/core-integration` وحدَها (غيرُ مطبَّقة) فلا مسارَ إعادةٍ اليوم. يُمنَعُ إعادةُ إرسالِ أحداثٍ لإنسانٍ مُحِيَ قبلَ تفعيلِ ذلك المسار.
+- **لم يُنفَّذ (قراراتُ مالك):** تفعيلُ `MOVE_CORE_ERASURE` ورمزُ الخدمةِ الإنتاجيّ؛ طلباتٌ لحساباتٍ مُحِيَت قبلَ `20261227100000`؛ مدّةُ
+  استبقاءِ الطلبِ المكتمل (`pending-decision`). وإعادةُ تضمينِ `core-v1.yaml` بعدَ دمجِ #153 في CORE (المساران غيرُ موجودَين في النسخةِ
+  المضمَّنةِ اليوم؛ العميلُ يتبعُ نصَّ #153 على `7440013`).
+
+### ما قِيسَ — رحلةٌ كاملةٌ على CORE حقيقيّ، 8/8
+
+`scripts/ci/core-live-up.sh` يهجِّرُ قاعدةً لـCORE بمُطبِّقِه، ويسكُّ اعتمادَ `wasla-move` (`service`) ومراجِعًا بشريًّا (`support_agent`)
+عبرَ واجهةِ CORE نفسِها، ويُشغِّلُ `node dist/server.js` بـ`NODE_ENV=production`. ثمّ `tests/core-live/core-account-link-live.test.ts`:
+أ يربطُ (CORE `201`) ← يكرّرُ (`200`، الربطُ نفسُه) ← يمحو حسابَه (الربطُ باقٍ عندَ CORE) ← ب بتيليجرامَ نفسِه ⇒ `409` بحالةٍ مركزيّةٍ
+`identity_linked_elsewhere` والربطُ الحاجبُ = ربطُ أ ← Move لا يحكم (`403`) والفكُّ قبلَ الحكمِ مرفوض ← المراجِعُ يُسنِدُ ويحكمُ `upheld`
+وب يراه حيًّا ← المشغِّلُ بحسابٍ غيرِ صاحبِ الربطِ ⇒ رفض، وبصاحبِه ⇒ فكٌّ عندَ CORE وسطرُ `operator` ← ب يربطُ بفعلِه فيأخذُ **الهويّةَ
+نفسَها** في CORE ← السجلُّ يرفضُ التعديلَ والحذف. محلّيًّا: CORE `effbaa5`، PostgreSQL 18؛ وفي CI وظيفةُ `core-live-account-links`
+(postgis 17، Node 26).
+
+### ما لا يُثبِتُه
+
+- **لا الإنتاج:** لا رمزَ خدمةٍ إنتاجيًّا لـ`wasla-move` ولا رايةَ مفعَّلةً في أيِّ نشر — قرارُ مالك.
+- **لا واجهةَ مراجِعٍ في Move:** المراجعةُ في CORE بقرارِ المالك؛ وواجهتُها لمراجِعي CORE تخصُّ CORE.
+- **لا الحسابَ المحذوفَ الذي لم يُفَكّ:** ربطُه يبقى في CORE حتى حكمِ مراجعةٍ أو فكٍّ صريح؛ وهذا مقصودٌ لا ثغرة.

@@ -42,6 +42,10 @@ import {
   createConsentRecordReader,
   createConsentRecordWriter,
 } from "../../../packages/infrastructure/consent/consent-store.ts";
+import {
+  checkDbRolePosture,
+  parseDbRuntimeRolePolicy,
+} from "../../../packages/infrastructure/db/runtime-role-posture.ts";
 import { verifySchemaContract } from "../../../packages/infrastructure/db/schema-guard.ts";
 import { createPostgresTelegramUpdateQueue } from "../../../packages/infrastructure/db/telegram-update-queue.ts";
 import {
@@ -67,6 +71,7 @@ import {
   createProviderRefundRepository,
   createWebhookEventStore,
 } from "../../../packages/infrastructure/financial/index.ts";
+import { assertSandboxPaymentEnvironment } from "../../../packages/infrastructure/financial/payment-mode.ts";
 import { createCachedCityDirectory } from "../../../packages/infrastructure/geo/cached-city-directory.ts";
 import { createCityDirectory } from "../../../packages/infrastructure/geo/city-directory.ts";
 import {
@@ -80,6 +85,7 @@ import {
   createMiniAppSessionIssuer,
   createMiniAppSessionReader,
 } from "../../../packages/infrastructure/identity/miniapp-session.ts";
+import { createPostgresCoreAccountLinkStore } from "../../../packages/infrastructure/identity/postgres-core-account-link-store.ts";
 import { createRedisInitDataReplayGuard } from "../../../packages/infrastructure/identity/redis-init-data-replay-guard.ts";
 import { createRedisSessionRevocationStore } from "../../../packages/infrastructure/identity/redis-session-revocation-store.ts";
 import { createRevocableSessionReader } from "../../../packages/infrastructure/identity/revocable-session-reader.ts";
@@ -210,6 +216,7 @@ import {
   createMemoryVisitCounterStore,
   createRedisVisitCounterStore,
 } from "../../../packages/infrastructure/visits/visit-counter-store.ts";
+import { createCoreAccountLinkClient } from "../../../packages/infrastructure/wasla/core-account-link-client.ts";
 import { createOperationalJobRepository } from "../../../packages/infrastructure/wasla/operational-job-repository.ts";
 import {
   MAPLIBRE_CDN_ORIGIN,
@@ -348,6 +355,22 @@ try {
 }
 
 /**
+ * حاجزُ وضعِ الدفعِ عندَ الإقلاع — sandbox فقط بقرارِ المالك (تدقيقُ المنصّة MP-2).
+ *
+ * مفتاحٌ حيٌّ (`sk_live_…`/`pk_live_…`) في **أيِّ** متغيّرٍ يُسقِطُ الإقلاع، حتّى بلا
+ * `PAYMENT_PROVIDER`: مفتاحٌ حيٌّ كامنٌ لا يُنتبَهُ له إلى أن يُضبَطَ المزوّد. والرسالةُ أسماءٌ لا قيم.
+ */
+try {
+  assertSandboxPaymentEnvironment(process.env);
+} catch (error) {
+  log.error("gateway.boot_live_payment_key_refused", {
+    detail: error instanceof Error ? error.message : String(error),
+    hint: "Move Pro في وضعِ sandbox فقط — استبدِلْ المفتاحَ الحيَّ بمفتاحِ اختبارٍ sk_test_",
+  });
+  process.exit(1);
+}
+
+/**
  * شرطُ صحّةِ النسخةِ الواحدةِ — يُفحَص قبلَ تركيبِ شيءٍ (`R-17` · ADR 0050).
  *
  * وموضعُه ههنا لا في آخرِ الإقلاعِ: خدمةٌ تُنشئ اتّصالاتِ قاعدةٍ وتُسجِّل مسالكَ ثمّ
@@ -446,6 +469,32 @@ const container = buildContainer(config, {
   metrics: operationalMetrics,
 });
 const databaseGauges = createDatabaseGaugeCollector(container.sql, operationalMetrics);
+
+// SEC-10 — الدورُ الذي تتّصلُ به البوّابةُ فعلًا يُقاسُ ويُسجَّلُ عندَ الإقلاع، وفي `enforce`
+// يرفضُ الإقلاعَ دورًا خارقًا أو مالكًا أو قادرًا على `TRUNCATE` (`runtime-role-posture.ts`).
+{
+  const policy = parseDbRuntimeRolePolicy(process.env.DB_RUNTIME_ROLE_POLICY);
+  if (!policy.ok) {
+    log.error("gateway.boot_db_role_policy_invalid", { detail: policy.detail });
+    process.exit(1);
+  }
+  try {
+    const outcome = await checkDbRolePosture(container.sql, policy.value);
+    const meta = { policy: policy.value, ...outcome.posture, violations: outcome.violations };
+    if (outcome.refuseBoot) {
+      log.error("gateway.boot_db_role_refused", meta);
+      process.exit(1);
+    }
+    log("db.role_posture", meta);
+  } catch (cause) {
+    const detail = cause instanceof Error ? cause.message : String(cause);
+    if (policy.value === "enforce") {
+      log.error("gateway.boot_db_role_unverifiable", { detail });
+      process.exit(1);
+    }
+    log.error("db.role_posture_unavailable", { detail });
+  }
+}
 
 /**
  * دفعُ المقاييس إلى مُجمِّعٍ مركزيّ — `F5-07` / `SCL-006` (ADR 0062).
@@ -1182,6 +1231,53 @@ const moveMarket =
           bookingPerUser: limiterFor("GET", "/v1/move/bookings/:bookingId", "جلسةٌ موقَّعةٌ منّا"),
           resourcesPerUser: limiterFor("GET", "/v1/move/resources", "جلسةٌ موقَّعةٌ منّا"),
           commandsPerUser: limiterFor("POST", "/v1/move/commands", "جلسةٌ موقَّعةٌ منّا"),
+        },
+        log,
+      };
+
+/**
+ * WR-87 — ربطُ الحسابِ بطبقةِ الربطِ في CORE (`docs/wasla-pro/19-identity-link.md` §WR-87). المساراتُ تُركَّبُ
+ * ما دامَ سرُّ الجلسةِ مهيّأً؛ والعميلُ لا يُحقَنُ إلّا بـ`MOVE_CORE_ACCOUNT_LINKS=enabled` حرفًا ومعَه
+ * `CORE_API_BASE_URL` و`CORE_API_BEARER_TOKEN` (رمزُ خدمةِ `wasla-move` بدورِ `service`)، وإلّا `503`.
+ * ولا يُقرأُ الرمزُ في سجلٍّ ولا يُطبَع.
+ */
+const coreApiBaseUrl = process.env.CORE_API_BASE_URL ?? "";
+const coreApiBearer = process.env.CORE_API_BEARER_TOKEN ?? "";
+const coreAccountLinksEnabled =
+  process.env.MOVE_CORE_ACCOUNT_LINKS === "enabled" &&
+  coreApiBaseUrl !== "" &&
+  coreApiBearer !== "";
+const moveCoreLink =
+  networkViewer === undefined
+    ? undefined
+    : {
+        viewer: networkViewer,
+        ...(coreAccountLinksEnabled
+          ? {
+              link: {
+                store: createPostgresCoreAccountLinkStore(container.sql),
+                core: createCoreAccountLinkClient({
+                  baseUrl: coreApiBaseUrl,
+                  bearerToken: coreApiBearer,
+                }),
+                verifier: createTelegramInitDataVerifier({
+                  bots: [
+                    { name: "driver", token: config.driverBotToken },
+                    { name: "rider", token: config.riderBotToken },
+                  ],
+                }),
+                now: () => new Date(),
+                log,
+              },
+            }
+          : {}),
+        limits: {
+          // biome-ignore format: حارسُ تغطيةِ المعدّلِ يطابقُ النداءَ حرفيًّا في سطرٍ واحد.
+          readPerUser: limiterFor("GET", "/v1/move/identity/core-link", "جلسةٌ موقَّعةٌ منّا"),
+          // biome-ignore format: حارسُ تغطيةِ المعدّلِ يطابقُ النداءَ حرفيًّا في سطرٍ واحد.
+          linkPerUser: limiterFor("POST", "/v1/move/identity/core-link", "جلسةٌ موقَّعةٌ منّا"),
+          // biome-ignore format: حارسُ تغطيةِ المعدّلِ يطابقُ النداءَ حرفيًّا في سطرٍ واحد.
+          unlinkPerUser: limiterFor("POST", "/v1/move/identity/core-link/unlink", "جلسةٌ موقَّعةٌ منّا"),
         },
         log,
       };
@@ -2301,6 +2397,7 @@ const app = createServer({
   ...(networkResolve === undefined ? {} : { networkResolve }),
   ...(trustNetwork === undefined ? {} : { trustNetwork }),
   ...(moveMarket === undefined ? {} : { moveMarket }),
+  ...(moveCoreLink === undefined ? {} : { moveCoreLink }),
   ...(operatingCity === undefined ? {} : { operatingCity }),
   ...(destinations === undefined ? {} : { destinations }),
   ...(quote === undefined ? {} : { quote }),

@@ -418,6 +418,44 @@ export const TABLE_ERASURE: Readonly<Record<string, ErasureRule>> = {
    * `WR-90` (`20261215150100`): حجزٌ ← حسابُ عميلِه — البيانةُ الشخصيّةُ الوحيدةُ للحجز.
    * تُحذَفُ بالمحوِ بعدَ إلغاءِ الحجوزِ النشطة، فيبقى الحجزُ والتقييمُ بلا إنسان.
    */
+  /**
+   * `WR-87` (`20261226100000`): مرآةُ ربطِ الحسابِ عندَ CORE — مفتاحُها الحساب، وفيها معرّفا CORE.
+   * تُحذَفُ بالمحوِ فينقطعُ نسبُ سجلِّ الإلحاق، ولا يُفَكُّ الربطُ عندَ CORE آليًّا (قرارُ المالكِ
+   * §4.1): الإيصالُ يقولُ إنّه باقٍ هناك حتى فكٍّ صريح.
+   */
+  move_core_account_links: {
+    disposition: D.erase,
+    subjects: [S.rider, S.driver],
+    linkedBy: "move_core_account_links.user_id",
+    basis: null,
+    exportSection: "coreAccountLink",
+    deferredTo: null,
+  },
+
+  /**
+   * `WR-87`: سجلُّ إلحاقِ أفعالِ الربطِ بمرجعٍ معتمٍ (`subject_ref`) لا بحساب. والنسبةُ عبرَ
+   * `move_core_account_links` وحدَه — يُحذَفُ بالمحوِ فيبقى الفعلُ والوقتُ شاهدًا بلا إنسان.
+   */
+  move_core_account_link_events: reference(),
+
+  /**
+   * `WR-87` (`20261227100000`، CORE ADR 0035): طلبا محوِ الحسابِ عندَ CORE يودِعُهما `erase_my_account`
+   * نفسُه — فهما **يولدان بالمحوِ** ولا يُمحيان به. المفتاحُ `users.id` نصًّا (الصفُّ باقٍ مُجهَّلًا
+   * أصلًا) ويُصفَّرُ عندَ `complete`، والجوابُ يُحفَظُ معرّفاتٍ ونوعَ قناةٍ وسببًا بلا قيمة.
+   */
+  move_core_erasure_requests: {
+    disposition: D.retainLegalBasis,
+    subjects: [S.rider, S.driver],
+    linkedBy: "move_core_erasure_requests.subject_key = users.id::text",
+    basis:
+      "تنفيذُ حقِّ المحوِ نفسِه عندَ CORE ودليلُه — حذفُه يُسقطُ المحوَ الذي طلبَه صاحبُه، ومفتاحُه يُصفَّرُ عندَ الاكتمال.",
+    exportSection: "coreErasure",
+    deferredTo: null,
+  },
+
+  /** `WR-87`: سجلُّ انتقالاتِ تلك الطلبات — معرّفُ الطلبِ والحالةُ ورمزُ الخطأ، لا إنسان. */
+  move_core_erasure_events: reference(),
+
   move_booking_customers: {
     disposition: D.erase,
     subjects: [S.rider, S.driver],
