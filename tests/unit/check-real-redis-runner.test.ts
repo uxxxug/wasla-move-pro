@@ -27,16 +27,30 @@ describe("حاجزُ خادمِ Redis في الشغلةِ — أخضرُ على 
 
 describe("حاجزُ خادمِ Redis — سقوطٌ مزروعٌ لكلِّ انحرافٍ", () => {
   test("حذفُ صورةِ خادمِ Redis يُسقِطُ", () => {
-    const broken = WORKFLOW.replace(/image: "?redis:7-alpine[^"\n]*"?/, "image: busybox:latest");
+    const broken = WORKFLOW.replace(
+      /image: "?(?:mirror\.gcr\.io\/library\/)?redis:7-alpine[^"\n]*"?/,
+      "image: busybox:latest",
+    );
+    expect(broken).not.toBe(WORKFLOW);
     expect(joined(auditRealRedisRunner(broken))).toContain("لا خدمةَ خادمِ Redis حقيقيٍّ");
   });
 
   test("حذفُ قشرةِ REST يُسقِطُ", () => {
     const broken = WORKFLOW.replace(
-      /image: "?hiett\/serverless-redis-http:[^"\n]*"?/,
+      /image: "?(?:mirror\.gcr\.io\/)?hiett\/serverless-redis-http:[^"\n]*"?/,
       "image: busybox:latest",
     );
+    expect(broken).not.toBe(WORKFLOW);
     expect(joined(auditRealRedisRunner(broken))).toContain("لا قشرةَ REST");
+  });
+
+  test("صورةُ Redis من سجلٍّ غيرِ المرآةِ المُعلَنةِ تُسقِطُ", () => {
+    const broken = WORKFLOW.replace(
+      /image: "?(?:mirror\.gcr\.io\/library\/)?redis:7-alpine([^"\n]*)"?/,
+      'image: "registry.example.com/library/redis:7-alpine$1"',
+    );
+    expect(broken).not.toBe(WORKFLOW);
+    expect(auditRealRedisRunner(broken)).not.toEqual([]);
   });
 
   test("قشرةٌ تُخاطِبُ خادماً خارجَ الوظيفةِ تُسقِطُ", () => {
