@@ -2259,6 +2259,28 @@ export const ROLLBACK_DECLARATIONS: readonly RollbackDeclaration[] = [
     criticalPath: null,
     documentedIn: null,
   },
+  {
+    migration: "20261228100000_sec_10_runtime_role_least_privilege.sql",
+    change: "revoke_all_in_schema:tables:public",
+    why: "الهجرةُ `20261228100000` (`SEC-10`، ADR 0343) تسحبُ `TRUNCATE` و`TRIGGER` و`REFERENCES` على كلِّ جداولِ `public` من `service_role` و`PUBLIC` ومن دورِ التشغيلِ الجديدِ `wasla_move_runtime`، ومن المنحِ الافتراضيِّ أيضًا. ويقيسُ التمرينُ هذا فقدًا في الصلاحيات (`grant:service_role:TRUNCATE:table:*`). **ولا نداءَ سابقًا يفقدُ صلاحيةً يستعملُها**: لا شيفرةَ تشغيلٍ تُفرِّغُ جدولًا ولا تُنشئُ زنادًا ولا مفتاحًا أجنبيًّا، فـ`rg -i truncate packages apps` لا يجدُ عبارةَ SQL، وتغييرُ المخطّطِ يمرُّ بالهجرةِ بدورِ المالك. **والعودةُ بالكودِ وحدَه تكفي.** أمّا إعادةُ المنح فتعيدُ فتحَ `SEC-10`، ولذلك لا تُعادُ في العودة.",
+    breaksPreviousRelease: false,
+    rollbackPath: "code-only",
+    coupledDeploy: false,
+    owner: "منفّذ المستودع",
+    criticalPath: "الهويةُ والجلسةُ والصلاحيات",
+    documentedIn: null,
+  },
+  {
+    migration: "20261228100000_sec_10_runtime_role_least_privilege.sql",
+    change: "revoke_schema:public",
+    why: "الهجرةُ `20261228100000` (`SEC-10`، ADR 0343) تسحبُ `CREATE` على المخطّطِ `public` من `service_role` و`PUBLIC` ومن `wasla_move_runtime`، وتسحبُ `CREATE, TEMPORARY` على القاعدة. **ولا نداءَ سابقًا يفقدُ صلاحيةً يستعملُها**: لا شيفرةَ تشغيلٍ تُنشئُ كائنًا ولا جدولًا مؤقّتًا، وأقسامُ `driver_location` تُنشئُها الدالّةُ `ensure_driver_location_partitions` (`security definer`) بصلاحيةِ مالكِها لا بصلاحيةِ المنادي. **والعودةُ بالكودِ وحدَه تكفي**، وإعادةُ المنحِ تعيدُ فتحَ `SEC-10`.",
+    breaksPreviousRelease: false,
+    rollbackPath: "code-only",
+    coupledDeploy: false,
+    owner: "منفّذ المستودع",
+    criticalPath: "الهويةُ والجلسةُ والصلاحيات",
+    documentedIn: null,
+  },
 ];
 
 /**

@@ -20,7 +20,12 @@ AD_TAG="$(pinned_tag docker/Dockerfile.admin)"
 LOCAL_BUN="$(bun --version)"
 
 echo "▶ إصدار bun المحلّي: ${LOCAL_BUN}"
-for tag in "$GW_TAG" "$WK_TAG" "$AD_TAG"; do
+for ref in "$GW_TAG" "$WK_TAG" "$AD_TAG"; do
+  # تثبيتُ البصمة (`@sha256:<64 hex>`) مقبولٌ فوقَ الوسم، ويُفحَصُ شكلُه؛ والإصدارُ يُقارَنُ بالوسمِ قبله.
+  tag="${ref%@*}"
+  if [[ "$ref" == *@* && ! "$ref" =~ @sha256:[0-9a-f]{64}$ ]]; then
+    echo "❌ ${ref} بصمةٌ مشوَّهة"; exit 1
+  fi
   case "$tag" in
     "oven/bun:${LOCAL_BUN}") echo "✅ ${tag} مثبَّت على نفس الإصدار المفحوص" ;;
     oven/bun:*.*.*) echo "❌ ${tag} مثبَّت لكن لا يطابق ${LOCAL_BUN}"; exit 1 ;;
