@@ -332,7 +332,6 @@ image line, مع تحقّقٍ داخليٍّ من أنّ النصَّ تغيّر
 - **حدودُ الإثبات:** PostgreSQL 18 محلّيًّا لا postgis 17 الذي يستعملُه CI؛ ولا نداءَ حيًّا على CORE (الفحصُ منطقٌ خالصٌ على شكلِ `core-v1`).
 
 مدخلُ `F-RLS-4` (2026-12-16، سطحُ `TRUNCATE` لـ`anon`/`authenticated`) في [`14-test-log-f-rls-4.md`](14-test-log-f-rls-4.md).
-
 ## 2026-12-15 — `wr-62-tombstones-restrict`: رمزُ رفضِ `RESTRICT` في PostgreSQL 18
 
 - **العَرَض:** على `main` (`c4d3ca1b`) وPostgreSQL 18.7 محلّيًّا بكلِّ الهجرات (434): `Expected "23503" / Received "23001"` في `expectRestrictHolds`؛ وفي CI (postgis 17) ناجح. فالفشلُ المذكورُ في وصفَي #63 و#64 ليس منهما.
