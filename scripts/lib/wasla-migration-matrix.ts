@@ -438,6 +438,8 @@ export const WASLA_MIGRATION_MATRIX: readonly MatrixEntry[] = [
   { ...noMigration("move_event_outbox") },
   { ...noMigration("move_core_account_link_events") },
   { ...noMigration("move_core_account_links") },
+  { ...noMigration("move_core_erasure_events") },
+  { ...noMigration("move_core_erasure_requests") },
   { ...noMigration("move_offering_providers") },
   { ...noMigration("move_offering_resources") },
   { ...noMigration("move_resource_claims") },

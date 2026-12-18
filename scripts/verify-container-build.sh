@@ -20,7 +20,12 @@ AD_TAG="$(pinned_tag docker/Dockerfile.admin)"
 LOCAL_BUN="$(bun --version)"
 
 echo "▶ إصدار bun المحلّي: ${LOCAL_BUN}"
-for tag in "$GW_TAG" "$WK_TAG" "$AD_TAG"; do
+for ref in "$GW_TAG" "$WK_TAG" "$AD_TAG"; do
+  # تثبيتُ البصمة (`@sha256:<64 hex>`) مقبولٌ فوقَ الوسم، ويُفحَصُ شكلُه؛ والإصدارُ يُقارَنُ بالوسمِ قبله.
+  tag="${ref%@*}"
+  if [[ "$ref" == *@* && ! "$ref" =~ @sha256:[0-9a-f]{64}$ ]]; then
+    echo "❌ ${ref} بصمةٌ مشوَّهة"; exit 1
+  fi
   case "$tag" in
     "oven/bun:${LOCAL_BUN}") echo "✅ ${tag} مثبَّت على نفس الإصدار المفحوص" ;;
     oven/bun:*.*.*) echo "❌ ${tag} مثبَّت لكن لا يطابق ${LOCAL_BUN}"; exit 1 ;;
@@ -41,6 +46,9 @@ for f in docker/Dockerfile.gateway docker/Dockerfile.worker docker/Dockerfile.ad
   done
   grep -q 'bun install --frozen-lockfile' "$f" || { echo "❌ ${f} لا يفرض التثبيت المجمَّد"; exit 1; }
   grep -q 'bun install$' "$f" && { echo "❌ ${f} فيه تثبيت غير مجمَّد"; exit 1; }
+  # آخرُ USER في الملفّ يجبُ أن يكونَ غيرَ الجذر (الصورةُ الأساسيّةُ root افتراضًا).
+  last_user="$( (grep -E '^USER[[:space:]]' "$f" || true) | tail -1 | awk '{print $2}')"
+  case "${last_user:-root}" in root|0|root:*|0:*) echo "❌ ${f} يعملُ بصلاحيّةِ الجذر — أضِف USER bun قبلَ CMD"; exit 1;; esac
 done
 echo "✅ كلّ ملفّات الصور تنسخ القفل وتفرض التثبيت المجمَّد"
 
