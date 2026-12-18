@@ -22,7 +22,7 @@
 #   • بيانُ كلِّ مساحةِ عملٍ في الجذر (`apps/*/package.json`) منسوخٌ قبل التثبيت
 #     لأنّ `--frozen-lockfile` يرفض التثبيتَ إذا غاب بيانُ إحداها. والحارس في
 #     scripts/verify-container-build.sh يُلزم بهذا ويفحص هذا الملفّ معهما.
-FROM oven/bun:1.4.5 AS base
+FROM oven/bun:1.4.5@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18 AS base
 WORKDIR /app
 
 COPY package.json bun.lock tsconfig.json ./
@@ -40,4 +40,8 @@ RUN bun build apps/admin/src/index.ts --target=bun --outfile=/tmp/admin-resolve-
 
 ENV NODE_ENV=production
 EXPOSE 3000
+# التشغيلُ بلا صلاحيّةِ الجذر (WR-NONE 2026-12-16): الصورةُ الأساسيّةُ تُنشئُ `bun` (uid 1000) ولا
+# تنتقلُ إليه. التثبيتُ وحارسُ الاستيرادِ أعلاه بالجذر؛ والشيفرةُ تبقى ملكَ الجذرِ فتُقرأُ ولا تُعدَّل.
+# الحارس: tests/unit/container-runtime-user.test.ts وscripts/verify-container-build.sh.
+USER bun
 CMD ["bun", "run", "apps/admin/src/index.ts"]

@@ -404,6 +404,25 @@ $fn$ language plpgsql;
     expect(sectionsBuiltBySql(nested)).toEqual(["orders", "ratings"]);
   });
 
+  it("يقرأُ الأقسامَ المضمومةَ بـ`|| jsonb_build_object(` (حدُّ المئةِ وسيط، WR-87) ولا يقرأُ ما بعدَها", () => {
+    const joined = `
+create or replace function export_my_data(p bigint) returns jsonb as $fn$
+begin
+  return jsonb_build_object(
+    'ok', true,
+    'sections', jsonb_build_object(
+      'orders', coalesce((select jsonb_agg(jsonb_build_object('status', o.status)) from orders o), '[]'::jsonb)
+    ) || jsonb_build_object(
+      'coreErasure', coalesce((select jsonb_agg(jsonb_build_object('state', q.state)) from q), '[]'::jsonb)
+    ),
+    'generated_at', now()
+  );
+end;
+$fn$ language plpgsql;
+`;
+    expect(sectionsBuiltBySql(joined)).toEqual(["coreErasure", "orders"]);
+  });
+
   it("يُعيدُ فراغاً حينَ لا دالّةَ", () => {
     expect(sectionsBuiltBySql("select 1;")).toEqual([]);
   });

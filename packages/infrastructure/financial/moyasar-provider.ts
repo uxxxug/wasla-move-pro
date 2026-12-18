@@ -16,8 +16,8 @@ import type {
 import { PortFailureError } from "../../application/ports/index.ts";
 import type { PaymentTransactionStatus } from "../../domain/financial/index.ts";
 import { err, ok, type Result } from "../../shared/result/index.ts";
+import { SANDBOX_PAYMENT_ENDPOINTS } from "./payment-mode.ts";
 
-const MOYASAR_API_URL = "https://api.moyasar.com/v1";
 const PAYMENT_METADATA_TRANSACTION_ID = "waslah_transaction_id";
 
 export interface MoyasarProviderOptions {
@@ -26,7 +26,7 @@ export interface MoyasarProviderOptions {
   readonly callbackUrl: string;
   readonly successUrl?: string;
   readonly backUrl?: string;
-  /** للاختبارات المحلية فقط؛ الإنتاج يستخدم عنوان Moyasar الرسمي. */
+  /** للاختبارات المحلية فقط؛ وإلّا `SANDBOX_PAYMENT_ENDPOINTS.moyasar` (payment-mode.ts). */
   readonly baseUrl?: string;
   /** حد زمني تقني للطلب؛ يضبطه التركيب ولا يرتبط بسعر أو سياسة تجارية. */
   readonly timeoutMs?: number;
@@ -157,7 +157,7 @@ export function readMoyasarRefund(
 export function createMoyasarProvider(
   options: MoyasarProviderOptions,
 ): RefundCapablePaymentProvider {
-  const baseUrl = (options.baseUrl ?? MOYASAR_API_URL).replace(/\/$/, "");
+  const baseUrl = (options.baseUrl ?? SANDBOX_PAYMENT_ENDPOINTS.moyasar).replace(/\/$/, "");
   const timeoutMs = options.timeoutMs ?? 10_000;
   const maxAttempts = options.maxAttempts ?? 3;
   /** البوّابةُ: نداءٌ إلى غيرِ `api.moyasar.com` يُرفَضُ (`W-6` / `ADR 0086`). */
