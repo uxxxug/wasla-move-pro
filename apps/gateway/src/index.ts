@@ -42,6 +42,10 @@ import {
   createConsentRecordReader,
   createConsentRecordWriter,
 } from "../../../packages/infrastructure/consent/consent-store.ts";
+import {
+  checkDbRolePosture,
+  parseDbRuntimeRolePolicy,
+} from "../../../packages/infrastructure/db/runtime-role-posture.ts";
 import { verifySchemaContract } from "../../../packages/infrastructure/db/schema-guard.ts";
 import { createPostgresTelegramUpdateQueue } from "../../../packages/infrastructure/db/telegram-update-queue.ts";
 import {
@@ -67,6 +71,7 @@ import {
   createProviderRefundRepository,
   createWebhookEventStore,
 } from "../../../packages/infrastructure/financial/index.ts";
+import { assertSandboxPaymentEnvironment } from "../../../packages/infrastructure/financial/payment-mode.ts";
 import { createCachedCityDirectory } from "../../../packages/infrastructure/geo/cached-city-directory.ts";
 import { createCityDirectory } from "../../../packages/infrastructure/geo/city-directory.ts";
 import {
@@ -355,6 +360,22 @@ try {
 }
 
 /**
+ * حاجزُ وضعِ الدفعِ عندَ الإقلاع — sandbox فقط بقرارِ المالك (تدقيقُ المنصّة MP-2).
+ *
+ * مفتاحٌ حيٌّ (`sk_live_…`/`pk_live_…`) في **أيِّ** متغيّرٍ يُسقِطُ الإقلاع، حتّى بلا
+ * `PAYMENT_PROVIDER`: مفتاحٌ حيٌّ كامنٌ لا يُنتبَهُ له إلى أن يُضبَطَ المزوّد. والرسالةُ أسماءٌ لا قيم.
+ */
+try {
+  assertSandboxPaymentEnvironment(process.env);
+} catch (error) {
+  log.error("gateway.boot_live_payment_key_refused", {
+    detail: error instanceof Error ? error.message : String(error),
+    hint: "Move Pro في وضعِ sandbox فقط — استبدِلْ المفتاحَ الحيَّ بمفتاحِ اختبارٍ sk_test_",
+  });
+  process.exit(1);
+}
+
+/**
  * شرطُ صحّةِ النسخةِ الواحدةِ — يُفحَص قبلَ تركيبِ شيءٍ (`R-17` · ADR 0050).
  *
  * وموضعُه ههنا لا في آخرِ الإقلاعِ: خدمةٌ تُنشئ اتّصالاتِ قاعدةٍ وتُسجِّل مسالكَ ثمّ
@@ -453,6 +474,32 @@ const container = buildContainer(config, {
   metrics: operationalMetrics,
 });
 const databaseGauges = createDatabaseGaugeCollector(container.sql, operationalMetrics);
+
+// SEC-10 — الدورُ الذي تتّصلُ به البوّابةُ فعلًا يُقاسُ ويُسجَّلُ عندَ الإقلاع، وفي `enforce`
+// يرفضُ الإقلاعَ دورًا خارقًا أو مالكًا أو قادرًا على `TRUNCATE` (`runtime-role-posture.ts`).
+{
+  const policy = parseDbRuntimeRolePolicy(process.env.DB_RUNTIME_ROLE_POLICY);
+  if (!policy.ok) {
+    log.error("gateway.boot_db_role_policy_invalid", { detail: policy.detail });
+    process.exit(1);
+  }
+  try {
+    const outcome = await checkDbRolePosture(container.sql, policy.value);
+    const meta = { policy: policy.value, ...outcome.posture, violations: outcome.violations };
+    if (outcome.refuseBoot) {
+      log.error("gateway.boot_db_role_refused", meta);
+      process.exit(1);
+    }
+    log("db.role_posture", meta);
+  } catch (cause) {
+    const detail = cause instanceof Error ? cause.message : String(cause);
+    if (policy.value === "enforce") {
+      log.error("gateway.boot_db_role_unverifiable", { detail });
+      process.exit(1);
+    }
+    log.error("db.role_posture_unavailable", { detail });
+  }
+}
 
 /**
  * دفعُ المقاييس إلى مُجمِّعٍ مركزيّ — `F5-07` / `SCL-006` (ADR 0062).

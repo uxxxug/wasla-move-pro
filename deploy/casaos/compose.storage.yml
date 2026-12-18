@@ -14,7 +14,7 @@
 #   والبوابةُ تقرأُ SERVICE_KEY باسمِ OBJECT_STORAGE_SECRET_KEY من /etc/wasla/storage-client.env.
 # - النسخُ الاحتياطيُّ في backup.sh: ‏pg_dump لـ`storage-db` وأرشيفُ `storage-files` معاً.
   storage-db:
-    image: postgres:17-alpine
+    image: postgres:17-alpine@sha256:af0fdbc877fc571fd90e131fc083cd84b6ab35e2123a34192592c016cffb8428
     restart: unless-stopped
     env_file: [/etc/wasla/storage.env]
     environment: {POSTGRES_DB: storage, POSTGRES_USER: postgres}

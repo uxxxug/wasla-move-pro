@@ -51,6 +51,7 @@ import { ensureLocationPartitions } from "../../../packages/application/geo/ensu
 import { flushDriverLocationBacklog } from "../../../packages/application/geo/flush-driver-location-backlog.ts";
 import { createMobilityApologyNoticeHandler } from "../../../packages/application/network/deliver-mobility-apology-notice.ts";
 import { PortFailureError } from "../../../packages/application/ports/index.ts";
+import { dispatchCoreErasures } from "../../../packages/application/privacy/core-erasure-dispatch.ts";
 import {
   createSafetyResolutionClosedHandler,
   type SafetyResolutionMessenger,
@@ -166,6 +167,7 @@ import {
   createSettingsRepository,
   rememberSettingsByCity,
 } from "../../../packages/infrastructure/policy/settings-repository.ts";
+import { createPostgresCoreErasureStore } from "../../../packages/infrastructure/privacy/postgres-core-erasure-store.ts";
 import { createUpstashRedis } from "../../../packages/infrastructure/redis/upstash.ts";
 import { createRatingRecomputePort } from "../../../packages/infrastructure/reputation/rating-adapters.ts";
 import { createSafetyDeliveryPort } from "../../../packages/infrastructure/safety/safety-adapters.ts";
@@ -186,6 +188,7 @@ import { createCeilingExceededAdapter } from "../../../packages/infrastructure/t
 import { createStalledOrderAdapter } from "../../../packages/infrastructure/tracking/stalled-order-adapters.ts";
 import { createTrackingTokenRpc } from "../../../packages/infrastructure/tracking/tracking-token-adapters.ts";
 import { createOrderRepository } from "../../../packages/infrastructure/transport/order-adapters.ts";
+import { createCoreErasureClient } from "../../../packages/infrastructure/wasla/core-erasure-client.ts";
 import { createCoreEventShipper } from "../../../packages/infrastructure/wasla/core-event-shipper.ts";
 import { createOperationalJobRepository } from "../../../packages/infrastructure/wasla/operational-job-repository.ts";
 import { DB_POOL_MAX, JOB_CONCURRENCY } from "../../../packages/shared/config/connection-budget.ts";
@@ -303,6 +306,11 @@ export const JOB_INTERVALS = {
    * فارغةٌ على قاعدةٍ في أكثرِ الدوراتِ: الصندوقُ فارغٌ في العادةِ.
    */
   shipMoveEvents: 15,
+  /**
+   * `WR-87` — كلَّ دقيقة: طلباتُ المحوِ عندَ CORE نادرةٌ (محوُ حساب)، والمهلةُ بينَ المحاولاتِ
+   * يحكمُها `next_attempt_at` في القاعدةِ لا هذا الإيقاع. مطفأٌ ما لم يُضبَط `MOVE_CORE_ERASURE=enabled`.
+   */
+  dispatchCoreErasures: 60,
   /**
    * كلّ خمسِ ثوانٍ (كانت ثلاثين حتى `WR-09`): إشعارُ العرضِ يُكتَبُ ذرّيًّا في معاملةِ
    * open_offer_round نفسِها ثمّ يُرسَلُ من هذا العامل. وإشعارُ المرشَّحِ للراكبِ له نافذةُ
@@ -1889,6 +1897,57 @@ export function buildWorkerContainer(
             );
           },
         });
+      }
+
+      /**
+       * `WR-87` (CORE ADR 0035): مسارُ المحوِ المستقلُّ عندَ CORE. `erase_my_account` يُودِعُ الطلباتِ
+       * دائمًا؛ والإرسالُ خلفَ `MOVE_CORE_ERASURE=enabled` حرفًا ومعه `CORE_API_BASE_URL` و
+       * `CORE_API_BEARER_TOKEN` (رمزُ خدمةِ `wasla-move`). الغيابُ حالةٌ مقرَّرة: الطلباتُ تبقى `pending`
+       * والإيصالُ قالَ «معلَّق» لا «مكتمل».
+       */
+      const coreErasureBaseUrl = process.env.CORE_API_BASE_URL ?? "";
+      const coreErasureToken = process.env.CORE_API_BEARER_TOKEN ?? "";
+      if (process.env.MOVE_CORE_ERASURE === "enabled") {
+        if (coreErasureBaseUrl === "" || coreErasureToken === "") {
+          log.error("core_erasure.partially_configured", {
+            flag: "MOVE_CORE_ERASURE",
+            baseUrl: "CORE_API_BASE_URL",
+            bearerToken: "CORE_API_BEARER_TOKEN",
+          });
+        } else {
+          const coreErasureStore = createPostgresCoreErasureStore(sql);
+          const coreErasureClient = createCoreErasureClient({
+            baseUrl: coreErasureBaseUrl,
+            bearerToken: coreErasureToken,
+          });
+          global.push({
+            name: "dispatch-core-erasures",
+            everySeconds: JOB_INTERVALS.dispatchCoreErasures,
+            runOnStart: true,
+            run: async () => {
+              const report = await dispatchCoreErasures({
+                store: coreErasureStore,
+                core: coreErasureClient,
+                now: () => new Date(),
+              });
+              if (!report.ok) throw new Error(JSON.stringify(report.error));
+              const v = report.value;
+              // الرفضُ النهائيُّ يحتاجُ يدًا: يُرفَعُ `error` لا يمرُّ في `info`.
+              if (v.failed + v.recordFailures > 0) {
+                log.error("core_erasure.needs_attention", {
+                  failedContract: v.failed,
+                  recordFailures: v.recordFailures,
+                });
+              }
+              return (
+                `claimed=${v.claimed} complete=${v.complete} retained=${v.retained} ` +
+                `retried=${v.retried} failed_contract=${v.failed} record_failures=${v.recordFailures}`
+              );
+            },
+          });
+        }
+      } else {
+        log.info("core_erasure.deferred", { flag: "MOVE_CORE_ERASURE", state: "pending_only" });
       }
 
       // النسخ الاحتياطي مهمّة عامّة لا لكل مدينة: قاعدة واحدة نسخة واحدة.
