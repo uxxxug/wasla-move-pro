@@ -19,8 +19,13 @@
 /** اسمُ الوظيفةِ في `.github/workflows/ci.yml` — مفتاحُها لا عنوانُها المعروضُ. */
 export const REAL_REDIS_JOB = "real-redis";
 
-/** صورةُ خادمِ Redis الحقيقيِّ: `redis` الرسميّةُ أو ما يُعلَنُ ههنا صراحةً. */
-const REAL_REDIS_IMAGE = /^redis(?:-stack(?:-server)?)?:/;
+/**
+ * صورةُ خادمِ Redis الحقيقيِّ: `redis` الرسميّةُ أو ما يُعلَنُ ههنا صراحةً.
+ * `mirror.gcr.io/library/` هيَ المرآةُ المؤقّتةُ نفسُها لـDocker Hub (قرارُ
+ * المالكِ 2026-12-17، `docs/work-packets/ci-mirror-gcr-docker-hub-outage-20261217.json`)
+ * بالبصمةِ نفسِها؛ ولا يُقبَلُ أيُّ سجلٍّ آخرَ.
+ */
+const REAL_REDIS_IMAGE = /^(?:mirror\.gcr\.io\/library\/)?redis(?:-stack(?:-server)?)?:/;
 
 /** قشرةُ REST التي تُنطِقُ Redis بروتوكولَ Upstash. */
 const REST_SHIM_IMAGE = /serverless-redis-http/;
