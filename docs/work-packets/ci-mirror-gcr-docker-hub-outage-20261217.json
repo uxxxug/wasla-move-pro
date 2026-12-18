@@ -1,23 +1,15 @@
 {
   "id": "ci-mirror-gcr-docker-hub-outage-20261217",
   "goal": "إعادةُ وظائفِ CI التي تسحبُ صورًا من Docker Hub (PostGIS وRedis وserverless-redis-http ورصّة F5-06) إلى العمل أثناءَ عطلِ Docker Hub على مشغّلاتِ GitHub، بموافقةِ المالكِ على mirror.gcr.io مصدرًا مؤقّتًا بالبصماتِ نفسِها.",
-  "canonical_source": [
-    ".github/workflows/ci.yml"
-  ],
+  "canonical_source": [".github/workflows/ci.yml"],
   "implementation": [
     ".github/workflows/ci.yml",
     ".github/ci/compose.f5-06.mirror.yaml",
     "docs/work-packets/ci-mirror-gcr-docker-hub-outage-20261217.json"
   ],
-  "state": [
-    "docs/SYSTEM_STATE.md"
-  ],
-  "roadmap": [
-    "ROADMAP.md"
-  ],
-  "affected_docs": [
-    "docs/wasla-pro/14-test-log.md"
-  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": ["docs/wasla-pro/14-test-log.md"],
   "decision": "كلُّ صورةٍ تُسحَبُ من mirror.gcr.io ببصمةِ SHA-256 نفسِها المثبَّتةِ في ci.yml، أو ببصمةِ الـtag يومَ 2026-12-17 لـ haproxy:2.8-alpine وoven/bun:1.4.5. قبلَ التعديلِ جُلبَت كلُّ بصمةٍ من السجلّين: بايتاتُ الـmanifest متطابقة، وSHA-256 يساوي البصمة، ونسخةُ linux/amd64 موجودة. بصمةٌ غائبةٌ تُفشِلُ السحب. docker-compose.f5-06.yml وملفّاتُ Dockerfile بلا تغيير.",
   "tests": [
     "تشغيلُ CI على هذا الطلب: الوظائفُ ذواتُ PostGIS وRedis ورصّةِ F5-06",
@@ -34,14 +26,7 @@
       "result": "✓ Initialize containers من mirror.gcr.io"
     }
   ],
-  "constraints": [
-    "لا tag متغيّر",
-    "لا صورةَ بديلة",
-    "لا تخفيفَ لأيِّ فحص",
-    "مؤقّتٌ بقرارِ المالك"
-  ],
+  "constraints": ["لا tag متغيّر", "لا صورةَ بديلة", "لا تخفيفَ لأيِّ فحص", "مؤقّتٌ بقرارِ المالك"],
   "limitations": "لا يحسمُ المصدرَ الدائمَ للصور. الاستعادةُ موثّقةٌ في 14-test-log.md.",
-  "not_done": [
-    "حذفُ البادئةِ عندَ عودةِ Docker Hub (قرارُ المالك)"
-  ]
+  "not_done": ["حذفُ البادئةِ عندَ عودةِ Docker Hub (قرارُ المالك)"]
 }
