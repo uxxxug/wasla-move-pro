@@ -1246,7 +1246,7 @@ jobs:
       CI_REQUIRE_DB: "1"
     services:
       postgres:
-        image: "postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6"
+        image: "mirror.gcr.io/postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6"
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: waslah
@@ -1772,7 +1772,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: "postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6"
+        image: "mirror.gcr.io/postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6"
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: waslah
@@ -1846,7 +1846,7 @@ jobs:
     timeout-minutes: 20
     services:
       postgres:
-        image: "postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6"
+        image: "mirror.gcr.io/postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6"
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: waslah
@@ -1940,7 +1940,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: "postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6"
+        image: "mirror.gcr.io/postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6"
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: waslah
@@ -1953,7 +1953,7 @@ jobs:
       # والاستقلالُ التجاريُّ (ADR 0094) يقتضي ألّا يتوقّفَ حكمُ CI على حسابٍ عندَ
       # مُزوِّدٍ لا يملكُه المشروعُ.
       redis:
-        image: "redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe"
+        image: "mirror.gcr.io/library/redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe"
         options: >-
           --health-cmd "redis-cli ping"
           --health-interval 5s --health-timeout 5s --health-retries 20
@@ -1962,7 +1962,7 @@ jobs:
       # أمرٍ و`Bearer` للرمزِ. فالمُخاطَبُ خادمٌ حقيقيٌّ والبروتوكولُ بروتوكولُ
       # الإنتاجِ — لا عميلٌ مزدوجٌ ولا محاكاةٌ في الذاكرةِ.
       srh:
-        image: "hiett/serverless-redis-http:latest@sha256:5b0bb9239fce53abf87b2018a7a0deb9ec7bd900c5360738fe5fbeeb426f9150"
+        image: "mirror.gcr.io/hiett/serverless-redis-http:latest@sha256:5b0bb9239fce53abf87b2018a7a0deb9ec7bd900c5360738fe5fbeeb426f9150"
         env:
           SRH_MODE: env
           SRH_TOKEN: waslah-ci-real-redis
@@ -2127,7 +2127,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: "postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6"
+        image: "mirror.gcr.io/postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6"
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: waslah
@@ -2195,8 +2195,19 @@ jobs:
 
       # لا `--wait`: الحكمُ في الخطوةِ التاليةِ يقرأُ الآليةَ المُقرَّرةَ من الشيفرة — رفضٌ إن
       # كانت «in-process» (ADR 0050 §٣-ب)، وإقلاعٌ إن كانت عابرةً (ADR 0292).
+      # عطلُ Docker Hub (2026-12-16، مؤقّت، بموافقةِ المالك): صورةُ الأساس oven/bun:1.4.5 تُسحَبُ من
+      # mirror.gcr.io بالبصمةِ وتُوسَمُ محلّيًّا فيبني Dockerfile بلا Docker Hub؛ وبقيّةُ الصورِ من
+      # .github/ci/compose.f5-06.mirror.yaml بالبصمة. بصمةٌ غائبةٌ تُفشِلُ السحب (لا tag ولا بديل).
+      # الاستعادة: docs/wasla-pro/14-test-log.md (2026-12-17).
+      - name: صورةُ الأساس من mirror.gcr.io بالبصمة (عطل Docker Hub، مؤقّت)
+        run: |
+          set -euo pipefail
+          ref=mirror.gcr.io/oven/bun@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18
+          docker pull "$ref"
+          docker tag "$ref" oven/bun:1.4.5
+
       - name: رفعُ رصةِ Docker Compose
-        run: docker compose -f docker-compose.f5-06.yml up -d --build
+        run: docker compose -f docker-compose.f5-06.yml -f .github/ci/compose.f5-06.mirror.yaml up -d --build
 
       # ADR 0292: الآليةُ العابرةُ مُقرَّرةٌ، فالمقيسُ أنَّ الثلاثَ أقلعَت بلا رمزِ خرقٍ. ولو عادَ
       # القرارُ «in-process» عادَ السكربتُ نفسُه يقيسُ الرفضَ (R-17 · ADR 0050 §٣-ب).
@@ -2237,11 +2248,11 @@ jobs:
       - name: سجلاتُ البوّاباتِ عند الإخفاق
         if: failure()
         run: |
-          docker compose -f docker-compose.f5-06.yml logs --no-color gateway-1 gateway-2 gateway-3 worker-1 worker-2 upstash-shim haproxy 2>&1 | tail -200
+          docker compose -f docker-compose.f5-06.yml -f .github/ci/compose.f5-06.mirror.yaml logs --no-color gateway-1 gateway-2 gateway-3 worker-1 worker-2 upstash-shim haproxy 2>&1 | tail -200
 
       - name: إزالةُ الرصة
         if: always()
-        run: docker compose -f docker-compose.f5-06.yml down -v
+        run: docker compose -f docker-compose.f5-06.yml -f .github/ci/compose.f5-06.mirror.yaml down -v
 
       # F9-05: بصمةُ التشغيلِ للفوضى متعددِ المثيلات.
       - name: بصمةُ التشغيل — كتابة (chaos-multi-instance) (F9-05)
@@ -2278,7 +2289,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: "postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6"
+        image: "mirror.gcr.io/postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6"
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: waslah
