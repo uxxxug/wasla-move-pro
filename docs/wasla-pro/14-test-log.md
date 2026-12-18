@@ -366,7 +366,6 @@ image line, مع تحقّقٍ داخليٍّ من أنّ النصَّ تغيّر
 - **الضابطُ السلبيّ:** حذفُ `pg_advisory_xact_lock` ⇒ الاختباران يفشلان؛ ومفتاحٌ يضمُّ مفتاحَ الإدمبوتنسيّة (لا يسلسلُ المتسابقين) ⇒ الاختباران يفشلان.
 
 مدخلُ `render-blueprint-retired` (2026-12-16، تقاعدُ مخطّطِ Render) في [`14-test-log-render-retired.md`](14-test-log-render-retired.md).
-
 ## 2026-12-16 — `container-runtime-user`: صورُ التشغيلِ بلا جذر (`WR-NONE`)
 
 - **العَرَض:** `docker/Dockerfile.gateway|worker|admin` بلا `USER`، و`oven/bun:1.4.5` مستخدمُه الافتراضيُّ root (ينشئُ `bun` uid 1000 ولا ينتقلُ إليه — [ملفُّ الصورةِ الأساسيّة](https://github.com/oven-sh/bun/blob/main/dockerhub/debian/Dockerfile)).
