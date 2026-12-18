@@ -396,3 +396,6 @@ image line, مع تحقّقٍ داخليٍّ من أنّ النصَّ تغيّر
 - **اختبارُ انحدار:** يثبتُ قيامَ شرطِ التصادم (رحلتان منفصلتان بالحجمِ 2)، ويثبتُ أنّ المفتاحَ القديمَ يدمجُهما بمواضعَ مكرّرةٍ حينَ تتطابقُ المدّة، وأنّ رقمَ الرحلةِ يفصلُهما.
 - **القياس (bun 1.4.5 محلّيًّا):** الملفُّ 6 ناجح · 0 فاشل، و100/100 تشغيلٍ متتالٍ بلا فشل. الأصلُ 0/300 فشلٍ محلّيًّا، فالتصادمُ يعتمدُ على توقيتِ مشغّلِ CI ولا يُعادُ إنتاجُه محلّيًّا؛ الدليلُ المباشرُ هوَ سجلُّ CI أعلاه. lint وtypecheck و`check-sequence-witness-order` و`check-wall-clock-window-tests` و`check-skip-classification` و`check-docs-hygiene` ناجحة.
 
+## 2026-12-17 — صورُ CI من mirror.gcr.io بالبصمة (عطلُ Docker Hub، مؤقّت)
+
+- **العَرَض والقرار والتحقّق:** منذ 2026-12-16 نحو 20:38 UTC تفشلُ «Initialize containers» في كلِّ سحبٍ من Docker Hub (`toomanyrequests: too many failed login attempts`؛ التشغيل 49903585009). وافقَ المالكُ على `mirror.gcr.io` مؤقّتًا بالبصماتِ نفسِها وبلا tag متغيّر؛ بايتاتُ كلِّ manifest متطابقةٌ بين المصدرَين. التفاصيلُ والاستعادةُ (حذفُ البادئة و`.github/ci/compose.f5-06.mirror.yaml`) في `docs/work-packets/ci-mirror-gcr-docker-hub-outage-20261217.json`. حاجزُ `real-redis-runner` يقبلُ `mirror.gcr.io/library/redis` و`mirror.gcr.io/hiett/serverless-redis-http` بعينِهما لا أيَّ سجلٍّ آخر. الحَكَم: CI على الطلب.
