@@ -14,6 +14,7 @@
   "roadmap": ["ROADMAP.md"],
   "affected_docs": [
     "docs/wasla-pro/14-test-log.md",
+    "docs/wasla-pro/14-test-log-f-rls-4.md",
     "docs/evidence/security/F-RLS-4-anon-truncate-surface-20261216.md"
   ],
   "decision": "قرارٌ هندسيٌّ داخلَ حدودِ التفويض: لا انكشافَ لـanon/authenticated على السلسلةِ الحاليّة (0/124 بكلِّ عمليّةٍ في إقلاعِ CI وإقلاعِ قالبِ Supabase)، فلا هجرةَ revoke بلا أثر؛ والمُضافُ حراسةٌ مستقلّةٌ عن غيابِ USAGE. وتضييقُ service_role يمسُّ SEC-10 المحجوزَ للمالك فلا يُغيَّر.",
@@ -29,6 +30,10 @@
     {
       "command": "الضوابطُ السلبيّة م1–م4 (انظر الدليل §٦)",
       "result": "م1: الطبقة ٥ تسقط · م2: ٣ و٥ و٦ تسقط · م3: ٧ تسقط · م4: 142 جدولًا مُسرَّبًا في الطبقة ٦"
+    },
+    {
+      "command": "بعدَ دمجِ main 45d6e3e2: TEST_DATABASE_URL=… bun test tests/integration/database-privilege-surface.test.ts tests/integration/runtime-role-least-privilege.test.ts (PostgreSQL 18.7 محلّيًّا، 439 هجرةً، إقلاعُ CI)",
+      "result": "18 ناجحة · 0 فاشلة؛ service_role بلا TRUNCATE على 0/146 بعدَ SEC-10"
     }
   ],
   "not_done": [
