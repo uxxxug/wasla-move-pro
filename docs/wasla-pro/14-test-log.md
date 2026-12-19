@@ -331,7 +331,7 @@ image line, مع تحقّقٍ داخليٍّ من أنّ النصَّ تغيّر
 - ترقيةٌ فوقَ قاعدةٍ مُهاجَرةٍ حتّى `20261215150100` فيها مدينةٌ إضافيّة: `migrate.ts --from 20261215150100` مرّتين ⇒ المعرّفاتُ والرموزُ متطابقةٌ قبلُ وبعد، والمدينةُ الإضافيّةُ بلا ربط، والقيدُ `convalidated`.
 - **حدودُ الإثبات:** PostgreSQL 18 محلّيًّا لا postgis 17 الذي يستعملُه CI؛ ولا نداءَ حيًّا على CORE (الفحصُ منطقٌ خالصٌ على شكلِ `core-v1`).
 
-مدخلُ `F-RLS-4` (2026-12-16، سطحُ `TRUNCATE` لـ`anon`/`authenticated`) في [`14-test-log-f-rls-4.md`](14-test-log-f-rls-4.md).
+مدخلُ `F-RLS-4` (2026-12-16، سطحُ `TRUNCATE` لـ`anon`/`authenticated`) في [`14-test-log-f-rls-4.md`](14-test-log-f-rls-4.md). · مدخلُ `render-blueprint-retired` (2026-12-16، تقاعدُ مخطّطِ Render) في [`14-test-log-render-retired.md`](14-test-log-render-retired.md).
 ## 2026-12-15 — `wr-62-tombstones-restrict`: رمزُ رفضِ `RESTRICT` في PostgreSQL 18
 
 - **العَرَض:** على `main` (`c4d3ca1b`) وPostgreSQL 18.7 محلّيًّا بكلِّ الهجرات (434): `Expected "23503" / Received "23001"` في `expectRestrictHolds`؛ وفي CI (postgis 17) ناجح. فالفشلُ المذكورُ في وصفَي #63 و#64 ليس منهما.
@@ -366,7 +366,6 @@ image line, مع تحقّقٍ داخليٍّ من أنّ النصَّ تغيّر
 - **القياس:** على الأصل: 13 ناجح · 1 فاشل (17.12)، و12 ناجح · 2 فاشل (18.7). بعدَ الإصلاح: 14 ناجح · 0 فاشل ثلاثَ مرّاتٍ على كلٍّ من 17.12 و18.7؛ و200 جولةٍ ⇒ صفرُ جمودٍ على كليهما.
 - **الضابطُ السلبيّ:** حذفُ `pg_advisory_xact_lock` ⇒ الاختباران يفشلان؛ ومفتاحٌ يضمُّ مفتاحَ الإدمبوتنسيّة (لا يسلسلُ المتسابقين) ⇒ الاختباران يفشلان.
 
-مدخلُ `render-blueprint-retired` (2026-12-16، تقاعدُ مخطّطِ Render) في [`14-test-log-render-retired.md`](14-test-log-render-retired.md).
 ## 2026-12-16 — `container-runtime-user`: صورُ التشغيلِ بلا جذر (`WR-NONE`)
 
 - **العَرَض:** `docker/Dockerfile.gateway|worker|admin` بلا `USER`، و`oven/bun:1.4.5` مستخدمُه الافتراضيُّ root (ينشئُ `bun` uid 1000 ولا ينتقلُ إليه — [ملفُّ الصورةِ الأساسيّة](https://github.com/oven-sh/bun/blob/main/dockerhub/debian/Dockerfile)).
