@@ -16,6 +16,10 @@ on:
     branches: [main, "feat/**"]
   pull_request:
   workflow_dispatch:
+  # Merge Queue (توجيهُ المالك §9): الوظائفُ المطلوبةُ نفسُها على التزامِ مجموعةِ الدمج
+  # (`gh-readonly-queue/main/pr-<n>-<sha>`). لا يُشعِلُ `push` هذا المرجعَ (`main` و`feat/**` فقط).
+  merge_group:
+    types: [checks_requested]
 
 jobs:
   verify:
@@ -657,7 +661,7 @@ jobs:
       # القاعدةُ الحاكمةُ: «الكودُ + الحالةُ + التوثيقُ يتحركُ معًا.»
       - name: حاجزُ مزامنةِ الحالةِ والكودِ (حوكمةُ UI/UX REFOUNDATION)
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           HEAD_SHA: ${{ github.sha }}
         run: bun run scripts/check-state-sync.ts
 
@@ -870,7 +874,7 @@ jobs:
       # فهجرةٌ جديدةٌ لا يتجاوزُ طابعُها أكبرَ قائمٍ تُتخطّى في الإنتاج صامتةً.
       - name: ترتيبُ الهجرات — لا مضافةَ قبلَ أكبرِ طابعٍ قائم (WR-81)
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
           HEAD_SHA: ${{ github.sha }}
         run: |
           bun run scripts/check-migration-order.ts
@@ -1934,7 +1938,8 @@ jobs:
 
   real-redis:
     name: تكامل على Redis حقيقي
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    # `merge_group` لا يأتي إلا من فرعٍ في المستودعِ نفسِه (طابورُ `main`)، فلا يُتخطّى هناك.
+    if: github.event_name == 'push' || github.event_name == 'merge_group' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     # أطولُ تشغيلٍ ناجحٍ مقيسٍ لهذه الوظيفةِ ≈ ٤٠ ثانيةً (ADR 0122).
     timeout-minutes: 15
