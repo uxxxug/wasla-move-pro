@@ -1,0 +1,41 @@
+{
+  "id": "wr-none-f-mp-rt-1-silent-transport-20261216",
+  "goal": "F-MP-RT-1: جعلُ TELEGRAM_TRANSPORT=silent صفرَ نداءٍ إلى api.telegram.org في العمليّةِ كلِّها (مُرسِلا العامل، وتسجيلُ الأوامرِ وملفُّ بوتِ الشركاءِ عندَ الإقلاع، وgetMe وبوّابةُ القروب) مع بقاءِ رفضِ الإنتاجِ للصمت؛ وF-07: build-evidence.py يقيسُ المستودعَ ولا يختمُ الاسمَ القديم.",
+  "canonical_source": [
+    "packages/infrastructure/notification/telegram-client.ts",
+    "docs/wasla-pro/07-architecture.md"
+  ],
+  "implementation": [
+    "packages/infrastructure/notification/telegram-client.ts",
+    "apps/gateway/src/index.ts",
+    "apps/workers/src/index.ts",
+    "apps/workers/src/container.ts",
+    "apps/admin/src/index.ts",
+    "deploy/capacity-run/build-evidence.py",
+    "tests/unit/telegram-silent-transport.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/wasla-pro/07-architecture.md",
+    "docs/wasla-pro/14-test-log.md",
+    "docs/wasla-pro/14-test-log-f-mp-rt-1.md",
+    "deploy/capacity-run/README.md"
+  ],
+  "decision": "قرارٌ هندسيٌّ داخلَ حدودِ التفويض: الناقلُ يُختارُ للعمليّةِ في نقاطِ الدخولِ الثلاث بعدَ tryLoadConfig ويقرؤه createTelegramApi (المصنعُ الوحيدُ لـgrammy.Api)، لا في الحاويات كي لا تتسرّبَ حالةٌ عامّةٌ بينَ الاختبارات. في الصمتِ مُحوِّلٌ محلّيٌّ بلا prev ومعرّفاتُ رسائلَ سالبةٌ وfetch رافض. والإنتاجُ يرفضُ الصمتَ في loadConfig وفي selectTelegramTransport.",
+  "tests": ["tests/unit/telegram-silent-transport.test.ts", "bun test tests/unit"],
+  "evidence": [
+    {
+      "command": "bun test tests/unit/telegram-silent-transport.test.ts",
+      "result": "8 pass / 0 fail"
+    },
+    {
+      "command": "طفرات M1–M6 (فرعُ الصمتِ مُطفأ · المُحوِّلُ ينادي prev · لا اختيارَ في نقطةِ دخولِ العامل · لا رفضَ للإنتاج · حاويةُ العاملِ حقيقيّةٌ دائماً · لا اختيارَ في نقطةِ دخولِ البوّابة)",
+      "result": "كلُّ طفرةٍ تُسقِطُ الاختبار (2/2/1/1/1/1 فاشل)؛ والأصلُ 8/8 بعدَ الاستعادة"
+    }
+  ],
+  "not_done": [
+    "لم تُشغَّلْ عمليّةٌ كاملةٌ بشبكةٍ محجوبة؛ والتحقّقُ من نقاطِ الدخولِ فحصٌ للمصدر لا إقلاعٌ حيّ",
+    "أسطرُ pin في docs/contracts/core/PROVENANCE.md باقيةٌ بالاسمِ القديم عمداً (تغييرُ صيغتِها يلزمُه تغييرٌ منسَّقٌ للسكربتات والبيانات)"
+  ]
+}
