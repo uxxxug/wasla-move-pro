@@ -129,7 +129,6 @@ cd9d8369f35457abe8d86a5618b55801574ad0f4aa693208b2b73e9167265e51  core.fulfillme
 | `transport/core-v1.yaml` | `921158a8769176fbd232f7f9e31f06f495c4f42ddf3e01870470640add053ef3` | `CORE@992183e` | صلاحيّاتُ مستوى الأدواتِ في CORE (`POST /v1/tools/access/check` و`ToolPermission`، دُمجَ في `1e817af`، 2026-12-14) |
 | `transport/outbound-delivery.md` | `53205e913ba2f8ac1fdacfc03ed4ab207ee7dec37e44f569b32b58a637418237` | `CORE@f58a7e9` | قصرُ مساراتِ إدارةِ الاشتراكاتِ على `platform_admin` في CORE (`requirePlatformOperator`، F-AUTHZ-4، CORE #159، دُمجَ في `eb905ab`، 2026-12-16) |
 | `transport/core-v1.yaml` | `769528f4dcc22bf751aa85789893588d3b3f159204a9100410275193769d09ea` | `CORE@1e817af` | محوُ أساسِ الربطِ ومسارُ محوِ `legacy_id` في CORE (`POST /v1/account-links/erase` و`POST /v1/legacy-identities/erase`، ADR 0035، CORE #153، دُمجَ في `38d4275`، 2026-12-16) |
-| `transport/core-v1.yaml` | `900aeb5b86926b0d71e4400f824bce7bdfd9808c98ed253a931728cee3c954cf` | `CORE@38d4275` | إزالةُ جسرِ الهويّةِ القديمِ في CORE (ADR 0037، `waslah-app/core#179`، 2026-12-19) |
 | `move.identity.linked.v1.schema.json` (حُذِفَ) | `11c1478490654c2c8413e30343f374bbe0505501317fe5686198fd1f59ea7f1b` | `CORE@73f1467` | العقدُ أُزيلَ في CORE (ADR 0037، قرارُ المالك §6.2، 2026-12-19) — لا ربطَ تلقائيَّ |
 | `core.identity.linked.v1.schema.json` (حُذِفَ) | `6d197473bfd7ad1a7c01e640938b4b9b868e876647432b5d8dff6068da5d1296` | `CORE@5bf32b3` | العقدُ أُزيلَ في CORE (ADR 0037، قرارُ المالك §6.2، 2026-12-19) — لا ربطَ تلقائيَّ |
 | `transport/core-v1.yaml` | `900aeb5b86926b0d71e4400f824bce7bdfd9808c98ed253a931728cee3c954cf` | `CORE@38d4275` | B-42 في CORE: `version` و`expires_at` و`revoked_at` على `Membership` (+17، إضافةٌ محضة؛ `waslah-app/core#178` عندَ `350d0b2`، سندٌ مؤقّتٌ يُعادُ إلى التزامِ الدمج، 2026-12-19) |
@@ -262,10 +261,9 @@ cd9d8369f35457abe8d86a5618b55801574ad0f4aa693208b2b73e9167265e51  core.fulfillme
 
 ## إعادةُ نقلِ عقدِ النقلِ — إزالةُ جسرِ الهويّةِ القديم (2026-12-19)
 
-CORE ADR 0037 (`waslah-app/core#179`، قرارُ المالك §6.2) يُزيلُ `POST /v1/legacy-identities/erase` و`source_system`/`legacy_id` من `POST /v1/identities` و`IdentitySummary` وسببَ الاحتجازِ `legacy_id` (+20 −77؛ حذفٌ لا إضافة). السندُ **مؤقّتٌ** على رأسِ فرعِ #179 (`5832df41…`): المُقابِلُ يحكمُ «بائتًا» حتّى يُدمَجَ #179 ثمَّ يُعادُ السندُ إلى التزامِ الدمج؛ فيُدمَجُ هذا بعدَه.
+CORE ADR 0037 (`waslah-app/core#179`، قرارُ المالك §6.2) يُزيلُ `POST /v1/legacy-identities/erase` و`source_system`/`legacy_id` من `POST /v1/identities` و`IdentitySummary` وسببَ الاحتجازِ `legacy_id`. **ترتيبُ الدمجِ (مراجعةُ CORE #179، 2026-12-19):** المستهلكُ يُدمَجُ أوّلًا، فهذا الطلبُ يوقفُ استعمالَ MOVE للجسرِ ويحذفُ نسختَي `core.identity.linked.v1` و`move.identity.linked.v1` (لا إعلانَ يُنفِّذُهما بعدَ الآن)، **ولا يعيدُ نقلَ `transport/core-v1.yaml`**: يبقى مطابقًا بايتًا لـCORE `main` (`350d0b28`)، والحقولُ المُزالةُ فيه اختياريّةٌ لا يُرسِلُها MOVE ولا يقرؤها. يُعادُ نقلُه إلى التزامِ دمجِ #179 في طلبٍ لاحقٍ بعدَ دمجِه.
 
 ```
-503111aca65838d4f90beb060d55c03b3fd7c316421181fb3b85c0a9b8679a5c  transport/core-v1.yaml
 28edf0d414fd26e027e5240891c87fa78f77b6eef04dfccc22186171915e1b82  transport/core-v1.yaml
 ```
 
@@ -329,7 +327,6 @@ pin uxxxug/wasla-core 511624b3439c51558dcf9e126d27fc1d2377f280 contracts/events/
 pin uxxxug/wasla-core 511624b3439c51558dcf9e126d27fc1d2377f280 contracts/events/move.job.accepted.v1.schema.json -> move.job.accepted.v1.schema.json
 pin uxxxug/wasla-core 511624b3439c51558dcf9e126d27fc1d2377f280 contracts/events/move.job.completed.v1.schema.json -> move.job.completed.v1.schema.json
 pin uxxxug/wasla-core 511624b3439c51558dcf9e126d27fc1d2377f280 contracts/events/move.job.rejected.v1.schema.json -> move.job.rejected.v1.schema.json
-pin uxxxug/wasla-core 5832df41bf73183eae6cc0a0242c4ed3a3516092 contracts/openapi/core-v1.yaml -> transport/core-v1.yaml
 pin uxxxug/wasla-core 350d0b28a6ce9da8e3b8f92a420724459d534e52 contracts/openapi/core-v1.yaml -> transport/core-v1.yaml
 pin uxxxug/wasla-core eb905abe3d47979ee85ca2d08365dda36819381e docs/outbound-delivery.md -> transport/outbound-delivery.md
 ```
