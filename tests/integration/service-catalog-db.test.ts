@@ -32,6 +32,28 @@ import type { Result } from "../../packages/shared/result/index.ts";
 const DATABASE_URL = process.env.TEST_DATABASE_URL;
 const describeIf = DATABASE_URL === undefined ? describe.skip : describe;
 
+/** البذرةُ المعتمدةُ لكلِّ مدينة (WR-89 + توسعةُ Discover 2026-12-19). */
+const SEEDED_KINDS = [
+  "car",
+  "van",
+  "bus",
+  "motorcycle",
+  "bicycle",
+  "pickup_truck",
+  "delivery_van",
+  "truck",
+  "flatbed",
+  "heavy_equipment",
+  "tire_service",
+  "battery_jumpstart",
+  "plumber",
+  "electrician",
+  "ac_maintenance",
+  "ev_charging",
+  "mobile_car_wash",
+  "staff_shuttle",
+] as const;
+
 const HOUR_MS = 3_600_000;
 const DAY_START = Date.UTC(2026, 11, 21, 6, 0, 0);
 const at = (hours: number): Date => new Date(DAY_START + hours * HOUR_MS);
@@ -125,15 +147,14 @@ afterAll(async () => {
 });
 
 describeIf("WR-89 — كتالوجُ القدرةِ على قاعدةٍ حقيقيّة", () => {
-  it("البذرةُ لكلِّ مدينة: ستّةُ مجالاتٍ وأحدَ عشرَ نوعًا، ومواصفاتُها صالحةٌ بحكمِ النطاق", async () => {
+  it("البذرةُ لكلِّ مدينة: ستّةُ مجالاتٍ وثمانيةَ عشرَ نوعًا، ومواصفاتُها صالحةٌ بحكمِ النطاق", async () => {
     const counts = await sql<{ cities: number; domains: number; kinds: number }[]>`
       select (select count(*)::int from cities) as cities,
              (select count(*)::int from (select city_id from service_domains
                 group by city_id having count(*) >= 6) t) as domains,
              (select count(*)::int from (select city_id from service_kinds
-                where code in ('car','van','motorcycle','pickup_truck','truck','flatbed',
-                               'battery_jumpstart','plumber','electrician','ac_maintenance','ev_charging')
-                group by city_id having count(*) = 11) t) as kinds`;
+                where code = any(${[...SEEDED_KINDS]}::text[])
+                group by city_id having count(*) = ${SEEDED_KINDS.length}) t) as kinds`;
     expect(counts[0]?.domains).toBe(counts[0]?.cities);
     expect(counts[0]?.kinds).toBe(counts[0]?.cities);
 
@@ -151,13 +172,61 @@ describeIf("WR-89 — كتالوجُ القدرةِ على قاعدةٍ حقيق
       const seeded = await sql<{ domains: number; kinds: number }[]>`
         select (select count(*)::int from service_domains where city_id = ${probeId}::uuid) as domains,
                (select count(*)::int from service_kinds where city_id = ${probeId}::uuid) as kinds`;
-      expect(seeded[0]).toEqual({ domains: 6, kinds: 11 });
+      expect(seeded[0]).toEqual({ domains: 6, kinds: SEEDED_KINDS.length });
     } finally {
       await sql`delete from cities where id = ${probeId}::uuid`;
     }
     const left = await sql<{ n: number }[]>`
       select count(*)::int as n from service_kinds where city_id = ${probeId}::uuid`;
     expect(left[0]?.n).toBe(0);
+  });
+
+  it("Discover لا يقتصرُ على نموذجٍ واحد: سيّارةٌ وتوصيلٌ ودرّاجةٌ وشاحنةٌ وحافلةٌ ومعدّاتٌ وخدمةٌ متخصّصةٌ وأسطولٌ في كلِّ مدينة", async () => {
+    // كلُّ فئةٍ طلبَها المالكُ نوعٌ مبذورٌ قابلٌ للحجزِ في مجالِه، لكلِّ مدينةٍ قائمة.
+    const required: readonly (readonly [category: string, code: string, domain: string])[] = [
+      ["cars", "car", "people_mobility"],
+      ["buses", "bus", "people_mobility"],
+      ["delivery vehicles", "delivery_van", "cargo"],
+      ["bikes", "motorcycle", "cargo"],
+      ["bikes", "bicycle", "cargo"],
+      ["trucks", "truck", "cargo"],
+      ["equipment", "heavy_equipment", "vehicle_assist"],
+      ["specialised services", "tire_service", "vehicle_assist"],
+      ["specialised services", "mobile_car_wash", "vehicle_energy"],
+      ["companies / fleets", "staff_shuttle", "fleet"],
+    ];
+    const rows = await sql<{ code: string; domain_code: string; cities: number }[]>`
+      select code, domain_code, count(distinct city_id)::int as cities
+        from service_kinds
+       where code = any(${required.map(([, code]) => code)}::text[]) and is_active and bookable
+       group by code, domain_code`;
+    const [{ n: cityCount } = { n: 0 }] = await sql<{ n: number }[]>`
+      select count(*)::int as n from cities`;
+    const missing = required
+      .filter(([, code, domain]) => {
+        const row = rows.find((r) => r.code === code);
+        return row === undefined || row.domain_code !== domain || row.cities !== cityCount;
+      })
+      .map(([category, code, domain]) => `${category}: ${domain}/${code}`);
+    expect(missing).toEqual([]);
+
+    // المجالُ المؤسسيُّ لم يَعُد فارغًا: لكلِّ مجالٍ مبذورٍ نوعٌ واحدٌ على الأقلّ.
+    const empty = await sql<{ code: string }[]>`
+      select d.code from service_domains d
+       where d.city_id = ${cityId}::uuid
+         and not exists (select 1 from service_kinds k
+                          where k.city_id = d.city_id and k.domain_code = d.code)`;
+    expect(empty.map((row) => row.code)).toEqual([]);
+
+    // المعدّاتُ تُوصَفُ بسماتِها لا بنوعٍ لكلِّ آلة: عرضٌ بلا نوعِ المعدّةِ يُرفَض.
+    const [spec] = await sql<{ attribute_spec: AttributeSpec }[]>`
+      select attribute_spec from service_kinds
+       where city_id = ${cityId}::uuid and code = 'heavy_equipment'`;
+    expect(spec).toBeDefined();
+    expect(attributesError(spec?.attribute_spec as AttributeSpec, {})).not.toBeNull();
+    expect(
+      attributesError(spec?.attribute_spec as AttributeSpec, { equipment_type: ["forklift"] }),
+    ).toBeNull();
   });
 
   it("تكافؤُ لغةِ السمات: حكمُ القاعدةِ يطابقُ حكمَ النطاقِ في كلِّ حالة", async () => {
