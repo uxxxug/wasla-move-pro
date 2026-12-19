@@ -8,11 +8,9 @@
 import { describe, expect, it } from "bun:test";
 import {
   CORE_ACCOUNT_LINK_ERASE_PATH,
-  CORE_LEGACY_IDENTITY_ERASE_PATH,
   createCoreErasureClient,
   errorCodeOf,
   parseAccountBasisErasure,
-  parseLegacyIdentityErasure,
   retryAfterSeconds,
 } from "../../packages/infrastructure/wasla/core-erasure-client.ts";
 
@@ -79,24 +77,15 @@ describe("core-erasure-client — الطلب", () => {
     expect(seen[0]?.body).toEqual({ account_id: ACCOUNT, reason: "move_account_erased" });
   });
 
-  it("legacy_identity ⇒ POST /v1/legacy-identities/erase {legacy_id, reason}", async () => {
+  it("legacy_identity ⇒ رفضٌ محلّيٌّ LEGACY_IDENTITY_RETIRED بلا نداء (CORE ADR 0037)", async () => {
     process.env.CORE_API_BASE_URL = BASE;
-    const { c, seen } = client(() =>
-      json(200, {
-        legacy_released: true,
-        erasure_complete: true,
-        erased_identity_links: [],
-        retained_identity_links: [],
-      }),
-    );
-    const out = await c.erase("legacy_identity", ACCOUNT, "move_account_erased");
-    expect(out).toEqual({
-      kind: "ok",
-      status: 200,
-      value: { erasureComplete: true, legacyReleased: true, erased: [], retained: [] },
+    const { c, seen } = client(() => json(200, {}));
+    expect(await c.erase("legacy_identity", ACCOUNT, "move_account_erased")).toEqual({
+      kind: "rejected",
+      status: 0,
+      code: "LEGACY_IDENTITY_RETIRED",
     });
-    expect(seen[0]?.url).toBe(`${BASE}${CORE_LEGACY_IDENTITY_ERASE_PATH}`);
-    expect(seen[0]?.body).toEqual({ legacy_id: ACCOUNT, reason: "move_account_erased" });
+    expect(seen).toHaveLength(0);
   });
 
   it("رفضٌ محليٌّ قبلَ الشبكة: مفتاحٌ فارغ أو بادئةُ erased: أو سببٌ أطولُ من 500", async () => {
@@ -107,7 +96,7 @@ describe("core-erasure-client — الطلب", () => {
       ["erased:abc", "r"],
       [ACCOUNT, "x".repeat(501)],
     ] as const) {
-      expect(await c.erase("legacy_identity", key, reason)).toEqual({
+      expect(await c.erase("account_link", key, reason)).toEqual({
         kind: "rejected",
         status: 0,
         code: "LOCAL_VALIDATION",
@@ -163,7 +152,7 @@ describe("core-erasure-client — التصنيف", () => {
   it("200 بجسمٍ مخالف ⇒ rejected CONTRACT_MISMATCH لا اكتمال", async () => {
     process.env.CORE_API_BASE_URL = BASE;
     const { c } = client(() => json(200, { ok: true }));
-    expect(await c.erase("legacy_identity", ACCOUNT, "r")).toEqual({
+    expect(await c.erase("account_link", ACCOUNT, "r")).toEqual({
       kind: "rejected",
       status: 200,
       code: "CONTRACT_MISMATCH",
@@ -206,7 +195,7 @@ describe("core-erasure-client — قراءةُ الجوابِ حرفًا", () =>
       parseAccountBasisErasure(
         accountBody({
           retained_identity_links: [
-            { identity_link_id: LINK, channel_type: "telegram", reason: "legacy_id" },
+            { identity_link_id: LINK, channel_type: "telegram", reason: "not_a_reason" },
           ],
         }),
         ACCOUNT,
@@ -222,33 +211,18 @@ describe("core-erasure-client — قراءةُ الجوابِ حرفًا", () =>
     ).toBeNull();
   });
 
-  it("LegacyIdentityErasure: `legacy_id` ليسَ سببًا مقبولًا هنا، وweb/partner_api قناتان مقبولتان", () => {
-    const base = {
-      legacy_released: true,
-      erasure_complete: false,
-      erased_identity_links: [{ identity_link_id: LINK, channel_type: "partner_api" }],
-      retained_identity_links: [
-        { identity_link_id: LINK, channel_type: "web", reason: "active_link:wasla-trust" },
-      ],
-    };
-    expect(parseLegacyIdentityErasure(base)?.retained).toHaveLength(1);
+  it("AccountBasisErasure: سببُ احتجازٍ خارجَ تعدادِ العقدِ (ومنه السببُ القديمُ المُزالُ، CORE ADR 0037) ⇒ مخالفةُ عقد", () => {
     expect(
-      parseLegacyIdentityErasure({
-        ...base,
-        retained_identity_links: [
-          { identity_link_id: LINK, channel_type: "web", reason: "legacy_id" },
-        ],
-      }),
+      parseAccountBasisErasure(
+        accountBody({
+          erasure_complete: false,
+          retained_identity_links: [
+            { identity_link_id: LINK, channel_type: "telegram", reason: "not_a_reason" },
+          ],
+        }),
+        ACCOUNT,
+      ),
     ).toBeNull();
-    // تكرارٌ أو مفتاحٌ مجهول: 200 بأصفار.
-    expect(
-      parseLegacyIdentityErasure({
-        legacy_released: false,
-        erasure_complete: true,
-        erased_identity_links: [],
-        retained_identity_links: [],
-      }),
-    ).toEqual({ erasureComplete: true, legacyReleased: false, erased: [], retained: [] });
   });
 
   it("errorCodeOf وretryAfterSeconds", () => {

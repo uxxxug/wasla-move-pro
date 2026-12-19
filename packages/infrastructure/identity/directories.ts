@@ -24,11 +24,6 @@ import { normalizeLanguageTag } from "../../domain/i18n-translation/value-object
 import type { CityId, DriverId, RiderId } from "../../shared/kernel/index.ts";
 import type { Result } from "../../shared/result/index.ts";
 import { guard, type Sql } from "../db/client.ts";
-import {
-  CORE_IDENTITY_LINK_DISABLED,
-  type CoreIdentityLinkOptions,
-  linkIdentityToCoreInTransaction,
-} from "./core-identity-link.ts";
 
 interface DriverRow {
   readonly driver_id: string;
@@ -108,13 +103,11 @@ const SENDER_CONTEXT_SELECT = `
     left join driver_availability a on a.driver_id = d.id
 `;
 
-export function createDriverDirectory(
-  sql: Sql,
-  link: CoreIdentityLinkOptions = CORE_IDENTITY_LINK_DISABLED,
-): DriverDirectory {
+export function createDriverDirectory(sql: Sql): DriverDirectory {
   /**
-   * جملةُ التسجيلِ الواحدةُ (LOAD-01) على مُنفِّذٍ مُمرَّر: الاتّصالُ نفسُه حينَ لا ربطَ،
-   * ومعاملةٌ حينَ يُفعَّلُ ربطُ CORE (P-1.7) لتُودَعَ معَها جملةُ الربطِ ذرّياً.
+   * جملةُ التسجيلِ الواحدةُ (LOAD-01) على الاتّصال. لا ربطَ تلقائيَّ بـCORE عندَ التسجيل:
+   * أُزيلَ حدثُ ربطِ الهويّةِ القديمُ بقرارِ المالك §6.2 (2026-12-19، CORE ADR 0037)؛ والربطُ
+   * بـCORE صريحٌ فقط عبرَ `POST /v1/move/identity/core-link` (WR-87).
    */
   const registerStatement = (q: Sql, input: RegisterDriverInput) =>
     q<(DriverRow & { readonly user_id: string })[]>`
@@ -212,23 +205,8 @@ export function createDriverDirectory(
      */
     register: (input: RegisterDriverInput) =>
       guard("drivers.register", async () => {
-        // بلا ربطٍ: الجملةُ الواحدةُ على الاتّصالِ كما قاسَها LOAD-01، بلا رحلةٍ زائدة.
-        // ومع الربط: معاملةٌ تحملُ الجملةَ وطلبَ الربطِ معاً — كلاهما أو لا شيء.
-        const rows = link.coreIdentityLink
-          ? await sql.begin(async (tx) => {
-              const scoped = tx as unknown as Sql;
-              const registered = await registerStatement(scoped, input);
-              const first = registered[0];
-              if (first !== undefined) {
-                await linkIdentityToCoreInTransaction(
-                  scoped,
-                  first.user_id,
-                  String(first.telegram_id),
-                );
-              }
-              return registered;
-            })
-          : await registerStatement(sql, input);
+        // الجملةُ الواحدةُ على الاتّصالِ كما قاسَها LOAD-01، بلا رحلةٍ زائدة.
+        const rows = await registerStatement(sql, input);
         const row = rows[0];
         if (row === undefined) throw new Error("تعذّرت قراءة السائق بعد التسجيل");
         return toDriverProfile(row);
@@ -428,10 +406,7 @@ function toRiderProfile(row: RiderRow): RiderProfile {
   };
 }
 
-export function createRiderDirectory(
-  sql: Sql,
-  link: CoreIdentityLinkOptions = CORE_IDENTITY_LINK_DISABLED,
-): RiderDirectory {
+export function createRiderDirectory(sql: Sql): RiderDirectory {
   return {
     findByTelegramId: (telegramUserId: string) =>
       guard("riders.findByTelegramId", async () => {
@@ -466,15 +441,6 @@ export function createRiderDirectory(
           `;
           const riderId = riders[0]?.id;
           if (riderId === undefined) throw new Error("تعذّر إنشاء العميل");
-
-          // P-1.7: طلبُ الربطِ بـCORE في المعاملةِ التي ثبَّتَت الهويّةَ ورمزَها.
-          if (link.coreIdentityLink) {
-            await linkIdentityToCoreInTransaction(
-              tx as unknown as Sql,
-              userId,
-              input.telegramUserId,
-            );
-          }
 
           const rows = await tx.unsafe<RiderRow[]>(`${RIDER_SELECT} where r.id = $1`, [riderId]);
           const row = rows[0];

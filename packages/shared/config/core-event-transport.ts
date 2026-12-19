@@ -65,17 +65,9 @@ export const CORE_EVENT_TRANSPORT_ENV = {
   baseUrl: "CORE_EVENTS_BASE_URL",
   bearerToken: "CORE_EVENTS_BEARER_TOKEN",
   inboundSigningSecret: "CORE_INBOUND_SIGNING_SECRET",
-  /**
-   * P-1.7: تفعيلُ طلبِ ربطِ الهويّةِ بـCORE في معاملةِ التسجيل. `true` حرفياً وحدَه يُفعِّل،
-   * ولا يُضبَطُ إلّا على قاعدةٍ فيها هجراتُ `deferred/core-integration` (O-7، ADR-W04).
-   */
-  identityLinkEnabled: "CORE_IDENTITY_LINK_ENABLED",
+  // `CORE_IDENTITY_LINK_ENABLED` أُزيلَ (2026-12-19): لا ربطَ تلقائيَّ للهويّةِ بـCORE عندَ
+  // التسجيل — قرارُ المالك §6.2، CORE ADR 0037.
 } as const;
-
-/** القيمةُ الوحيدةُ التي تُفعِّلُ الربط — نصٌّ صريحٌ لا «أيُّ قيمةٍ غيرِ فارغة». */
-export function coreIdentityLinkEnabled(value: string | undefined): boolean {
-  return value === "true";
-}
 
 /** حكمُ المحاولةِ الواحدةِ. `dead` تعني «لا تُعِدْ»، لا «فشلَ النظامُ». */
 export type CoreSubmitVerdict = "delivered" | "retry" | "dead";

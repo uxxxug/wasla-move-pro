@@ -1,0 +1,67 @@
+{
+  "id": "wr-none-retire-legacy-identity-link-20261219",
+  "goal": "إيقافُ جسرِ ربطِ الهويّةِ القديمِ في MOVE (قرارُ المالك §6.2، CORE ADR 0037، waslah-app/core#179): لا كاتبَ لـmove.identity.linked ولا مستهلكَ لـcore.identity.linked، ولا source_system/legacy_id في طلباتِ CORE.",
+  "canonical_source": ["docs/wasla-pro/11-adr.md", "docs/wasla-pro/19-identity-link.md"],
+  "implementation": [
+    "apps/gateway/src/container.ts",
+    "apps/gateway/src/index.ts",
+    "package.json",
+    "packages/application/privacy/core-erasure-dispatch.ts",
+    "packages/application/wasla/fulfillment-lifecycle.ts",
+    "packages/domain/identity/core-link.ts",
+    "packages/domain/wasla/event-envelope.ts",
+    "packages/domain/wasla/operational-job.ts",
+    "packages/infrastructure/identity/core-identity-link.ts",
+    "packages/infrastructure/identity/directories.ts",
+    "packages/infrastructure/wasla/core-erasure-client.ts",
+    "packages/infrastructure/wasla/operational-job-repository.ts",
+    "packages/shared/config/core-event-transport.ts",
+    "scripts/check-core-contract-parity.ts",
+    "scripts/lib/rollback-registry.ts",
+    "scripts/lib/skip-registry.ts",
+    "scripts/lib/wasla-boundary-registry.ts",
+    "scripts/live/core-identity-link-live.ts",
+    "scripts/live/core-identity-roundtrip-live.ts",
+    "scripts/reconcile-core-identity-links.ts",
+    "tests/core-live/core-erasure-live.test.ts",
+    "tests/unit/check-deferred-area.test.ts",
+    "tests/unit/core-erasure-client.test.ts",
+    "tests/unit/core-erasure-dispatch.test.ts",
+    "tests/unit/move-identity-linked.test.ts",
+    "tests/unit/skip-audit.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "deferred/core-integration/README.md",
+    "docs/contracts/core/PROVENANCE.md",
+    "docs/contracts/core/core.identity.linked.v1.schema.json",
+    "docs/contracts/core/move.identity.linked.v1.schema.json",
+    "docs/wasla-pro/11-adr.md",
+    "docs/wasla-pro/14-test-log-legacy-identity-retire.md",
+    "docs/wasla-pro/14-test-log.md",
+    "docs/wasla-pro/19-identity-link.md",
+    "docs/wasla/boundary-audit.md"
+  ],
+  "decision": "ترتيبُ الدمجِ بمراجعةِ CORE #179 (6423886551): المستهلكُ يُدمَجُ أوّلًا. transport/core-v1.yaml يبقى مطابقًا بايتًا لـCORE main (350d0b28) ويُعادُ نقلُه بعدَ دمجِ #179. الهجرةُ المؤجَّلةُ تحذفُ الدوالَّ فقط ولا تحذفُ عمودًا ولا صفًّا.",
+  "tests": [
+    "tests/unit/core-erasure-client.test.ts",
+    "tests/unit/core-erasure-dispatch.test.ts",
+    "tests/unit/vendored-contract-pins.test.ts",
+    "tests/unit/core-contract-freshness.test.ts"
+  ],
+  "evidence": [
+    {
+      "command": "bun run test (bun 1.5.0، محلّيًّا)",
+      "result": "9771 ناجح · 0 فاشل"
+    },
+    {
+      "command": "bun run scripts/check-core-contract-freshness.ts --from-dir=<CORE main 02c6f10>",
+      "result": "كلُّ مُثبَّتٍ يطابقُ مصدرَه"
+    },
+    {
+      "command": "bun run scripts/check-core-contract-parity.ts",
+      "result": "عقودُ CORE مُطابَقة"
+    }
+  ]
+}

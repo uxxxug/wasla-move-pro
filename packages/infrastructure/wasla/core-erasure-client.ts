@@ -1,8 +1,9 @@
 /**
  * الغرض: عميلُ مسارَي المحوِ عندَ CORE (CORE ADR 0035، Core #153) — مسارُ Move Pro المستقلّ.
  *   • `POST /v1/account-links/erase {account_id, reason}`: أساسُ ربطِ حسابٍ ربطناه عبرَ `/v1/account-links`.
- *   • `POST /v1/legacy-identities/erase {legacy_id, reason}`: يُحرِّرُ اعتمادَ CORE على مفتاحِ Move القديم
- *     (`legacy_id` = `users.id`) ويمحو كلَّ قناةٍ لا يمسكُها ربطٌ نشطٌ في منتجٍ آخر. يعملُ بعدَ الفكِّ أيضًا.
+ *   • مسارُ محوِ الهويّةِ القديمةِ **أُزيلَ في CORE** (2026-12-19، قرارُ المالك §6.2، CORE ADR 0037):
+ *     لا مُعرِّفَ قديمٌ ولا جسرَ هويّةٍ قديمٌ. طلبُ `legacy_identity` المُودَعُ (صفوفُ `erase_my_account`
+ *     القائمة) يُرَدُّ محلّيًّا بـ`LEGACY_IDENTITY_RETIRED` بلا نداءٍ — يُرفَعُ ليدٍ ولا يُعلَنُ اكتمالًا كاذبًا.
  * الحالة: منفَّذٌ ومختبَرٌ بالوحدة؛ يُركِّبُه العاملُ خلفَ `MOVE_CORE_ERASURE=enabled` (مطفأٌ افتراضيًّا).
  * ينتمي إلى: packages/infrastructure/wasla
  * يستخدمه: apps/workers/src/container.ts · packages/application/privacy/core-erasure-dispatch.ts
@@ -21,21 +22,13 @@
 import { createGuardedFetch, EgressDeniedError } from "../../shared/wasla/egress-gate.ts";
 
 export const CORE_ACCOUNT_LINK_ERASE_PATH = "/v1/account-links/erase";
-export const CORE_LEGACY_IDENTITY_ERASE_PATH = "/v1/legacy-identities/erase";
 export const CORE_ERASURE_TIMEOUT_MS = 10_000;
 
 export type CoreErasureOperation = "account_link" | "legacy_identity";
 
 const SYSTEMS = ["wasla-market", "wasla-move", "wasla-trust"] as const;
 const ACCOUNT_CHANNELS = ["telegram", "phone", "email"] as const;
-const LEGACY_CHANNELS = ["telegram", "phone", "email", "web", "partner_api"] as const;
 const ACCOUNT_REASONS = [
-  "active_link:wasla-market",
-  "active_link:wasla-move",
-  "active_link:wasla-trust",
-  "legacy_id",
-] as const;
-const LEGACY_REASONS = [
   "active_link:wasla-market",
   "active_link:wasla-move",
   "active_link:wasla-trust",
@@ -54,7 +47,7 @@ export interface RetainedIdentityLink extends ErasedIdentityLink {
 
 export interface CoreErasureResult {
   readonly erasureComplete: boolean;
-  /** `legacy_identity` وحدَها؛ و`null` في `account_link`. */
+  /** كانَ لـ`legacy_identity` وحدَها؛ ودائمًا `null` بعدَ إزالةِ مسارِه في CORE (ADR 0037). */
   readonly legacyReleased: boolean | null;
   readonly erased: readonly ErasedIdentityLink[];
   readonly retained: readonly RetainedIdentityLink[];
@@ -146,24 +139,6 @@ export function parseAccountBasisErasure(
   return { erasureComplete: o.erasure_complete, legacyReleased: null, erased, retained };
 }
 
-/** `LegacyIdentityErasure` حرفًا. لا يحملُ المفتاحَ ولا قيمةً: أيُّ حقلٍ آخرَ يُتجاهَلُ ولا يُحفَظ. */
-export function parseLegacyIdentityErasure(body: unknown): CoreErasureResult | null {
-  if (body === null || typeof body !== "object") return null;
-  const o = body as Record<string, unknown>;
-  if (typeof o.legacy_released !== "boolean" || typeof o.erasure_complete !== "boolean")
-    return null;
-  const erased = erasedList(o.erased_identity_links, LEGACY_CHANNELS);
-  const retained = retainedList(o.retained_identity_links, LEGACY_CHANNELS, LEGACY_REASONS);
-  if (erased === null || retained === null) return null;
-  if (o.erasure_complete && retained.length > 0) return null;
-  return {
-    erasureComplete: o.erasure_complete,
-    legacyReleased: o.legacy_released,
-    erased,
-    retained,
-  };
-}
-
 /** رمزُ خطأِ CORE (`{code, …}`) إن طابقَ نمطًا ضيّقًا — وإلّا `HTTP_<status>`. لا يُنسَخُ النصّ. */
 export function errorCodeOf(raw: string, status: number): string {
   try {
@@ -193,17 +168,15 @@ export function createCoreErasureClient(config: CoreErasureClientConfig): CoreEr
 
   return {
     async erase(operation, subjectKey, reason, correlationId) {
+      // مسارُ `legacy_identity` أُزيلَ في CORE (ADR 0037): لا نداءَ، ورفضٌ ظاهرٌ لا اكتمال.
+      if (operation !== "account_link") {
+        return { kind: "rejected", status: 0, code: "LEGACY_IDENTITY_RETIRED" };
+      }
       if (!within(subjectKey, 200) || !within(reason, 500) || subjectKey.startsWith("erased:")) {
         return { kind: "rejected", status: 0, code: "LOCAL_VALIDATION" };
       }
-      const path =
-        operation === "account_link"
-          ? CORE_ACCOUNT_LINK_ERASE_PATH
-          : CORE_LEGACY_IDENTITY_ERASE_PATH;
-      const body =
-        operation === "account_link"
-          ? { account_id: subjectKey, reason }
-          : { legacy_id: subjectKey, reason };
+      const path = CORE_ACCOUNT_LINK_ERASE_PATH;
+      const body = { account_id: subjectKey, reason };
       const headers: Record<string, string> = {
         authorization: `Bearer ${config.bearerToken}`,
         "content-type": "application/json",
@@ -240,10 +213,7 @@ export function createCoreErasureClient(config: CoreErasureClientConfig): CoreEr
         } catch {
           return { kind: "rejected", status: 200, code: "CONTRACT_MISMATCH" };
         }
-        const value =
-          operation === "account_link"
-            ? parseAccountBasisErasure(json, subjectKey)
-            : parseLegacyIdentityErasure(json);
+        const value = parseAccountBasisErasure(json, subjectKey);
         if (value === null) return { kind: "rejected", status: 200, code: "CONTRACT_MISMATCH" };
         return { kind: "ok", status: 200, value };
       }

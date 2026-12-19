@@ -1099,7 +1099,7 @@ describe("السجلُّ الحقيقيُّ — أرقامٌ مقيسةٌ مُث
     // ملفّا `wr-75-direct-chat-cards.test.ts` و`wr-75-direct-chat-cards-multi-instance.test.ts`.
     // زيادةٌ (WR-76 · الانتقالُ المبكّرُ عندَ رفضِ جميعِ سائقي الدائرة · 2026-12-03 · حزمةُ `wr-76-circle-first-all-declined-20261203`): 247 —
     // ملفُّ `wr-76-circle-first-all-declined.test.ts`.
-    // زيادةٌ (WR-NONE · جسرُ الهويّةِ `move.identity.linked` · 2026-12-04 · حزمةُ `wr-none-p1-identity-link-20261204`): 248 —
+    // زيادةٌ (WR-NONE · جسرُ الهويّةِ القديمُ · 2026-12-04 · حزمةُ `wr-none-p1-identity-link-20261204`): 248 —
     // ملفُّ `deferred/core-integration/tests/move-identity-linked.test.ts` (إحدى عشرةَ حالةً على PostgreSQL حقيقيٍّ).
     // زيادةٌ (WR-NONE · ربطُ الهويّةِ ذهاباً وإياباً `P-1.7` · 2026-12-06 · حزمةُ `wr-none-p17-identity-roundtrip-20261206`): 249 —
     // ملفُّ `deferred/core-integration/tests/core-identity-linked.test.ts` (سبعَ عشرةَ حالةً على PostgreSQL حقيقيٍّ).
@@ -1123,7 +1123,9 @@ describe("السجلُّ الحقيقيُّ — أرقامٌ مقيسةٌ مُث
     // زيادةٌ (WR-87 · المحوُ أمامَ CORE حقيقيّ · 2026-12-16): 263 — ملفُّ `tests/core-live/core-erasure-live.test.ts`.
     // زيادةٌ (SEC-10 · دورُ التشغيلِ الأدنى · 2026-12-16): ملفُّ `tests/integration/runtime-role-least-privilege.test.ts`.
     // دمجُ main (بعد WR-87 · المحو) في SEC-10 (2026-12-18): 264 = 263 من main + ملفُّ SEC-10.
-    expect(SKIP_REGISTRY).toHaveLength(264);
+    // نقصٌ (إزالةُ جسرِ الهويّةِ القديم · قرارُ المالك §6.2 · CORE ADR 0037 · 2026-12-19): 262 —
+    // حُذِفَ ملفّا `deferred/core-integration/tests/move-identity-linked.test.ts` و`core-identity-linked.test.ts`.
+    expect(SKIP_REGISTRY).toHaveLength(262);
     // زيادةٌ (WR-39 · المحوُ الفوريُّ للوسائطِ · 2026-11-04): 227 —
     // `wr-39-erasure-media-purge.test.ts` (ستُّ حالاتٍ على PostgreSQL حقيقيٍّ
     // في وظيفةِ التكاملِ).
@@ -1206,7 +1208,10 @@ describe("السجلُّ الحقيقيُّ — أرقامٌ مقيسةٌ مُث
     // زيادةٌ (F-RLS-4 · سطحُ TRUNCATE لـanon · 2026-12-16): 2135 قبلَ دمجِ main، و2137 بعدَه مع حالتَي اشتراكِ المزوّدِ في main — ثلاثُ حالاتٍ (الطبقات ٥–٧) في `database-privilege-surface.test.ts`.
     // دمجُ main (بعد WR-87) في F-RLS-4 (2026-12-17): 2145 = 2142 من main + حالاتُ F-RLS-4 الثلاث.
     // دمجُ main (بعد SEC-10 و#85) في F-RLS-4 (2026-12-18): المجموعُ 2164 = 2161 من main + حالاتُ F-RLS-4 الثلاث.
-    expect(SKIP_REGISTRY.reduce((sum, entry) => sum + entry.skipped, 0)).toBe(2164);
+    // نقصٌ (إزالةُ جسرِ الهويّةِ القديم · CORE ADR 0037 · 2026-12-19): 2135 = 2164 − الإحدى عشرةَ
+    // (`move-identity-linked.test.ts`) − السبعَ عشرةَ (`core-identity-linked.test.ts`) − حالةٌ واحدةٌ
+    // في `core-erasure-live.test.ts` (حالتا `legacy_identity` الحيّتانِ صارتا حالةَ رفضٍ محلّيٍّ واحدة).
+    expect(SKIP_REGISTRY.reduce((sum, entry) => sum + entry.skipped, 0)).toBe(2135);
     // زيادةٌ (WR-42 · التدخّلُ الإداريُّ · 2026-11-04): 1834 — حالاتُ
     // `wr-42-admin-order-intervention.test.ts` الثماني، ثمَّ 1836 بعدَ ملاحظتَي
     // المراجعةِ: حالتا `NULL` و`scheduled`.
