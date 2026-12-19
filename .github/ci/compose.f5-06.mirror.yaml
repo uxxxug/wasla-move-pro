@@ -1,0 +1,16 @@
+# مؤقّت، لـ CI وحدَه (2026-12-17، بموافقةِ المالك): سحبُ Docker Hub على مشغّلاتِ GitHub يفشلُ بـ
+# "authentication required - incorrect username or password". كلُّ صورةٍ هنا هي نفسُ محتوى
+# docker-compose.f5-06.yml مسحوبةً من mirror.gcr.io ببصمةِ SHA-256؛ بصمةٌ لا تحملُها المرآةُ تُفشِلُ
+# السحب (لا رجوعَ إلى tag ولا صورةٌ بديلة).
+#   postgres — البصمةُ نفسُها التي يُثبِّتُها ci.yml لـ postgis/postgis:17-3.5
+#   redis    — البصمةُ نفسُها التي يُثبِّتُها ci.yml لـ redis:7-alpine
+#   haproxy  — البصمةُ التي حلَّ إليها haproxy:2.8-alpine على Docker Hub في 2026-12-17
+# الاستعادة: احذف هذا الملفَّ ووسيطَ `-f .github/ci/compose.f5-06.mirror.yaml` وخطوةَ سحبِ oven/bun في
+# وظيفةِ F5-06. docker-compose.f5-06.yml نفسُه بلا تغيير.
+services:
+  postgres:
+    image: mirror.gcr.io/postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6
+  redis:
+    image: mirror.gcr.io/library/redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+  haproxy:
+    image: mirror.gcr.io/library/haproxy:2.8-alpine@sha256:b70773e0eb481dead155ef46cda2d45e6bf08d53f8238b1f1a5b7d9993f5f15e
