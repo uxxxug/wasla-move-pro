@@ -12,6 +12,7 @@ import {
   parseDbRuntimeRolePolicy,
 } from "../../../packages/infrastructure/db/runtime-role-posture.ts";
 import { assertSandboxPaymentEnvironment } from "../../../packages/infrastructure/financial/payment-mode.ts";
+import { selectTelegramTransport } from "../../../packages/infrastructure/notification/telegram-client.ts";
 import {
   createConfiguredMetricsExporter,
   createOperationalMetrics,
@@ -57,6 +58,9 @@ async function main(): Promise<void> {
     });
     process.exit(1);
   }
+
+  // `F-MP-RT-1`: ناقلُ تلغرام للعمليّةِ كلِّها قبلَ بناءِ الحاوية (`telegram-client.ts`).
+  selectTelegramTransport(config.value);
 
   /**
    * مسجِّلُ مقاييسِ العامل — `F5-07` / `SCL-006`.
