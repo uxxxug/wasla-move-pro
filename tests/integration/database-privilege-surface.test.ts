@@ -145,6 +145,127 @@ describeIf("سطح صلاحيات قاعدة البيانات", () => {
     expect(row?.auth_usage).toBe(false);
   });
 
+  // ── F-RLS-4 (2026-12-16) ────────────────────────────────────────────────
+  // الطبقة ٣ وحدَها (لا USAGE) هي ما يمنعُ anon اليومَ من بلوغِ الجداول. و`RLS`
+  // لا يحمي `TRUNCATE` ولا `TRIGGER` ولا `REFERENCES` أصلاً: هي صلاحياتُ جدولٍ لا
+  // صفّ. فلو أُعيدَت USAGE يوماً (قالبُ Supabase يمنحُها ويمنحُ ALL على كلِّ جدولٍ
+  // جديدٍ افتراضيّاً) لصارَ كلُّ منحٍ جدوليٍّ باقٍ ثقباً فوريّاً. لذلك تُقاسُ هنا
+  // ثلاثُ طبقاتٍ أخرى مستقلّةٍ عن الطبقة ٣:
+  //   الطبقة ٥: لا صلاحيةَ جدوليّةَ ولا تسلسليّةَ لـanon ولا authenticated (ومنها PUBLIC).
+  //   الطبقة ٦: `TRUNCATE` يُرفَضُ فعلاً بـ42501 على كلِّ جدولٍ بدورَي anon وauthenticated.
+  //   الطبقة ٧: لا منحَ افتراضيَّ لهما ولا لـPUBLIC من دورِ الهجراتِ على جداولِ public وتسلسلاتِها.
+  // الدليلُ والجردُ: docs/evidence/security/F-RLS-4-anon-truncate-surface-20261216.md
+
+  it("الطبقة ٥: لا صلاحيةَ لـanon ولا authenticated على أيِّ جدولٍ أو عرضٍ أو تسلسلٍ (F-RLS-4)", async () => {
+    const rows = await sql<{ rel: string; role: string; privs: string[] }[]>`
+      with rels as (
+        select c.oid, c.relkind, format('%I.%I', n.nspname, c.relname) as rel
+        from pg_class c
+        join pg_namespace n on n.oid = c.relnamespace
+        where n.nspname = 'public'
+          and c.relkind in ('r', 'p', 'v', 'm', 'f', 'S')
+      ), roles(role) as (values ('anon'), ('authenticated'))
+      select r.rel, roles.role,
+        array_remove(
+          case when r.relkind = 'S' then array[
+            case when has_sequence_privilege(roles.role, r.oid, 'USAGE') then 'USAGE' end,
+            case when has_sequence_privilege(roles.role, r.oid, 'SELECT') then 'SELECT' end,
+            case when has_sequence_privilege(roles.role, r.oid, 'UPDATE') then 'UPDATE' end]
+          else array[
+            case when has_table_privilege(roles.role, r.oid, 'SELECT') then 'SELECT' end,
+            case when has_table_privilege(roles.role, r.oid, 'INSERT') then 'INSERT' end,
+            case when has_table_privilege(roles.role, r.oid, 'UPDATE') then 'UPDATE' end,
+            case when has_table_privilege(roles.role, r.oid, 'DELETE') then 'DELETE' end,
+            case when has_table_privilege(roles.role, r.oid, 'TRUNCATE') then 'TRUNCATE' end,
+            case when has_table_privilege(roles.role, r.oid, 'REFERENCES') then 'REFERENCES' end,
+            case when has_table_privilege(roles.role, r.oid, 'TRIGGER') then 'TRIGGER' end]
+          end, null) as privs
+      from rels r cross join roles
+      order by 1, 2
+    `;
+
+    // جدولٌ واحدٌ على الأقلِّ شرطٌ لصحّةِ الاختبار: قائمةٌ فارغةٌ تُمرِّرُه زوراً.
+    expect(rows.length).toBeGreaterThan(0);
+    const granted = rows
+      .filter((row) => row.privs.length > 0)
+      .map((row) => `${row.role} ${row.rel}: ${row.privs.join(",")}`);
+    expect(granted).toEqual([]);
+  });
+
+  it("الطبقة ٦: TRUNCATE يُرفَضُ فعلاً (42501) على كلِّ جدولٍ بدورَي anon وauthenticated (F-RLS-4)", async () => {
+    // المحاولةُ حقيقيّةٌ لا استنتاجٌ من الكتالوج: كلُّ `truncate` في معاملةٍ فرعيّةٍ
+    // داخلَ معاملةٍ تُلغى كلُّها، فلا يُمسُّ صفٌّ حتّى لو نجحَت محاولةٌ.
+    // والنتيجةُ تخرجُ من كتلةِ `do` عبرَ إعدادٍ محلّيٍّ للمعاملة.
+    const outcome = await sql
+      .begin(async (tx) => {
+        await tx.unsafe(`
+          do $probe$
+          declare
+            t record; r text; tried int := 0; leaked text[] := '{}';
+          begin
+            for t in
+              select format('%I.%I', n.nspname, c.relname) as rel
+              from pg_class c join pg_namespace n on n.oid = c.relnamespace
+              where n.nspname = 'public' and c.relkind in ('r', 'p')
+              order by 1
+            loop
+              foreach r in array array['anon', 'authenticated'] loop
+                tried := tried + 1;
+                begin
+                  execute format('set local role %I', r);
+                  execute 'truncate ' || t.rel;
+                  leaked := leaked || (r || ' ' || t.rel || ': 00000');
+                  raise exception using errcode = 'P0099';
+                exception
+                  when insufficient_privilege then null;
+                  when sqlstate 'P0099' then null;
+                  when others then
+                    -- أيُّ خطأٍ غيرِ 42501 يعني أنَّ فحصَ الصلاحيةِ مرَّ (قيدٌ أجنبيٌّ
+                    -- أو مُطلِقُ «إلحاقٍ فقط» يأتيانِ بعدَه) — فهو تسرُّبٌ أيضاً.
+                    leaked := leaked || (r || ' ' || t.rel || ': ' || sqlstate);
+                end;
+                reset role;
+              end loop;
+            end loop;
+            perform set_config('wasla.probe_tried', tried::text, true);
+            perform set_config('wasla.probe_leaked', array_to_string(leaked, ' | '), true);
+          end
+          $probe$;
+        `);
+        const [row] = await tx<{ tried: string; leaked: string }[]>`
+          select current_setting('wasla.probe_tried') as tried,
+                 current_setting('wasla.probe_leaked') as leaked
+        `;
+        throw Object.assign(new Error("probe-rollback"), { probe: row });
+      })
+      .catch((error: { probe?: { tried: string; leaked: string } }) => {
+        if (error.probe === undefined) throw error;
+        return error.probe;
+      });
+
+    expect(Number(outcome.tried)).toBeGreaterThan(0);
+    expect(outcome.leaked === "" ? [] : outcome.leaked.split(" | ")).toEqual([]);
+  });
+
+  it("الطبقة ٧: لا منحَ افتراضيَّ لـanon ولا authenticated ولا PUBLIC من دورِ الهجراتِ على جداولِ public وتسلسلاتِها (F-RLS-4)", async () => {
+    // `pg_default_acl` لدورِ الهجراتِ (`current_user`: postgres في CI وفي Supabase).
+    // ومنحُ `supabase_admin` الافتراضيُّ لا تملكُه هجرةٌ فلا يُقاسُ هنا — والطبقاتُ
+    // ٣ و٥ و٦ هي ما يحمي منه. والدوالُّ تحرسُها الطبقة ٢ دالّةً دالّةً.
+    const rows = await sql<{ objtype: string; grantee: string; privilege: string }[]>`
+      select d.defaclobjtype::text as objtype,
+             case when a.grantee = 0 then 'PUBLIC' else a.grantee::regrole::text end as grantee,
+             a.privilege_type as privilege
+      from pg_default_acl d
+      cross join lateral aclexplode(d.defaclacl) a
+      where d.defaclrole = current_user::regrole
+        and d.defaclobjtype in ('r', 'S')
+        and (d.defaclnamespace = 0 or d.defaclnamespace = 'public'::regnamespace)
+        and (a.grantee = 0 or a.grantee in ('anon'::regrole, 'authenticated'::regrole))
+      order by 1, 2, 3
+    `;
+    expect(rows.map((row) => `${row.objtype} ${row.grantee} ${row.privilege}`)).toEqual([]);
+  });
+
   it("سياسات جداول المال قائمة ونافذة معاً — لا سياسة على جدول بلا RLS", async () => {
     const rows = await sql<{ tablename: string; rls: boolean; policies: number }[]>`
       select
