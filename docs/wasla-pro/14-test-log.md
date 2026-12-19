@@ -331,7 +331,7 @@ image line, مع تحقّقٍ داخليٍّ من أنّ النصَّ تغيّر
 - ترقيةٌ فوقَ قاعدةٍ مُهاجَرةٍ حتّى `20261215150100` فيها مدينةٌ إضافيّة: `migrate.ts --from 20261215150100` مرّتين ⇒ المعرّفاتُ والرموزُ متطابقةٌ قبلُ وبعد، والمدينةُ الإضافيّةُ بلا ربط، والقيدُ `convalidated`.
 - **حدودُ الإثبات:** PostgreSQL 18 محلّيًّا لا postgis 17 الذي يستعملُه CI؛ ولا نداءَ حيًّا على CORE (الفحصُ منطقٌ خالصٌ على شكلِ `core-v1`).
 
-مدخلُ `F-RLS-4` (2026-12-16، سطحُ `TRUNCATE` لـ`anon`/`authenticated`) في [`14-test-log-f-rls-4.md`](14-test-log-f-rls-4.md). · مدخلُ `telegram-silent-transport` (2026-12-16، الوضعُ الصامتُ صفرُ نداءٍ إلى تلغرام، `F-MP-RT-1`) في [`14-test-log-f-mp-rt-1.md`](14-test-log-f-mp-rt-1.md). · مدخلُ `render-blueprint-retired` (2026-12-16، تقاعدُ مخطّطِ Render) في [`14-test-log-render-retired.md`](14-test-log-render-retired.md).
+مدخلُ `F-RLS-4` (2026-12-16، سطحُ `TRUNCATE` لـ`anon`/`authenticated`) في [`14-test-log-f-rls-4.md`](14-test-log-f-rls-4.md). · مدخلُ `telegram-silent-transport` (2026-12-16، الوضعُ الصامتُ صفرُ نداءٍ إلى تلغرام، `F-MP-RT-1`) في [`14-test-log-f-mp-rt-1.md`](14-test-log-f-mp-rt-1.md). · مدخلُ `render-blueprint-retired` (2026-12-16، تقاعدُ مخطّطِ Render) في [`14-test-log-render-retired.md`](14-test-log-render-retired.md). · مدخلُ `WR-89` (2026-12-19، Discover يغطّي الفئاتِ كلَّها) في [`14-test-log-wr-89.md`](14-test-log-wr-89.md).
 ## 2026-12-15 — `wr-62-tombstones-restrict`: رمزُ رفضِ `RESTRICT` في PostgreSQL 18
 
 - **العَرَض:** على `main` (`c4d3ca1b`) وPostgreSQL 18.7 محلّيًّا بكلِّ الهجرات (434): `Expected "23503" / Received "23001"` في `expectRestrictHolds`؛ وفي CI (postgis 17) ناجح. فالفشلُ المذكورُ في وصفَي #63 و#64 ليس منهما.
@@ -398,8 +398,3 @@ image line, مع تحقّقٍ داخليٍّ من أنّ النصَّ تغيّر
 ## 2026-12-17 — صورُ CI من mirror.gcr.io بالبصمة (عطلُ Docker Hub، مؤقّت)
 
 - **العَرَض والقرار والتحقّق:** منذ 2026-12-16 نحو 20:38 UTC تفشلُ «Initialize containers» في كلِّ سحبٍ من Docker Hub (`toomanyrequests: too many failed login attempts`؛ التشغيل 49903585009). وافقَ المالكُ على `mirror.gcr.io` مؤقّتًا بالبصماتِ نفسِها وبلا tag متغيّر؛ بايتاتُ كلِّ manifest متطابقةٌ بين المصدرَين. التفاصيلُ والاستعادةُ (حذفُ البادئة و`.github/ci/compose.f5-06.mirror.yaml`) في `docs/work-packets/ci-mirror-gcr-docker-hub-outage-20261217.json`. حاجزُ `real-redis-runner` يقبلُ `mirror.gcr.io/library/redis` و`mirror.gcr.io/hiett/serverless-redis-http` بعينِهما لا أيَّ سجلٍّ آخر. الحَكَم: CI على الطلب.
-
-## 2026-12-19 — `service-catalog-db`: Discover يغطّي الفئاتِ كلَّها (WR-89 تتمّة)
-
-- **الحالةُ الجديدة:** كلُّ فئةٍ سمّاها المالكُ (سيّارة، حافلة، مركبة توصيل، درّاجة ناريّة وهوائيّة، شاحنة، معدّات ثقيلة، خدماتٌ متخصّصة، نقلٌ مؤسسيّ) نوعٌ مفعَّلٌ قابلٌ للحجزِ في مجالِه في كلِّ مدينة، ولا مجالَ مبذورًا بلا نوع، و`heavy_equipment` يرفضُ عرضًا بلا `equipment_type`. وحالةُ البذرةِ صارَت ثمانيةَ عشرَ نوعًا من قائمةٍ واحدة `SEEDED_KINDS`.
-- **القياس (PostgreSQL 18.1 + PostGIS 3.6، bun 1.4.5 محلّيًّا):** قبلَ الهجرة `20261229100000` (قاعدةٌ نظيفةٌ بالهجراتِ الـ440 القائمة): 12 ناجح · 2 فاشل. بعدَها: 14 ناجح · 0 فاشل. وكاملُ `test:integration` بـ`CI_REQUIRE_DB=1`: 2111 ناجح · 1 فاشل — `wr-62-tombstones-restrict` تجاوزَ مهلةَ bun الافتراضيّةَ (5 ث) على هذا الجهاز، وينجحُ وحدَه 3/3 بمهلةٍ أطول؛ لا صلةَ له بالتغيير.
