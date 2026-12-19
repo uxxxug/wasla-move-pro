@@ -198,10 +198,21 @@ export function createFulfillmentLifecycle(store: FulfillmentLifecycleStore): Fu
     eventType: ConsumedCoreEventType,
     eventId: string,
   ): Promise<Result<ApplyOutcome, LifecycleFailure>> {
-    const applied =
-      eventType === "core.fulfillment.created"
-        ? await store.applyFulfillmentCreated(eventId)
-        : await store.applyFulfillmentCancelled(eventId);
+    // Each consumed type names its own branch, so a type added to
+    // `CONSUMED_CORE_EVENT_TYPES` without a handler fails to compile.
+    let applied: Result<ApplyOutcome, PortFailureError>;
+    switch (eventType) {
+      case "core.fulfillment.created":
+        applied = await store.applyFulfillmentCreated(eventId);
+        break;
+      case "core.fulfillment.cancelled":
+        applied = await store.applyFulfillmentCancelled(eventId);
+        break;
+      default: {
+        const unhandled: never = eventType;
+        throw new Error(`no handler for consumed Core event ${String(unhandled)}`);
+      }
+    }
     return isErr(applied) ? err(portFailure(applied.error)) : ok(applied.value);
   }
 
