@@ -1,8 +1,8 @@
 /**
  * الغرض: عميلُ مسارَي المحوِ عندَ CORE (CORE ADR 0035، Core #153) — مسارُ Move Pro المستقلّ.
  *   • `POST /v1/account-links/erase {account_id, reason}`: أساسُ ربطِ حسابٍ ربطناه عبرَ `/v1/account-links`.
- *   • `POST /v1/legacy-identities/erase` **أُزيلَ في CORE** (2026-12-19، قرارُ المالك §6.2، CORE ADR 0037):
- *     لا `legacy_id` ولا جسرَ هويّةٍ قديمٌ. طلبُ `legacy_identity` المُودَعُ (صفوفُ `erase_my_account`
+ *   • مسارُ محوِ الهويّةِ القديمةِ **أُزيلَ في CORE** (2026-12-19، قرارُ المالك §6.2، CORE ADR 0037):
+ *     لا مُعرِّفَ قديمٌ ولا جسرَ هويّةٍ قديمٌ. طلبُ `legacy_identity` المُودَعُ (صفوفُ `erase_my_account`
  *     القائمة) يُرَدُّ محلّيًّا بـ`LEGACY_IDENTITY_RETIRED` بلا نداءٍ — يُرفَعُ ليدٍ ولا يُعلَنُ اكتمالًا كاذبًا.
  * الحالة: منفَّذٌ ومختبَرٌ بالوحدة؛ يُركِّبُه العاملُ خلفَ `MOVE_CORE_ERASURE=enabled` (مطفأٌ افتراضيًّا).
  * ينتمي إلى: packages/infrastructure/wasla

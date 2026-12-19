@@ -106,7 +106,7 @@ const SENDER_CONTEXT_SELECT = `
 export function createDriverDirectory(sql: Sql): DriverDirectory {
   /**
    * جملةُ التسجيلِ الواحدةُ (LOAD-01) على الاتّصال. لا ربطَ تلقائيَّ بـCORE عندَ التسجيل:
-   * أُزيلَ `move.identity.linked` بقرارِ المالك §6.2 (2026-12-19، CORE ADR 0037)؛ والربطُ
+   * أُزيلَ حدثُ ربطِ الهويّةِ القديمُ بقرارِ المالك §6.2 (2026-12-19، CORE ADR 0037)؛ والربطُ
    * بـCORE صريحٌ فقط عبرَ `POST /v1/move/identity/core-link` (WR-87).
    */
   const registerStatement = (q: Sql, input: RegisterDriverInput) =>

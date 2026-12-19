@@ -234,7 +234,7 @@ export function compareStateMachine(w4: string, w5: string): readonly Breach[] {
   return breaches;
 }
 
-// `compareIdentityLink` (حارسُ هجرةِ `move.identity.linked`) أُزيلَ معَ العقدِ نفسِه
+// `compareIdentityLink` (حارسُ هجرةِ حدثِ ربطِ الهويّةِ القديم) أُزيلَ معَ العقدِ نفسِه
 // (2026-12-19، قرارُ المالك §6.2، CORE ADR 0037): لا ربطَ تلقائيَّ بـCORE ولا عقدَ يُحرَس.
 
 /**

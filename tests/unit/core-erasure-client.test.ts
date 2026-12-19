@@ -195,7 +195,7 @@ describe("core-erasure-client — قراءةُ الجوابِ حرفًا", () =>
       parseAccountBasisErasure(
         accountBody({
           retained_identity_links: [
-            { identity_link_id: LINK, channel_type: "telegram", reason: "legacy_id" },
+            { identity_link_id: LINK, channel_type: "telegram", reason: "not_a_reason" },
           ],
         }),
         ACCOUNT,
@@ -211,13 +211,13 @@ describe("core-erasure-client — قراءةُ الجوابِ حرفًا", () =>
     ).toBeNull();
   });
 
-  it("AccountBasisErasure: `legacy_id` لم يعُد سببَ احتجازٍ (CORE ADR 0037) ⇒ مخالفةُ عقد", () => {
+  it("AccountBasisErasure: سببُ احتجازٍ خارجَ تعدادِ العقدِ (ومنه السببُ القديمُ المُزالُ، CORE ADR 0037) ⇒ مخالفةُ عقد", () => {
     expect(
       parseAccountBasisErasure(
         accountBody({
           erasure_complete: false,
           retained_identity_links: [
-            { identity_link_id: LINK, channel_type: "telegram", reason: "legacy_id" },
+            { identity_link_id: LINK, channel_type: "telegram", reason: "not_a_reason" },
           ],
         }),
         ACCOUNT,

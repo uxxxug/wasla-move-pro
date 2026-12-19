@@ -1099,7 +1099,7 @@ describe("السجلُّ الحقيقيُّ — أرقامٌ مقيسةٌ مُث
     // ملفّا `wr-75-direct-chat-cards.test.ts` و`wr-75-direct-chat-cards-multi-instance.test.ts`.
     // زيادةٌ (WR-76 · الانتقالُ المبكّرُ عندَ رفضِ جميعِ سائقي الدائرة · 2026-12-03 · حزمةُ `wr-76-circle-first-all-declined-20261203`): 247 —
     // ملفُّ `wr-76-circle-first-all-declined.test.ts`.
-    // زيادةٌ (WR-NONE · جسرُ الهويّةِ `move.identity.linked` · 2026-12-04 · حزمةُ `wr-none-p1-identity-link-20261204`): 248 —
+    // زيادةٌ (WR-NONE · جسرُ الهويّةِ القديمُ · 2026-12-04 · حزمةُ `wr-none-p1-identity-link-20261204`): 248 —
     // ملفُّ `deferred/core-integration/tests/move-identity-linked.test.ts` (إحدى عشرةَ حالةً على PostgreSQL حقيقيٍّ).
     // زيادةٌ (WR-NONE · ربطُ الهويّةِ ذهاباً وإياباً `P-1.7` · 2026-12-06 · حزمةُ `wr-none-p17-identity-roundtrip-20261206`): 249 —
     // ملفُّ `deferred/core-integration/tests/core-identity-linked.test.ts` (سبعَ عشرةَ حالةً على PostgreSQL حقيقيٍّ).

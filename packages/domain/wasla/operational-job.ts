@@ -72,7 +72,7 @@ export type MoveEventType = (typeof MOVE_EVENT_TYPES)[number];
 export const CONSUMED_CORE_EVENT_TYPES = [
   "core.fulfillment.created",
   "core.fulfillment.cancelled",
-  // `core.identity.linked` أُزيلَ (2026-12-19، قرارُ المالك §6.2، CORE ADR 0037): لا ربطَ تلقائيَّ.
+  // حدثُ ربطِ الهويّةِ القديمُ أُزيلَ (2026-12-19، قرارُ المالك §6.2، CORE ADR 0037): لا ربطَ تلقائيَّ.
 ] as const;
 export type ConsumedCoreEventType = (typeof CONSUMED_CORE_EVENT_TYPES)[number];
 
