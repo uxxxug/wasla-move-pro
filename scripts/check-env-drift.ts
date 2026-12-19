@@ -24,9 +24,10 @@
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join } from "node:path";
+import { RETIRED_RENDER_MANIFEST } from "./lib/retired-render-manifest.ts";
 
 const ENV_EXAMPLE = ".env.example";
-const RENDER_YAML = "render.yaml";
+const RENDER_YAML = RETIRED_RENDER_MANIFEST;
 /** جذور البحث عن قراءةٍ فعليّة — الكود والسكربتات والنشر. */
 const CODE_ROOTS = ["apps", "packages", "scripts", "docker"];
 const CODE_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".mjs", ".sh"]);

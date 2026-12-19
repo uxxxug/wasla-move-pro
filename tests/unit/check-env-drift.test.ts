@@ -92,7 +92,7 @@ describe("المستودع الحقيقي في حالته الراهنة", () =>
   it("لا متغيّر مُعلَن غير مقروء ولا انحراف اسم", async () => {
     const [envExample, renderYaml] = await Promise.all([
       Bun.file(".env.example").text(),
-      Bun.file("render.yaml").text(),
+      Bun.file("deploy/legacy/render/render.yaml.retired").text(),
     ]);
     const { readdirSync, readFileSync, statSync } = await import("node:fs");
     const { extname, join } = await import("node:path");

@@ -76,7 +76,10 @@ describe("حدّ النسخة الواحدة — الشرط الذي يقوم ع
    * التغيير، ليكون التغيير قراراً واعياً لا انزلاقاً.
    */
   it("render.yaml يُثبّت النسخة الواحدة للبوّابة", () => {
-    const yaml = readFileSync(join(import.meta.dir, "../../render.yaml"), "utf-8");
+    const yaml = readFileSync(
+      join(import.meta.dir, "../../deploy/legacy/render/render.yaml.retired"),
+      "utf-8",
+    );
     const instances = [...yaml.matchAll(/numInstances:\s*(\d+)/g)].map((m) => Number(m[1]));
 
     expect(instances.length).toBeGreaterThan(0);

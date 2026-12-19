@@ -109,7 +109,9 @@ describe("قرارُ المالكِ 2026-10-30 (ADR 0292) ينسخُ تأجيل�
   });
 
   test("`render.yaml` يُعلِنُ نسخةً واحدةً لكلِّ خدمةٍ تُعلِنُ `numInstances`", () => {
-    const parsed = Bun.YAML.parse(readFileSync("render.yaml", "utf8")) as {
+    const parsed = Bun.YAML.parse(
+      readFileSync("deploy/legacy/render/render.yaml.retired", "utf8"),
+    ) as {
       services?: { name?: string; numInstances?: number }[];
     };
     const declared = (parsed.services ?? []).filter(

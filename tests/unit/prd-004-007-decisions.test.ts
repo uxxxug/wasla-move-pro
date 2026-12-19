@@ -10,7 +10,7 @@ import {
   GATEWAY_HSTS_VALUE,
 } from "../../apps/gateway/src/server.ts";
 
-const RENDER = readFileSync("render.yaml", "utf8");
+const RENDER = readFileSync("deploy/legacy/render/render.yaml.retired", "utf8");
 
 describe("PRD-004 — إعادةُ كتابةِ البوّابةِ في render.yaml", () => {
   test("/v1/* و/socket.io/* و/health تسبقُ احتياطَ /* إلى index.html", () => {

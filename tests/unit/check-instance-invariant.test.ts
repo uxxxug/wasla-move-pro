@@ -30,7 +30,7 @@ import {
   VALID_PROCESS_TOPOLOGIES,
 } from "../../scripts/check-instance-invariant.ts";
 
-const REAL_MANIFEST = readFileSync("render.yaml", "utf8");
+const REAL_MANIFEST = readFileSync("deploy/legacy/render/render.yaml.retired", "utf8");
 
 const SOUND = [
   "services:",

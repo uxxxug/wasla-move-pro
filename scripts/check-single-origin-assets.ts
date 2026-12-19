@@ -50,6 +50,7 @@ import {
   SOLE_EXTERNAL_SCRIPT_HOST_FILE,
   sha256Source,
 } from "./lib/content-security-policy.ts";
+import { RETIRED_RENDER_MANIFEST } from "./lib/retired-render-manifest.ts";
 
 const SCANNED_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".jsx", ".html"]);
 
@@ -62,7 +63,7 @@ const POLICY_MODULE = "scripts/lib/content-security-policy.ts";
 const SELF = "scripts/check-single-origin-assets.ts";
 
 /** ملفُّ النشرِ — موضعُ رأسِ `frame-ancestors` الوحيدُ (ADR 0165). */
-const DEPLOY_MANIFEST = "render.yaml";
+const DEPLOY_MANIFEST = RETIRED_RENDER_MANIFEST;
 /** اسمُ خدمةِ الموقعِ الساكنِ كما في المانيفستِ. */
 const MINIAPP_SERVICE_NAME = "waslah-miniapp";
 
