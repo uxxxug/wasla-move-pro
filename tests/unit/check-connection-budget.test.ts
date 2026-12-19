@@ -12,7 +12,7 @@
 import { describe, expect, it } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import {
   type ConnectionTopology,
   DECLARED_TOPOLOGY,
@@ -22,10 +22,11 @@ import {
   analyseRepo,
   analyseSource,
   extractCallArguments,
+  MANIFEST_NAME,
   servicesFromManifest,
 } from "../../scripts/check-connection-budget.ts";
 
-const REAL_MANIFEST = readFileSync("render.yaml", "utf8");
+const REAL_MANIFEST = readFileSync("deploy/legacy/render/render.yaml.retired", "utf8");
 
 const codes = (findings: readonly { readonly code: string }[]): readonly string[] =>
   findings.map((finding) => finding.code);
@@ -296,7 +297,8 @@ describe("رمزُ خروجِ الحاجزِ لا نصُّه", () => {
         "",
       ].join("\n"),
     );
-    writeFileSync(join(root, "render.yaml"), manifest);
+    mkdirSync(dirname(join(root, MANIFEST_NAME)), { recursive: true });
+    writeFileSync(join(root, MANIFEST_NAME), manifest);
     return root;
   };
 

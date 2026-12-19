@@ -86,8 +86,9 @@
  */
 
 import { existsSync, readFileSync } from "node:fs";
+import { RETIRED_RENDER_MANIFEST } from "./lib/retired-render-manifest.ts";
 
-const DEFAULT_MANIFEST = "render.yaml";
+const DEFAULT_MANIFEST = RETIRED_RENDER_MANIFEST;
 
 /**
  * تصنيفُ الخدماتِ المعروفةِ. **قائمةٌ مغلقةٌ**: خدمةٌ في الملفِّ ليست ههنا سقوطٌ،

@@ -1,5 +1,7 @@
 # مراقبُ البوّابة — `OPS-ALERT-01`
 
+> **⛔ 2026-12-16 — مُتقاعِد:** Render مستبعَدٌ بتوجيهِ المالك؛ المخطّطُ نُقِلَ إلى `deploy/legacy/render/` ولا مخطّطَ في الجذر. هذه الوثيقةُ سجلٌّ تاريخيٌّ فقط — التفصيل: [`deploy/legacy/render/README.md`](../legacy/render/README.md).
+
 **لماذا:** يومَ 2026-10-04 انقطعَت البوّابةُ عن القاعدةِ 81 دقيقةً (02:23–03:44 UTC) ولم يصل أيُّ تنبيه:
 `gateway-keep-alive.yml` لم يُشغِّله GitHub بينَ 01:59 و04:07 UTC، و`/health` لا يقرأُ القاعدة.
 الدليل: `docs/evidence/reconciliation-2026-10-04/incident-db-auth-0223.md`.
