@@ -1,0 +1,25 @@
+{
+  "id": "wr-none-merge-queue-step1-20261216",
+  "goal": "دعمُ GitHub Merge Queue (توجيهُ المالك §9) دونَ إضعافِ الحماية — الخطوةُ 1 من 2: `merge_group` في سيرَي العملِ غيرِ المثبَّتَين اللذين يُنتجانِ فحوصًا مطلوبة، واعتمادُ بصماتِ الخطوةِ 2 في WORKFLOW_PINS.json.",
+  "canonical_source": ["tools/doc-gate/README.md"],
+  "implementation": [
+    ".github/workflows/ci.yml",
+    ".github/workflows/execution-roadmap.yml",
+    "tools/doc-gate/WORKFLOW_PINS.json"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": ["tools/doc-gate/README.md"],
+  "decision": "لا بندَ وظيفيَّ (WR-NONE). الطابورُ لا يُفعَّلُ في الـRuleset هنا. `real-redis` يقبلُ `merge_group` صراحةً بدلَ أن يُتخطّى؛ `execution-roadmap` يقرأُ الطلبَ المصطفَّ من الواجهةِ ويفشلُ مغلقًا. البصماتُ الجديدةُ بجوارِ القديمةِ؛ الخطوةُ 2 تغيّرُ الملفّاتِ إليها.",
+  "tests": [
+    "node --test tools/doc-gate/",
+    "bun run scripts/check-state-sync.ts",
+    "bun run scripts/check-execution-roadmap.ts --range"
+  ],
+  "evidence": [
+    {
+      "command": "sha256sum على بايتاتِ الخطوةِ 2",
+      "result": "1241bd5e… · f788cbdd… · ffc5a43f… · d8efaeeb… — مطابقةٌ للمضافِ هنا"
+    }
+  ]
+}
