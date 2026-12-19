@@ -99,10 +99,9 @@ describe("core-erasure-dispatch", () => {
   });
 
   it("محتجَز ⇒ retained بقائمةِ الأسباب وإعادةِ فحصٍ بعدَ ساعة", async () => {
-    const h = harness([req({ operation: "legacy_identity" })], () =>
+    const h = harness([req()], () =>
       okValue({
         erasureComplete: false,
-        legacyReleased: true,
         retained: [
           { identityLinkId: LINK, channelType: "phone", reason: "active_link:wasla-market" },
         ],
@@ -111,11 +110,31 @@ describe("core-erasure-dispatch", () => {
     await h.run();
     expect(h.records[0]).toMatchObject({
       outcome: "retained",
-      legacyReleased: true,
+      legacyReleased: null,
       retainedLinks: [
         { identity_link_id: LINK, channel_type: "phone", reason: "active_link:wasla-market" },
       ],
       nextAttemptAt: new Date(NOW.getTime() + 3600_000),
+    });
+  });
+
+  it("legacy_identity بعدَ إزالةِ مسارِه (CORE ADR 0037) ⇒ failed_contract ظاهرٌ لا اكتمالٌ مزعوم", async () => {
+    const h = harness([req({ operation: "legacy_identity" })], () => ({
+      kind: "rejected",
+      status: 0,
+      code: "LEGACY_IDENTITY_RETIRED",
+    }));
+    const r = await h.run();
+    expect(r).toEqual({
+      ok: true,
+      value: { claimed: 1, complete: 0, retained: 0, retried: 0, failed: 1, recordFailures: 0 },
+    });
+    expect(h.records[0]).toMatchObject({
+      outcome: "failed_contract",
+      httpStatus: null,
+      errorCode: "LEGACY_IDENTITY_RETIRED",
+      legacyReleased: null,
+      nextAttemptAt: null,
     });
   });
 

@@ -506,7 +506,7 @@ export const WASLA_BOUNDARY_INVENTORY: readonly BoundaryEntry[] = [
     owner: "MOVE",
     disposition: "KEEP",
     rationale:
-      "اتّجاهُ الدفعِ من Move إلى CORE (`/v1/account-links/erase` و`/v1/legacy-identities/erase`): الطلبُ يولدُ في معاملةِ `erase_my_account` ويرسلُه عاملُ Move؛ CORE لا يحتاجُ نسخةً منه.",
+      "اتّجاهُ الدفعِ من Move إلى CORE (`/v1/account-links/erase`): الطلبُ يولدُ في معاملةِ `erase_my_account` ويرسلُه عاملُ Move؛ CORE لا يحتاجُ نسخةً منه. وطلبُ `legacy_identity` يُرفَضُ محلّيًّا (`LEGACY_IDENTITY_RETIRED`) منذُ أزالَ CORE مسارَه (ADR 0037، 2026-12-19).",
   },
   {
     table: "move_event_outbox",

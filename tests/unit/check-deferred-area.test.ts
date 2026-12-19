@@ -45,7 +45,9 @@ describe("منطقةُ التأجيلِ — الحاجزُ أخضرُ على ا�
     // إحدى عشرةَ منذُ 2026-12-06: `P-1.7` (هجرةُ `20261214120000`)، ثمَّ فصلُ
     // الإضافةِ عن المصادقةِ عن الفهرسِ المتزامنِ (`validate` ×٢ و`index` ×١) حينَ
     // صارَ المُطبِّقُ الآمنُ هوَ من يُطبِّقُ المنطقةَ، فصارَ حكمُ السلامةِ ساريًا عليها.
-    expect(inputs.deferredMigrations.length).toBe(11);
+    // ثمَّ اثنتا عشرةَ منذُ 2026-12-19: `20261219120000_retire_core_identity_link`
+    // (إزالةُ جسرِ الهويّةِ القديمِ، قرارُ المالكِ §6.2).
+    expect(inputs.deferredMigrations.length).toBe(12);
     // مجلّدانِ مؤجَّلانِ منذُ `S-4`: `core-integration` و`field-experiments`.
     expect(inputs.readmes.length).toBe(2);
   });

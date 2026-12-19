@@ -2,6 +2,9 @@
  * الغرض: إرسالُ طلباتِ المحوِ المعلَّقةِ إلى CORE وتسجيلُ ما أجابَ به (`WR-87`، CORE ADR 0035).
  *   `erase_my_account` يُودِعُ طلبَين دائمَين (`account_link` و`legacy_identity`) في معاملتِه؛ وهذه
  *   الحالةُ تحجزُ المستحقَّ منها وتنادي CORE وتسجّلُ الانتقال: `complete` · `retained` · إعادة · `failed_contract`.
+ *   و`legacy_identity` بعدَ 2026-12-19 (CORE ADR 0037، مسارُه أُزيل): العميلُ يرفضُه محلّيًّا
+ *   (`LEGACY_IDENTITY_RETIRED`) فيُسجَّلُ `failed_contract` ظاهرًا ليدٍ — لا اكتمالَ مزعومًا. وكفُّ
+ *   `erase_my_account` عن إيداعِه هجرةُ Supabase مؤجَّلةٌ (خارجَ نطاقِ هذا التغيير، قرارُ المالك).
  * الحالة: منفَّذ فعلياً؛ يُركِّبُه العاملُ خلفَ `MOVE_CORE_ERASURE=enabled` (مطفأٌ افتراضيًّا).
  * ينتمي إلى: packages/application/privacy
  * يُستخدم من: apps/workers/src/container.ts · tests/unit/core-erasure-dispatch.test.ts
