@@ -331,6 +331,7 @@ image line, مع تحقّقٍ داخليٍّ من أنّ النصَّ تغيّر
 - ترقيةٌ فوقَ قاعدةٍ مُهاجَرةٍ حتّى `20261215150100` فيها مدينةٌ إضافيّة: `migrate.ts --from 20261215150100` مرّتين ⇒ المعرّفاتُ والرموزُ متطابقةٌ قبلُ وبعد، والمدينةُ الإضافيّةُ بلا ربط، والقيدُ `convalidated`.
 - **حدودُ الإثبات:** PostgreSQL 18 محلّيًّا لا postgis 17 الذي يستعملُه CI؛ ولا نداءَ حيًّا على CORE (الفحصُ منطقٌ خالصٌ على شكلِ `core-v1`).
 
+مدخلُ `F-RLS-4` (2026-12-16، سطحُ `TRUNCATE` لـ`anon`/`authenticated`) في [`14-test-log-f-rls-4.md`](14-test-log-f-rls-4.md).
 مدخلُ `telegram-silent-transport` (2026-12-16، الوضعُ الصامتُ صفرُ نداءٍ إلى تلغرام، `F-MP-RT-1`) في [`14-test-log-f-mp-rt-1.md`](14-test-log-f-mp-rt-1.md).
 ## 2026-12-15 — `wr-62-tombstones-restrict`: رمزُ رفضِ `RESTRICT` في PostgreSQL 18
 
