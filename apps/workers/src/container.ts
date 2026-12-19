@@ -151,6 +151,7 @@ import {
 import { createSafetyCardPublisher } from "../../../packages/infrastructure/notification/telegram-safety-notifier.ts";
 import { createTelegramSafetyResolutionMessenger } from "../../../packages/infrastructure/notification/telegram-safety-resolution-notifier.ts";
 import { createTicketOwnerNotifier } from "../../../packages/infrastructure/notification/telegram-support-notifier.ts";
+import { silentTelegramSender } from "../../../packages/infrastructure/notification/telegram-transport.ts";
 import { createTelegramUnmatchedMessenger } from "../../../packages/infrastructure/notification/telegram-unmatched-notifier.ts";
 import { withTrafficPriority } from "../../../packages/infrastructure/notification/traffic-priority-sender.ts";
 import { runWithCorrelationId } from "../../../packages/infrastructure/observability/correlation.ts";
@@ -792,8 +793,15 @@ export function buildWorkerContainer(
     config.botSurfaceMode === "miniapp" && config.miniAppUrl !== null
       ? withMiniAppEntry(sender, { miniAppUrl: config.miniAppUrl, label: MINIAPP_ENTRY_LABEL })
       : sender;
+  /**
+   * `F-MP-RT-1`: العاملُ يحترمُ `TELEGRAM_TRANSPORT` كالبوّابةِ حرفاً. كانَ يبني
+   * `grammyTelegramSender` دائماً، فيخرجُ نشرُ القروبِ والتصعيدُ إلى تلغرامَ في «الوضعِ
+   * الصامت». والمعرّفُ `silent-` نفسُه الذي يصنعُه مُرسِلُ البوّابةِ الصامت.
+   */
+  const outboundFor = (token: string): TelegramSender =>
+    config.telegramTransport === "silent" ? silentTelegramSender() : grammyTelegramSender(token);
   const telegram = entryFor(
-    withOutboundResilience(grammyTelegramSender(config.driverBotToken), {
+    withOutboundResilience(outboundFor(config.driverBotToken), {
       ...outboundResilience.options,
       bucketKey: outboundBucketKeyOfToken(config.driverBotToken), // CAP-RUN-20261015 / D6
     }),
@@ -808,7 +816,7 @@ export function buildWorkerContainer(
    * في الإنتاج بـ403 بلا أثر مرئي — لا خطأ يوقظ أحداً، ولا رسالة تصل.
    */
   const riderTelegram = entryFor(
-    withOutboundResilience(grammyTelegramSender(config.riderBotToken), {
+    withOutboundResilience(outboundFor(config.riderBotToken), {
       ...outboundResilience.options,
       bucketKey: outboundBucketKeyOfToken(config.riderBotToken), // CAP-RUN-20261015 / D6
     }),

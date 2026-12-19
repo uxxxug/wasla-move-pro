@@ -67,12 +67,101 @@ export function resetTelegramGuardForTests(): void {
   sharedGuard = null;
 }
 
+import type { EnvName, TelegramTransportName } from "../../shared/config/index.ts";
 import { createGuardedFetch } from "../../shared/wasla/egress-gate.ts";
+
+/**
+ * `F-MP-RT-1` — **ناقلُ العمليّةِ كلِّها** يُختارُ هنا مرّةً واحدةً، لا عندَ كلِّ مُرسِل.
+ *
+ * كانَ `TELEGRAM_TRANSPORT=silent` يُسكِتُ مُرسِلَي البوّابةِ وحدَهما (`container.ts`)،
+ * ويبقى كلُّ ما سواهما يخرجُ إلى `api.telegram.org`: مُرسِلا العاملِ، وتسجيلُ الأوامرِ
+ * وزرِّ القائمةِ عندَ الإقلاعِ، وملفُّ بوتِ الشركاءِ، و`getMe` لهويّةِ البوتِ وبوّابةِ
+ * القروب. فـ«صامتٌ» كانَ اسماً لا حكماً. والآنَ `createTelegramApi` — وهوَ المصنعُ
+ * الوحيدُ لـ`Api` بحاجزِ `check-dependency-resilience.ts` — يقرأُ الناقلَ المختارَ،
+ * فيسري الصمتُ على كلِّ نداءٍ حاضرٍ وعلى كلِّ نداءٍ يُضافُ غداً.
+ *
+ * يُختارُ في نقاطِ الدخولِ وحدَها (`apps/{gateway,workers,admin}/src/index.ts`) بعدَ
+ * `tryLoadConfig`، لا في الحاوياتِ: الحاويةُ تُبنى في الاختبارِ مراراً في عمليّةٍ
+ * واحدةٍ، فحالةٌ عامّةٌ تضبطُها كانت ستتسرّبُ من اختبارٍ إلى آخر.
+ */
+let processTransport: TelegramTransportName = "real";
+
+/**
+ * يختارُ ناقلَ العمليّة. **والإنتاجُ يرفضُ الصمتَ هنا أيضاً** لا في `loadConfig` وحدَه:
+ * طبقتانِ للحكمِ الواحدِ، فإن تُجووِزَت الأولى بضبطٍ مصنوعٍ يدويّاً لم تُتجاوَز الثانية.
+ */
+export function selectTelegramTransport(config: {
+  readonly telegramTransport: TelegramTransportName;
+  readonly env: EnvName;
+}): void {
+  if (config.env === "production" && config.telegramTransport !== "real") {
+    throw new Error(
+      "TELEGRAM_TRANSPORT: لا يُقبل في الإنتاج إلا `real`؛ وأيّ ناقلٍ آخر يبتلع إشعارات المستخدمين بصمت",
+    );
+  }
+  processTransport = config.telegramTransport;
+}
+
+export function activeTelegramTransport(): TelegramTransportName {
+  return processTransport;
+}
+
+/** يُعادُ ناقلُ العمليّةِ إلى `real`. **للاختبارِ وحدَه**. */
+export function resetTelegramTransportForTests(): void {
+  processTransport = "real";
+}
+
+/**
+ * ناقلُ `fetch` يرفضُ كلَّ نداءٍ. يُمرَّرُ إلى `Api` الصامتةِ دفاعاً ثانياً: لو تجاوزَ نداءٌ
+ * المُحوِّلَ الصامتَ يوماً لأخفقَ بصوتٍ عالٍ بدلَ أن يخرجَ إلى الشبكةِ بصمت.
+ */
+const refusingFetch = (async () => {
+  throw new Error("TELEGRAM_TRANSPORT=silent: نداءٌ شبكيٌّ إلى تلغرام مرفوض");
+}) as unknown as typeof fetch;
+
+/**
+ * جوابٌ محلّيٌّ لكلِّ طريقةٍ في الوضعِ الصامت، بلا شبكة. **ومعرّفُ الرسالةِ سالبٌ**:
+ * تلغرامُ لا يُصدرُ معرّفاً سالباً قطّ، فلا يلتبسُ المصطنعُ بحقيقيٍّ في سجلٍّ ولا صفّ.
+ * و`getMe` بلا `username`، فيسقطُ مُعطي الهويّةِ إلى `null` (أفضلُ جهدٍ) لا إلى اسمٍ مختلَق.
+ */
+function silentResult(
+  method: string,
+  payload: Record<string, unknown>,
+  next: () => number,
+): unknown {
+  if (method.startsWith("send") && method !== "sendChatAction") {
+    return {
+      message_id: next(),
+      date: Math.floor(Date.now() / 1000),
+      chat: { id: payload["chat_id"] ?? 0, type: "private" },
+    };
+  }
+  switch (method) {
+    case "getMe":
+      return { id: 0, is_bot: true, first_name: "silent" };
+    case "getChatMember":
+      return {
+        status: "left",
+        user: { id: payload["user_id"] ?? 0, is_bot: false, first_name: "" },
+      };
+    case "getMyName":
+      return { name: "" };
+    case "getMyDescription":
+      return { description: "" };
+    case "getMyShortDescription":
+      return { short_description: "" };
+    default:
+      return true;
+  }
+}
+
 export interface TelegramApiOptions {
   /** يُحقَنُ في الاختبارِ بميزانيّةٍ مصغَّرةٍ وساعةٍ مُمرَّرةٍ. */
   readonly guard?: DependencyGuard;
   /** يُحقَنُ في الاختبارِ ليُثبَّتَ التركيبُ بلا شبكةٍ. */
   readonly fetchImpl?: typeof fetch;
+  /** ناقلٌ صريحٌ يتقدّمُ على ناقلِ العمليّة — للاختبارِ وحدَه. */
+  readonly transport?: TelegramTransportName;
 }
 
 /**
@@ -105,6 +194,23 @@ export function botUsernameProvider(token: string): () => Promise<string | null>
 }
 
 export function createTelegramApi(token: string, options?: TelegramApiOptions): Api {
+  if ((options?.transport ?? processTransport) === "silent") {
+    const silent = new Api(token, { fetch: refusingFetch });
+    let sequence = 0;
+    const next = (): number => {
+      sequence += 1;
+      return -sequence;
+    };
+    // لا `prev` هنا عمداً: المُحوِّلُ يُجيبُ محلّيّاً فلا يبلغُ النداءُ ناقلَ المكتبةِ أصلاً.
+    silent.config.use(
+      async (_prev, method, payload) =>
+        ({
+          ok: true,
+          result: silentResult(method, (payload ?? {}) as Record<string, unknown>, next),
+        }) as never,
+    );
+    return silent;
+  }
   const api = new Api(token, {
     // المهلةُ **مُصرَّحٌ بها** ولا تُترَكُ لافتراضِ المكتبةِ.
     timeoutSeconds: TELEGRAM_TIMEOUT_SECONDS,
