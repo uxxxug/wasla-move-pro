@@ -1,0 +1,38 @@
+{
+  "id": "wr-89-discover-catalog-full-range-20261219",
+  "goal": "Discover في Move يغطّي السيّاراتِ ومركباتِ التوصيلِ والدرّاجاتِ والشاحناتِ والحافلاتِ والمعدّاتِ والخدماتِ المتخصّصةَ والنقلَ المؤسسيَّ: بذرةُ الكتالوجِ (WR-89) تُضيفُ سبعةَ أنواعٍ لكلِّ مدينةٍ قائمةٍ وجديدة، ومجالُ fleet لم يَعُد فارغًا.",
+  "canonical_source": ["docs/wasla-pro/20-move-marketplace.md", "docs/wasla-pro/10-data.md"],
+  "implementation": [
+    "supabase/migrations/20261229100000_wr_89_discover_catalog_full_range.sql",
+    "tests/integration/service-catalog-db.test.ts"
+  ],
+  "state": ["docs/SYSTEM_STATE.md"],
+  "roadmap": ["ROADMAP.md"],
+  "affected_docs": [
+    "docs/roadmap/execution/STATUS.md",
+    "docs/wasla-pro/10-data.md",
+    "docs/wasla-pro/14-test-log-wr-89.md",
+    "docs/wasla-pro/14-test-log.md",
+    "docs/wasla-pro/20-move-marketplace.md"
+  ],
+  "decision": "قرارٌ هندسيٌّ داخلَ حدودِ التفويض: بياناتٌ مرجعيّةٌ فقط (لا سعرَ ولا رسومَ، §2.1)، وon conflict do nothing فلا يُمَسُّ ما عدّلَه المشغِّل. لا جدولَ ولا عمودَ ولا صلاحيّةَ جديدة. مسارُ سائقِ الرحلاتِ (drivers.vehicle_type) والمزوّدُ المؤسسيُّ والتسعيرُ وسياسةُ الإلغاءِ خارجَ هذا التغيير.",
+  "tests": ["tests/integration/service-catalog-db.test.ts"],
+  "evidence": [
+    {
+      "command": "TEST_DATABASE_URL=… bun test tests/integration/service-catalog-db.test.ts على PostgreSQL 18.1 + PostGIS 3.6 بالهجراتِ الـ440 القائمة (بلا الهجرةِ الجديدة)",
+      "result": "12 ناجح · 2 فاشل"
+    },
+    {
+      "command": "الأمرُ نفسُه بعدَ 20261229100000",
+      "result": "14 ناجح · 0 فاشل"
+    },
+    {
+      "command": "CI_REQUIRE_DB=1 bun run test:integration (PostgreSQL 18.1 محلّيًّا)",
+      "result": "2111 ناجح · 1 فاشل (wr-62-tombstones-restrict تجاوزَ مهلةَ 5 ث محلّيًّا، وينجحُ وحدَه 3/3)"
+    },
+    {
+      "command": "bun test tests/unit",
+      "result": "8164 ناجح · 0 فاشل"
+    }
+  ]
+}
